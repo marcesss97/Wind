@@ -358,6 +358,13 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .leaflet-popup-content b { font-weight: 600; }
 
 /* ══════════ Mobil ══════════ */
+/* Vollbild: nur die Karte; Abstände zu Notch und Home-Leiste */
+.fullmap .topbar, .fullmap .panel { display: none; }
+.fullmap .main .map-wrap { flex: 1 1 auto; }
+.fullmap .float-tl, .fullmap .float-tr { top: calc(16px + env(safe-area-inset-top)); }
+.fullmap .float-br { bottom: calc(32px + env(safe-area-inset-bottom)); }
+#btn-full[aria-pressed="true"] { color: var(--primary); }
+
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; padding: 0; }
   .brand { height: 56px; padding: 0 16px; }
@@ -602,6 +609,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
       </div>
 
       <div class="float-br">
+        <button id="btn-full" class="btn-icon btn-float" type="button" aria-label="Vollbild" aria-pressed="false"><span data-icon="expand"></span></button>
         <button id="btn-locate" class="btn-icon btn-float" type="button" aria-label="Mein Standort"><span data-icon="locate"></span></button>
         <div class="zoom-group">
           <button id="btn-zoom-in" class="btn-icon btn-float" type="button" aria-label="Hineinzoomen"><span data-icon="plus"></span></button>
@@ -2178,6 +2186,8 @@ const Icons = (() => {
     upload: '<path d="M8 10V2M4.5 5 8 1.5 11.5 5M3 13.5h10"/>',
     trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9M7 7v4M9 7v4"/>',
     edit: '<path d="m2.5 13.5.7-3L11 2.7 13.3 5 5.5 12.8z"/><path d="m9.5 4.2 2.3 2.3"/>',
+    expand: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>',
+    collapse: '<path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/>',
     gps: '<circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v2.3M8 12.2v2.3M1.5 8h2.3M12.2 8h2.3"/>',
   };
   function icon(name, size) {
@@ -2658,6 +2668,25 @@ const MapView = (() => {
     map.getContainer().classList.toggle('click-mode', !!clickMode);
   }
 
+  /* ── Vollbild: nur die Karte (ohne Kopfzeile und Panel). Wo der Browser es kann, zusätzlich echtes Vollbild.
+     Eingebettet (Windsack) meldet die Seite den Zustand der umgebenden App, die dann ihre Kopfzeile ausblendet. */
+  const embedded = window.self !== window.top;
+  let full = false;
+  function setFull(on) {
+    if (on === full) return;
+    full = on;
+    document.documentElement.classList.toggle('fullmap', on);
+    const b = U.$('#btn-full');
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Vollbild beenden' : 'Vollbild');
+    b.innerHTML = Icons.icon(on ? 'collapse' : 'expand');
+    if (embedded) window.parent.postMessage({ type: 'skitouren:fullscreen', on }, '*');
+    const de = document.documentElement;
+    if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => { /* z. B. iPhone: nur Kartenansicht */ });
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    requestAnimationFrame(() => map.invalidateSize());
+  }
+
   function init(el) {
     loadState();
     const saved = U.store.get('view', null);
@@ -2672,6 +2701,11 @@ const MapView = (() => {
     U.$('#btn-zoom-in').addEventListener('click', () => map.zoomIn());
     U.$('#btn-zoom-out').addEventListener('click', () => map.zoomOut());
     U.$('#btn-locate').addEventListener('click', locate);
+    U.$('#btn-full').addEventListener('click', () => setFull(!full));
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && full) setFull(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full) setFull(false); });
+    // Die umgebende App kann das Vollbild beenden (z. B. beim Verlassen der Ansicht)
+    window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && e.data.type === 'skitouren:fullscreen' && !e.data.on) setFull(false); });
     const lg = U.$('#legend');
     U.$('#legend-toggle').addEventListener('click', () => { const c = lg.classList.toggle('collapsed'); U.$('#legend-toggle').setAttribute('aria-expanded', String(!c)); });
     if (window.matchMedia('(max-width: 760px)').matches) { lg.classList.add('collapsed'); U.$('#legend-toggle').setAttribute('aria-expanded', 'false'); }
@@ -2691,7 +2725,7 @@ const MapView = (() => {
     return map;
   }
 
-  return { init, flyTo, locate, drawRoute, clear, fit, marker, onClick, setClickMode, toast, get map() { return map; } };
+  return { init, flyTo, locate, drawRoute, clear, fit, marker, onClick, setClickMode, setFull, toast, get map() { return map; } };
 })();
 
 /* ── 54-ui-blocks.js ── */
