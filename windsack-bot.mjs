@@ -447,7 +447,16 @@ function parseSubs(txt) {
   }
   return out;
 }
-const SUBS = parseSubs(ENV.WINDSACK_PUSH);
+/* Geräte aus dem Obudir-Relais (Cloudflare-Worker): Die App meldet sich dort selbst an; abgeholt mit dem Schlüssel
+   OBUDIR_PUSH_TOKEN. Adresse des Relais: OBUDIR_RELAY (Secret oder Variable). Ergänzt das Secret WINDSACK_PUSH. */
+const RELAY = String(ENV.OBUDIR_RELAY || '').trim().replace(/\/+$/, '');
+const relayAuth = () => ({ Authorization: `Bearer ${ENV.OBUDIR_PUSH_TOKEN}` });
+async function relayCodes() {
+  if (!RELAY || !ENV.OBUDIR_PUSH_TOKEN) return '';
+  try { const j = await get(`${RELAY}/push/list`, { headers: relayAuth(), timeout: 15000 }); return Array.isArray(j && j.codes) ? j.codes.join(' ') : ''; }
+  catch (e) { log('Relais: Geräteliste nicht abrufbar:', e.message); return ''; }
+}
+const SUBS = parseSubs(`${ENV.WINDSACK_PUSH || ''} ${await relayCodes()}`);
 if (ENV.WINDSACK_PUSH && !SUBS.length) log('Secret WINDSACK_PUSH enthält keinen gültigen Code (ws1.…)');
 const queue = new Map();
 const push = (pred, msg) => { for (const s of SUBS) if (pred(s.p)) (queue.get(s.hash) || queue.set(s.hash, []).get(s.hash)).push(msg); };
@@ -1069,6 +1078,7 @@ for (const s of SUBS) {
 }
 for (const h of Object.keys(state.subs)) if (!SUBS.some((s) => s.hash === h)) delete state.subs[h];
 // Senden (höchstens 6 Mitteilungen je Gerät und Lauf, sonst 5 und eine Zusammenfassung)
+const goneNow = [];
 for (const s of SUBS) {
   let list = (queue.get(s.hash) || []).map((m, i) => ({ m, i })).sort((a, b) => (b.m.prio || 0) - (a.m.prio || 0) || a.i - b.i).map((x) => x.m);
   if (list.length > 6) list = [...list.slice(0, 5), { title: 'Obudir', body: `… und ${list.length - 5} weitere Meldungen – in der App unter Meldungen.`, tag: 'more', url: './#/meldungen/alert' }];
@@ -1077,9 +1087,16 @@ for (const s of SUBS) {
     try { await sendPush(s, msg); status.push.sent++; delete state.gone[s.hash]; } catch (e) {
       status.push.failed++;
       log('Push an', s.hash, 'fehlgeschlagen:', e.message);
-      if (e.status === 404 || e.status === 410) { state.gone[s.hash] = NOW; break; }
+      if (e.status === 404 || e.status === 410) { state.gone[s.hash] = NOW; goneNow.push(s.hash); break; }
     }
   }
+}
+// Abgelaufene Abos auch im Relais löschen (dort meldet sich das Gerät beim nächsten Öffnen der App neu an)
+if (goneNow.length && RELAY && ENV.OBUDIR_PUSH_TOKEN) {
+  try {
+    const r = await fetch(`${RELAY}/push/gone`, { method: 'POST', headers: { ...relayAuth(), 'content-type': 'application/json', 'user-agent': UA }, body: JSON.stringify({ hashes: goneNow }) });
+    if (!r.ok) log('Relais: Abmelden fehlgeschlagen, HTTP', r.status);
+  } catch (e) { log('Relais: Abmelden fehlgeschlagen:', e.message); }
 }
 for (const [h, t] of Object.entries(state.gone)) if (NOW - t > 30 * 864e5 || !SUBS.some((s) => s.hash === h)) delete state.gone[h];
 status.subs = SUBS.map((s) => s.hash).filter((h) => !state.gone[h]);

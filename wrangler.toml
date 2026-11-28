@@ -1,6 +1,12 @@
-# Windsack-Relais: Einstellungen für Cloudflare.
+# Obudir-Relais (früher Windsack-Relais): Einstellungen für Cloudflare.
 # Gehört zusammen mit windsack-relais.js ins GitHub-Repository (neben index.html).
 # Der Name muss mit dem Projektnamen bei Cloudflare übereinstimmen.
 name = "wind"
 main = "windsack-relais.js"
 compatibility_date = "2026-09-01"
+
+# Speicher für die Anmeldung der Mitteilungen (siehe ANLEITUNG.txt, Version 16.5). Die ID des KV-Namespace eintragen
+# und die beiden Zeilen unten aktivieren (# entfernen). Ohne diesen Eintrag läuft das Relais weiter, nur /push meldet 503.
+# [[kv_namespaces]]
+# binding = "SUBS"
+# id = "HIER-DIE-ID-EINSETZEN"
