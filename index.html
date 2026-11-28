@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.10 · 28.11.2026">
+<meta name="windsack-version" content="16.11 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -9763,7 +9763,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.10 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.11 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -14569,6 +14569,159 @@ pako/dist/pako.esm.mjs:
 
   /* ───── Zeitschritte je Reiter ───── */
   const STEP = 3e5; // 5 Minuten, wie die Radarbilder
+  /* ───── Niederschlagsprognose aus ICON-CH1 (MeteoSchweiz, 1 km) – aufbereitet von der GitHub-Aktion ─────
+     Die Aktion legt je Modelllauf die Stunden 1…33 im Radarraster ab (Zweig «data», icon1/): Niederschlag
+     logarithmisch als Byte, dazu der Schneeanteil. Die App zeichnet diese Felder wie das Radar; zwischen zwei Stunden
+     wandern die Regengebiete (Verschiebung aus beiden Stunden geschätzt). Ohne diese Daten (Aktion fehlt, Browser
+     ohne DecompressionStream) bleibt die Prognose von Open-Meteo. */
+  const IC1 = { idx: null, at: 0, p: null, hours: new Map(), load: new Map(), grids: new Map(), flow: new Map(), lut: null };
+  const ic1Ok = () => typeof DecompressionStream === 'function';
+  async function ic1Index(force = false) {
+    if (!ic1Ok()) return null;
+    if (!force && IC1.at && Date.now() - IC1.at < 10 * 60e3) return IC1.idx;
+    if (IC1.p) return IC1.p;
+    IC1.p = (async () => {
+      try {
+        const j = await getJSON(mirrorUrl('icon1/index.json'), 12000);
+        const ok = j && j.W === RBOX.W && j.H === RBOX.H && Array.isArray(j.hours) && j.hours.length > 1 && Date.now() - j.ref < 15 * 36e5;
+        if (ok && (!IC1.idx || IC1.idx.ref !== j.ref)) {
+          IC1.hours.clear(); IC1.load.clear(); IC1.grids.clear(); IC1.flow.clear();
+          const K = Math.log2(1 + j.max / j.base), thr = RADAR_COLORS.map((c) => c[0]);
+          IC1.lut = new Float32Array(256);
+          for (let b = 1; b < 256; b++) IC1.lut[b] = levelOf(j.base * (2 ** ((b * K) / 255) - 1), thr, 100) * QS;
+          IC1.idx = j;
+        } else if (!ok) IC1.idx = null;
+      } catch { /* Spiegel nicht erreichbar: bisheriger Stand */ }
+      IC1.at = Date.now();
+      return IC1.idx;
+    })().finally(() => { IC1.p = null; });
+    return IC1.p;
+  }
+  // Mitte der Stunde, für die ein Wert gilt (aufsummiert über die Stunde davor)
+  const ic1Mid = (h) => h.t - 30 * 60e3;
+  function ic1Span() {
+    const j = IC1.idx;
+    return j ? [ic1Mid(j.hours[0]), ic1Mid(j.hours[j.hours.length - 1])] : null;
+  }
+  // Stunde laden: Stufenwerte (Float32, wie das Radar) und Schneeanteil (Byte)
+  function ic1Hour(h) {
+    if (IC1.hours.has(h.f)) return Promise.resolve(IC1.hours.get(h.f));
+    if (IC1.load.has(h.f)) return IC1.load.get(h.f);
+    const ref = IC1.idx.ref;
+    const p = (async () => {
+      const r = await fetch(mirrorUrl('icon1/' + h.f));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const raw = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+      const N = RBOX.W * RBOX.H;
+      if (raw.length !== 2 * N) throw new Error('Prognosebild unvollständig');
+      const lv = new Float32Array(N), lut = IC1.lut;
+      let x0 = RBOX.W, y0 = RBOX.H, x1 = -1, y1 = -1;
+      for (let i = 0; i < N; i++) {
+        const b = raw[i];
+        if (!b) continue;
+        const v = lut[b];
+        lv[i] = v;
+        if (v >= QS) { const x = i % RBOX.W, y = (i / RBOX.W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      const d = { lv, sn: raw.subarray(N), bb: x1 >= 0 ? [x0, y0, x1, y1] : null };
+      if (IC1.idx && IC1.idx.ref === ref) IC1.hours.set(h.f, d);
+      return d;
+    })().finally(() => IC1.load.delete(h.f));
+    p.catch(() => null);
+    IC1.load.set(h.f, p);
+    return p;
+  }
+  // Die beiden Stunden um den Zeitpunkt t und das Gewicht der zweiten
+  function ic1Pair(t) {
+    const H = IC1.idx ? IC1.idx.hours : [];
+    for (let k = 0; k < H.length - 1; k++) {
+      const a = ic1Mid(H[k]), b = ic1Mid(H[k + 1]);
+      if (t >= a - 1 && t <= b + 1) return [H[k], H[k + 1], clamp((t - a) / (b - a), 0, 1)];
+    }
+    return null;
+  }
+  const ic1Ready = (t) => { const pr = ic1Pair(t); return !!pr && IC1.hours.has(pr[0].f) && IC1.hours.has(pr[1].f); };
+  // Verschiebung zwischen zwei Stunden: auf ein Raster 1:6 verkleinert geschätzt, in ganzen Rasterpunkten zurück
+  function ic1Flow(A, B, key) {
+    if (IC1.flow.has(key)) return IC1.flow.get(key);
+    const f = 6, W = RBOX.W, H = RBOX.H, nc = Math.floor(W / f), nr = Math.floor(H / f);
+    const down = (g) => {
+      const o = new Float32Array(nr * nc);
+      for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) {
+        let s = 0;
+        for (let y = 0; y < f; y++) { const row = (r * f + y) * W + c * f; for (let x = 0; x < f; x++) s += g[row + x]; }
+        o[r * nc + c] = s / (f * f * QS); // ≈ Stufe
+      }
+      return o;
+    };
+    const d = flowOf(down(A), down(B), nr, nc, (r, c) => r * nc + c, 9);
+    const res = [d[0] * f, d[1] * f];
+    IC1.flow.set(key, res);
+    return res;
+  }
+  // Raster zur Zeit t: (1 − w) · A(p − w·d) + w · B(p + (1 − w)·d), bilinear; dazu der Niederschlagstyp
+  function ic1Grid(t) {
+    if (IC1.grids.has(t)) return IC1.grids.get(t);
+    const pr = ic1Pair(t);
+    if (!pr) return null;
+    const A = IC1.hours.get(pr[0].f), B = IC1.hours.get(pr[1].f);
+    if (!A || !B) return null;
+    const w = pr[2], W = RBOX.W, H = RBOX.H, N = W * H;
+    const d = A.bb && B.bb && w > 0 && w < 1 ? ic1Flow(A.lv, B.lv, IC1.idx.ref + ':' + pr[0].f) : [0, 0];
+    const g = new Float32Array(N), sn = new Uint8Array(N);
+    const ay = -w * d[0], ax = -w * d[1], by = (1 - w) * d[0], bx = (1 - w) * d[1];
+    const samp = (arr, y, x) => {
+      if (y < 0 || x < 0 || y > H - 1 || x > W - 1) return 0;
+      const y0 = Math.min(H - 2, y | 0), x0 = Math.min(W - 2, x | 0), fy = y - y0, fx = x - x0, o = y0 * W + x0;
+      return (arr[o] * (1 - fx) + arr[o + 1] * fx) * (1 - fy) + (arr[o + W] * (1 - fx) + arr[o + W + 1] * fx) * fy;
+    };
+    let wet = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const a = w < 1 ? samp(A.lv, y + ay, x + ax) : 0, b = w > 0 ? samp(B.lv, y + by, x + bx) : 0;
+      const v = a * (1 - w) + b * w;
+      if (v < 0.5) continue;
+      const i = y * W + x;
+      g[i] = v;
+      // Schneeanteil: aus der Stunde, die gerade mehr beiträgt (am selben verschobenen Ort)
+      const s = a * (1 - w) >= b * w ? A.sn[Math.round(clamp(y + ay, 0, H - 1)) * W + Math.round(clamp(x + ax, 0, W - 1))] : B.sn[Math.round(clamp(y + by, 0, H - 1)) * W + Math.round(clamp(x + bx, 0, W - 1))];
+      sn[i] = s;
+      if (v >= QS) { wet++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    /* Niederschlagstyp für drawBands: wie das Temperaturraster codiert (TQ). Schneeanteil 1 → wie −2 °C (Schnee),
+       ½ → 1.5 °C (Schneeregen), 0 → 5 °C (Regen); dazwischen fliessend. */
+    const tq = new Uint8Array(N).fill(254);
+    let cold = false;
+    for (let i = 0; i < N; i++) if (g[i]) { const f = sn[i] / 255; tq[i] = Math.round(clamp(TQ(5 - 7 * f), 0, 254)); if (f > 0.2) cold = true; }
+    const r = { g, tq, cold, wet, bb: wet ? [x0, y0, x1, y1] : null };
+    IC1.grids.set(t, r);
+    if (IC1.grids.size > 8) IC1.grids.delete(IC1.grids.keys().next().value);
+    return r;
+  }
+  // Stunden um die Zeitpunkte ab Bild i vorladen (die nächsten paar Stunden)
+  function ic1Prefetch(t) {
+    const H = IC1.idx ? IC1.idx.hours : [];
+    let n = 0;
+    for (const h of H) { if (ic1Mid(h) < t - 36e5) continue; if (!IC1.hours.has(h.f)) ic1Hour(h).catch(() => null); if (++n >= 4) break; }
+  }
+  async function showIcon(fr, token) {
+    const pr = ic1Pair(fr.t);
+    if (!pr) { AN.cur = null; show(AN.rLayer, false); return; }
+    if (!ic1Ready(fr.t)) {
+      fr.loading = true; RUL.paint();
+      try { await Promise.all([ic1Hour(pr[0]), ic1Hour(pr[1])]); } catch { /* unten: fehlt */ }
+      fr.loading = false;
+      if (token !== AN.seq) return;
+      RUL.paint();
+    }
+    if (token !== AN.seq || S.mode !== 'anim') return;
+    const G = ic1Grid(fr.t);
+    AN.cur = G ? { icon: G, kind: 'precip', t: fr.t } : null;
+    if (G && G.wet) paintBands();
+    show(AN.rLayer, !!(G && G.wet));
+    animNote(!G ? 'Prognosebild fehlt' : G.wet ? '' : 'Kein Niederschlag erwartet');
+    ic1Prefetch(fr.t);
+  }
+
   function buildFrames() {
     const now = Date.now(), tab = AN.tab, F = [];
     // Niederschlag und Wahrscheinlichkeit: auch das grosse Gitter allein genügt (es kommt beim Öffnen zuerst)
@@ -14584,7 +14737,13 @@ pako/dist/pako.esm.mjs:
     };
     if (tab === 'precip') {
       for (const f of AN.radar) F.push({ t: f.t, kind: 'obs', src: 'radar', f });
-      const last = F.length ? F[F.length - 1].t : now - 24 * 36e5;
+      let last = F.length ? F[F.length - 1].t : now - 24 * 36e5;
+      // ICON-CH1 (1 km, MeteoSchweiz) so weit es reicht, danach Open-Meteo
+      const sp = ic1Span();
+      if (sp) {
+        for (let t = Math.floor(Math.max(last, now - 30 * 60e3, sp[0] - STEP) / STEP) * STEP + STEP; t <= Math.min(sp[1], now + ahead); t += STEP) F.push({ t, kind: 'fc', src: 'icon' });
+        if (F.length && F[F.length - 1].src === 'icon') last = F[F.length - 1].t;
+      }
       model(Math.max(last, now - 30 * 60e3), now + ahead, () => 'fc');
       if (!AN.radar.length) model(now - 24.5 * 36e5, now - 30 * 60e3, () => 'mod');
     } else if (tab === 'temp') {
@@ -14688,6 +14847,7 @@ pako/dist/pako.esm.mjs:
     if (!fr) return true;
     if (fr.src === 'radar') return R.frames.has(fr.f.key) || radarMissing(fr.f);
     if (fr.src === 'sat') return imgReady(satUrl(fr.t));
+    if (fr.src === 'icon') { if (!ic1Ready(fr.t)) { const pr = ic1Pair(fr.t); if (pr) { ic1Hour(pr[0]).catch(() => null); ic1Hour(pr[1]).catch(() => null); } return false; } return true; }
     return !!MG.data;
   }
 
@@ -14700,7 +14860,7 @@ pako/dist/pako.esm.mjs:
     setStamp(stampOf(fr.t));
     if (tab === 'precip') {
       show(AN.mLayer, false);
-      if (fr.src === 'radar') showRadar(fr, token); else showBands('precip', fr.t);
+      if (fr.src === 'radar') showRadar(fr, token); else if (fr.src === 'icon') showIcon(fr, token); else showBands('precip', fr.t);
     } else if (tab === 'prob') {
       show(AN.mLayer, false);
       showBands('prob', fr.t);
@@ -14783,13 +14943,18 @@ pako/dist/pako.esm.mjs:
       if (mb && mb.wet) n = drawBands(px, cw, ch, mb.g, MBOX.W, MBOX.H, mm, PROB_PAL, PROB_COLORS.length, mb.bb, null, mb.full ? null : { g: MBOX.cov.g, w: MBOX.W, h: MBOX.H, m: mm }, null, Hs);
     } else {
       // Niederschlagstyp samt Muster (das Muster liegt fest auf der Karte: Versatz aus den Kartenpunkten der Bildecke)
-      const pt = S.animOpt.ptype && MG.data ? ptypeGrid(cur.t) : null;
-      const T = pt && pt.cold ? { g: pt.g, w: pt.w, h: pt.h, m: mm } : null; // nirgends kalt genug: alles Regen
+      // ICON-CH1: Niederschlagstyp aus dem Schneeanteil des Modells (gleiches Raster wie das Radar)
+      const ic = cur.icon, rm = ic || cur.radar ? gridMap(RBOX, cw, ch, nw.lng, se.lng, nwM, seM) : null;
+      const pt = !ic && S.animOpt.ptype && MG.data ? ptypeGrid(cur.t) : null;
+      const T = ic ? (S.animOpt.ptype && ic.cold ? { g: ic.tq, w: RBOX.W, h: RBOX.H, m: rm } : null)
+        : pt && pt.cold ? { g: pt.g, w: pt.w, h: pt.h, m: mm } : null; // nirgends kalt genug: alles Regen
       let F = null;
       if (T) { const f = flakePattern(dpr), o = map.project(nw, map.getZoom()); F = { a: f.a, n: f.n, ox: Math.round(o.x * dpr), oy: Math.round(o.y * dpr) }; }
-      if (cur.radar) {
+      if (ic) {
+        if (ic.wet) n = drawBands(px, cw, ch, ic.g, RBOX.W, RBOX.H, rm, RAD_PAL, RADAR_COLORS.length, ic.bb, T, null, F, Hs);
+      } else if (cur.radar) {
         const G = radarGrid(cur.radar);
-        if (G && cur.radar.wet) n = drawBands(px, cw, ch, G, RBOX.W, RBOX.H, gridMap(RBOX, cw, ch, nw.lng, se.lng, nwM, seM), RAD_PAL, RADAR_COLORS.length, cur.radar.bb, T, null, F, Hs);
+        if (G && cur.radar.wet) n = drawBands(px, cw, ch, G, RBOX.W, RBOX.H, rm, RAD_PAL, RADAR_COLORS.length, cur.radar.bb, T, null, F, Hs);
       } else {
         const mb = mbandGrid('precip', cur.t);
         if (mb && mb.wet) n = drawBands(px, cw, ch, mb.g, MBOX.W, MBOX.H, mm, RAD_PAL, RADAR_COLORS.length, mb.bb, T, mb.full ? null : { g: MBOX.cov.g, w: MBOX.W, h: MBOX.H, m: mm }, F, Hs);
@@ -15264,6 +15429,7 @@ pako/dist/pako.esm.mjs:
         preloadRadar();
       });
     }
+    if (tab === 'precip') { const was = IC1.idx && IC1.idx.ref; ic1Index().then((j) => { if (j && S.mode === 'anim' && AN.tab === 'precip' && (j.ref !== was || !AN.frames.some((f) => f.src === 'icon'))) animRebuild(true); }); }
     if (tab === 'temp' || (tab === 'precip' && S.animOpt.ptype)) demLoad().then(() => { if (!had.dem && DEM.z && S.mode === 'anim' && AN.tab === tab && AN.frames[RUL.idx]) animShow(RUL.idx); });
     if (cfg.model) {
       const inner = () => mgLoad().then(() => { if (S.mode === 'anim' && AN.tab === tab && MG.at !== had.mg) animRebuild(true); })
@@ -15329,6 +15495,7 @@ pako/dist/pako.esm.mjs:
     // nicht in derselben Minute wie das äussere Gitter (Zählung je Minute bei Open-Meteo)
     if (!backoff && (!MG.data || Date.now() - MG.at > 40 * 60e3) && !MGO.loading && !omGridWait()) mgLoad().then(() => animRebuild(true)).catch(() => null);
     mgoSoon();
+    if (tab === 'precip') { const was = IC1.idx && IC1.idx.ref; ic1Index().then((j) => { if (j && S.mode === 'anim' && AN.tab === 'precip' && j.ref !== was) animRebuild(true); }); }
   }
 
 /* ── 70-cams.js ── */

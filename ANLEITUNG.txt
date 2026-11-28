@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.10)
+Inhalt dieses Ordners (Version 16.11)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,15 @@ Inhalt dieses Ordners (Version 16.10)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.11
+  Ersetzen auf GitHub: index.html UND windsack-bot.mjs.
+  - Animationen → Niederschlag, Prognose: neu aus ICON-CH1 von MeteoSchweiz (1 km, offene Daten) statt aus dem
+    13-km-Gitter von Open-Meteo – dieselbe Modellgrundlage wie die MeteoSchweiz-App, mit feinen, zerfransten Flächen.
+    Die GitHub-Aktion holt bei jedem neuen Modelllauf (alle 3 Stunden) Niederschlag und Schnee für die nächsten
+    33 Stunden, rechnet sie auf das Radarraster um und legt sie im Zweig «data» unter icon1/ ab (rund 2–3 MB).
+    Die App zeichnet sie wie das Radar; zwischen den Stunden wandern die Gebiete. Der Niederschlagstyp kommt aus dem
+    Schneeanteil des Modells. Nach 33 Stunden – oder solange die Aktion noch nichts abgelegt hat – bleibt Open-Meteo.
 
 Neu in Version 16.10
   Ersetzen auf GitHub: index.html UND taeschhorn.webp.
