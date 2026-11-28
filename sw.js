@@ -1,4 +1,4 @@
-/* Windsack – Hintergrunddienst nur für Mitteilungen.
+/* Obudir – Hintergrunddienst nur für Mitteilungen.
    Kein Offline-Zwischenspeicher: die App lädt immer frisch vom Server. Gehört neben index.html. */
 'use strict';
 self.addEventListener('install', () => self.skipWaiting());
@@ -17,7 +17,7 @@ self.addEventListener('push', (e) => {
     timestamp: Number.isFinite(d.ts) ? d.ts : Date.now(),
   };
   if (d.tag) { opts.tag = String(d.tag).slice(0, 64); opts.renotify = true; }
-  e.waitUntil(self.registration.showNotification(String(d.title || 'Windsack').slice(0, 120), opts));
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Obudir').slice(0, 120), opts));
 });
 
 // Antippen: offene App nach vorne holen und zur Meldung springen, sonst die App öffnen

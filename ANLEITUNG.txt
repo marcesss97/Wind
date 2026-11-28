@@ -1,15 +1,28 @@
-WINDSACK – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
+OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.0)
+Inhalt dieses Ordners (Version 16.1)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
   windsack-bot.mjs         Skript der GitHub-Aktion (gehört neben index.html)
   .github/workflows/windsack.yml   die GitHub-Aktion (einmalig anlegen, siehe unten)
   windsack-workflow.yml    dieselbe Datei, sichtbar (der Ordner .github ist auf dem iPhone versteckt)
-  matterhorn.jpg           Foto im Himmel der Startseite (gehört neben index.html, seit Version 11.5)
-  apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (unverändert)
+  taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
+  matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
+  apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.1
+  Ersetzen auf GitHub: index.html, sw.js, windsack-bot.mjs, manifest.webmanifest, apple-touch-icon.png, icon-512.png.
+  NEU hochladen (neben index.html): taeschhorn.webp.
+  - Neuer Name: Obudir (vorher Windsack). Titel, Home-Bildschirm, Startseite, Info-Blatt und Mitteilungen heissen neu so.
+  - Neues App-Symbol: Täschhorn und Dom in 3D aus swissALTI3D (swisstopo) mit Höhenlinien (20 m fein, 100 m kräftig),
+    Alpenglühen und Windstrom. Neues kleines Logo oben links auf der Startseite.
+  - Startseite: Statt des Matterhorn-Fotos steht im Himmel das Täschhorn in 3D mit Höhenlinien (ohne Windstrom).
+  - Unverändert bleiben die inneren Namen: gespeicherte Einstellungen und Touren, das Secret WINDSACK_PUSH, die
+    Aktion «Windsack» (.github/workflows/windsack.yml) und windsack-bot.mjs. Es muss nichts neu eingerichtet werden.
+  - Das Symbol auf dem Home-Bildschirm: iOS übernimmt Name und Symbol erst, wenn man die App vom Home-Bildschirm
+    löscht und über Safari → Teilen → «Zum Home-Bildschirm» neu hinzufügt.
 
 Neu in Version 16.0
   Ersetzen auf GitHub: index.html UND skitouren.html.
