@@ -1719,13 +1719,19 @@ table.t thead th { position: sticky; top: 0; background: var(--surface-2); font-
 .wn-pw b { font-size: 14px; color: var(--ink); }
 .wn-pw span { font-size: 13px; color: var(--ink-2); }
 /* Walliser Alpen */
-.wal-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.wal-big > div { display: grid; gap: 2px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
-.wal-big small { font-size: 12px; font-weight: 650; color: var(--muted); }
-.wal-big b { font: 800 26px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
-.wal-big span { font-size: 12px; color: var(--ink-2); }
-.wal-lp { margin: -6px -14px 0; }
-.wal-lp .lp-h { margin-top: 4px; }
+.wal-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.wal-big > div { display: grid; gap: 1px; min-width: 0; }
+.wal-big > div + div { border-left: 1px solid var(--hair); padding-left: 14px; }
+.wal-big small { font-size: 11px; color: var(--muted); }
+.wal-big b { font: 700 28px/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.wal-big span { font-size: 12.5px; color: var(--ink-2); }
+.wal-svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.wal-svg text { font-size: 11px; }
+.wal-svg .wal-d0 { font-weight: 700; fill: var(--ink); }
+.wal-snow { fill: var(--lp-sl); opacity: 0.1; }
+.wal-leg { margin: 0; }
+.wal-ic { flex: none; width: 34px; height: 34px; }
+.wal-ic svg { width: 34px; height: 34px; display: block; }
 .wal-row { align-items: center; }
 .wal-v { display: grid; gap: 3px; justify-items: end; font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wal-v span { display: inline-flex; align-items: center; gap: 6px; }
@@ -19239,17 +19245,19 @@ ${wpts}
   const WAL = { d: null, p: null };
   function wallisLoad(force = false) {
     const c = WAL.d || store.get('wallis', null);
-    if (!force && c && c.times && Date.now() - c.at < 60 * 60e3) { WAL.d = c; return Promise.resolve(c); }
+    if (!force && c && c.times && c.wc && Date.now() - c.at < 60 * 60e3) { WAL.d = c; return Promise.resolve(c); }
     if (WAL.p) return WAL.p;
     WAL.p = (async () => {
       const url = `${OM}?latitude=${WAL_PTS.map((p) => p[1]).join(',')}&longitude=${WAL_PTS.map((p) => p[2]).join(',')}`
-        + '&hourly=freezing_level_height,snowfall_height,precipitation&models=icon_seamless&timeformat=unixtime&past_days=1&forecast_days=7';
+        + '&hourly=freezing_level_height,snowfall_height,precipitation,weather_code&models=icon_seamless&timeformat=unixtime&past_days=1&forecast_days=7';
       const arr = [].concat(await getJSON(url, 30000));
       const base = arr[0] && arr[0].hourly;
       if (!base || !Array.isArray(base.time)) throw new Error('keine Stundenwerte');
       const times = base.time.map((t) => t * 1000);
       const mean = (k) => times.map((_, i) => { let s = 0, n = 0; for (const o of arr) { const v = o && o.hourly && o.hourly[k] ? o.hourly[k][i] : null; if (v != null && Number.isFinite(v)) { s += v; n++; } } return n ? s / n : null; });
-      WAL.d = { at: Date.now(), times, fz: mean('freezing_level_height'), sl: mean('snowfall_height'), rr: mean('precipitation') };
+      // Wettercode: der häufigste der fünf Orte (bei Gleichstand der höhere), Mittelwerte wären sinnlos
+      const mode = (k) => times.map((_, i) => { const m = {}; let b = null; for (const o of arr) { const v = o && o.hourly && o.hourly[k] ? o.hourly[k][i] : null; if (v == null) continue; m[v] = (m[v] || 0) + 1; if (b == null || m[v] > m[b] || (m[v] === m[b] && v > b)) b = v; } return b; });
+      WAL.d = { at: Date.now(), times, fz: mean('freezing_level_height'), sl: mean('snowfall_height'), rr: mean('precipitation'), wc: mode('weather_code') };
       store.set('wallis', WAL.d);
       return WAL.d;
     })().finally(() => { WAL.p = null; });
@@ -19265,20 +19273,48 @@ ${wpts}
     const j24 = walAt(d, Date.now() + 24 * 36e5);
     return { fz: r100(d.fz[j]), sl: r100(walSl(d, j)), est: d.sl[j] == null, fz24: j24 >= 0 ? r100(d.fz[j24]) : null };
   }
+  // 7-Tage-Diagramm: Nullgrad- und Schneefallgrenze stündlich, Niederschlag als zarte Balken (Bausteine und Farben wie die Lokalprognose)
+  function walChart(d, t0) {
+    const t1 = t0 + 7 * 864e5, J = [];
+    d.times.forEach((t, j) => { if (t >= t0 && t <= t1 && d.fz[j] != null) J.push(j); });
+    if (J.length < 24) return '';
+    const est = !d.sl.some((v) => v != null), sl = J.map((j) => walSl(d, j));
+    const vs = J.map((j) => d.fz[j]).concat(sl).filter((v) => v != null);
+    const step = Math.max(...vs) - Math.min(...vs) > 2500 ? 1000 : 500;
+    const lo = Math.max(0, Math.floor(Math.min(...vs) / step) * step), hi = Math.max(Math.ceil(Math.max(...vs) / step) * step, lo + step);
+    const W = 330, H = 196, L = 38, R = 8, T = 8, B = 26;
+    const X = (t) => L + ((t - t0) / (7 * 864e5)) * (W - L - R), Y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+    const line = (arr) => { let o = '', pen = false; J.forEach((j, i) => { const v = arr[i]; if (v == null) { pen = false; return; } o += (pen ? 'L' : 'M') + X(d.times[j]).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return o; };
+    let g = `<svg class="lp-ax wal-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nullgrad- und Schneefallgrenze der nächsten 7 Tage">`;
+    const now = Date.now();
+    if (now > t0) g += `<rect x="${L}" y="${T}" width="${(Math.min(X(now), W - R) - L).toFixed(1)}" height="${H - T - B}" class="lp-past"/>`;
+    for (let v = lo; v <= hi; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="lp-gl"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`;
+    for (let k = 0; k <= 7; k++) g += `<line x1="${X(t0 + k * 864e5).toFixed(1)}" x2="${X(t0 + k * 864e5).toFixed(1)}" y1="${T}" y2="${H - B}" class="lp-hl"/>`;
+    for (let k = 0; k < 7; k++) g += `<text x="${X(t0 + (k + 0.5) * 864e5).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="${k ? '' : 'wal-d0'}">${esc(fWd.format(t0 + (k + 0.5) * 864e5).replace('.', ''))}</text>`;
+    const bw = (X(t0 + 36e5) - X(t0)).toFixed(1);
+    J.forEach((j) => { const v = d.rr[j]; if (v == null || v < 0.1) return; const bh = Math.min(26, 3 + v * 5); g += `<rect x="${X(d.times[j] - 36e5).toFixed(1)}" y="${(H - B - bh).toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" class="lp-zr"/>`; });
+    const first = J.findIndex((_, i) => sl[i] != null);
+    if (first >= 0) { const last = sl.length - 1 - [...sl].reverse().findIndex((v) => v != null); g += `<path d="${line(sl)}L${X(d.times[J[last]]).toFixed(1)} ${T}L${X(d.times[J[first]]).toFixed(1)} ${T}Z" class="wal-snow"/>`; }
+    g += `<path d="${line(sl)}" class="lp-sl${est ? ' est' : ''}"/><path d="${line(J.map((j) => d.fz[j]))}" class="lp-fz"/>`;
+    if (now > t0 && now < t1) g += `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${T}" y2="${H - B}" class="lp-cur"/>`;
+    return g + `</svg><div class="lp-leg wal-leg"><span><i class="fz"></i>Nullgradgrenze</span><span><i class="sl${est ? ' est' : ''}"></i>Schneefallgrenze${est ? ' (geschätzt)' : ''}</span><span><i class="zr"></i>Niederschlag</span></div>`;
+  }
   async function renderWallis() {
     const body = $('#wallis-body');
     $('#page-wallis').scrollTop = 0;
     body.innerHTML = '<div class="msg">Lade Nullgrad- und Schneefallgrenze …</div>';
-    let d;
+    let d, warn = '';
     try { d = await wallisLoad(); } catch (e) {
-      if (S.view === 'wallis') { body.innerHTML = `<div class="msg err">Nicht verfügbar: ${esc(errText(e))}</div><button class="btn" data-wal-retry>Nochmals versuchen</button>`; body.querySelector('[data-wal-retry]').addEventListener('click', () => renderWallis()); }
-      return;
+      // Abruf gescheitert (z. B. Limit erreicht): letzten gespeicherten Stand zeigen, dazu ein Hinweis
+      const c = WAL.d || store.get('wallis', null);
+      if (c && c.times && c.fz && c.sl && c.rr) { d = c; warn = errText(e); } else {
+        if (S.view === 'wallis') { body.innerHTML = `<div class="msg err">Nicht verfügbar: ${esc(errText(e))}</div><button class="btn" data-wal-retry>Nochmals versuchen</button>`; body.querySelector('[data-wal-retry]').addEventListener('click', () => renderWallis()); }
+        return;
+      }
     }
     if (S.view !== 'wallis') return;
     const n = wallisNow(d);
-    const h = { times: d.times, fz: d.fz, sl: d.sl.some((v) => v != null) ? d.sl : null, rr: d.rr };
-    const F = lpFrame(h, h.fz), Z = F ? lpZero(F, h, null) : null;
-    // Tage: Nullgradgrenze tiefst–höchst, Schneefallgrenze während Niederschlag, Niederschlag
+    // Tage: Nullgradgrenze tiefst–höchst, Schneefallgrenze während Niederschlag, Niederschlag, Symbol (Wettercode um 13 Uhr)
     const days = [];
     const t0 = localMidnight(ymdLocal(Date.now()));
     for (let k = 0; k < 7; k++) {
@@ -19288,20 +19324,22 @@ ${wpts}
       if (fz.length < 12) continue;
       const wet = J.filter((j) => (d.rr[j] || 0) >= 0.1), sl = (wet.length ? wet : J).map((j) => walSl(d, j)).filter((v) => v != null);
       const rr = J.reduce((s, j) => s + (d.rr[j] || 0), 0);
-      days.push({ a, fz0: r100(Math.min(...fz)), fz1: r100(Math.max(...fz)), sl0: sl.length ? r100(Math.min(...sl)) : null, sl1: sl.length ? r100(Math.max(...sl)) : null, wet: wet.length > 0, rr });
+      const jw = J.find((j) => localHour(d.times[j]) === 13), wc = jw != null && d.wc ? d.wc[jw] : null;
+      days.push({ a, fz0: r100(Math.min(...fz)), fz1: r100(Math.max(...fz)), sl0: sl.length ? r100(Math.min(...sl)) : null, sl1: sl.length ? r100(Math.max(...sl)) : null, wet: wet.length > 0, rr, wc });
     }
     const rng = (x, y) => (x == null ? '–' : x === y ? `${x} m` : `${x}–${y} m`);
-    body.innerHTML = `<article class="card wal-now">
-        <div class="wal-big"><div><small>Nullgradgrenze jetzt</small><b style="color:var(--lp-fz)">${n && n.fz != null ? n.fz + ' m' : '–'}</b>${n && n.fz24 != null ? `<span>in 24 h: ${n.fz24} m</span>` : ''}</div>
-          <div><small>Schneefallgrenze jetzt</small><b style="color:var(--lp-sl)">${n && n.sl != null ? (n.est ? '≈ ' : '') + n.sl + ' m' : '–'}</b><span>${n && n.est ? 'geschätzt (0 °C − 300 m)' : 'Modell ICON'}</span></div></div>
+    const stand = `${lpDay(d.at)} ${hm(d.at)}`;
+    body.innerHTML = `<div class="tg-head"><div><div class="eyebrow">Walliser Alpen</div><h2 class="card-title">Nullgrad- und Schneefallgrenze</h2></div></div>
+      ${warn ? `<div class="msg">Aktualisierung nicht möglich (${esc(warn)}). Gezeigt wird der Stand von ${esc(stand)}.</div>` : ''}
+      <article class="card wal-now"><h3 class="sec-t">Jetzt</h3>
+        <div class="wal-big"><div><small>Nullgradgrenze</small><b style="color:var(--lp-fz)">${n && n.fz != null ? n.fz + ' m' : '–'}</b>${n && n.fz24 != null ? `<span>in 24 h: ${n.fz24} m</span>` : ''}</div>
+          <div><small>Schneefallgrenze</small><b style="color:var(--lp-sl)">${n && n.sl != null ? (n.est ? '≈ ' : '') + n.sl + ' m' : '–'}</b><span>${n && n.est ? 'geschätzt (0 °C − 300 m)' : 'Modell ICON'}</span></div></div>
         <p class="note">Mittel aus ${WAL_PTS.map((p) => p[0]).join(', ')}.</p></article>
-      ${Z ? `<article class="card"><div class="lp wal-lp">${Z.html}</div></article>` : ''}
-      <h3 class="sec-t out">Die nächsten Tage</h3>
-      <div class="list">${days.map((x) => `<div class="row wal-row"><span class="row-t"><b>${esc(lpDay(x.a + 12 * 36e5))}</b><small>${x.rr >= 0.5 ? `Niederschlag ${x.rr < 10 ? x.rr.toFixed(1) : Math.round(x.rr)} mm` : 'trocken'}</small></span>
+      <article class="card"><h3 class="sec-t">Die nächsten 7 Tage</h3>${walChart(d, t0)}</article>
+      <h3 class="sec-t out">Tag für Tag</h3>
+      <div class="list">${days.map((x) => `<div class="row wal-row"><span class="wal-ic">${x.wc != null ? wxSvg(wmoToMs(x.wc, 1)) : ''}</span><span class="row-t"><b>${esc(lpDay(x.a + 12 * 36e5))}</b><small>${x.rr >= 0.5 ? `${x.rr < 10 ? x.rr.toFixed(1) : Math.round(x.rr)} mm` : 'trocken'}</small></span>
         <span class="wal-v"><span><i style="background:var(--lp-fz)"></i>0 °C ${rng(x.fz0, x.fz1)}</span><span><i style="background:var(--lp-sl)"></i>Schnee ${x.wet ? 'ab ' : '≈ '}${rng(x.sl0, x.sl1)}</span></span></div>`).join('')}</div>
-      <p class="note">Nullgradgrenze: Höhe, auf der die Luft 0 °C hat. Schneefallgrenze: ab dieser Höhe fällt Niederschlag als Schnee – meist 200–400 m unter der Nullgradgrenze, bei Föhn und Inversionen auch anders. An Tagen ohne Niederschlag ist sie ein Richtwert. Daten: ICON (DWD) über <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, Stand ${esc(hm(d.at))}.</p>`;
-    const lp = body.querySelector('.wal-lp');
-    if (lp && Z) { lpWire(lp, F, h, [Z.tip]); lpScroll(lp, null, false); }
+      <p class="note">Nullgradgrenze: Höhe, auf der die Luft 0 °C hat. Schneefallgrenze: ab dieser Höhe fällt Niederschlag als Schnee – meist 200–400 m unter der Nullgradgrenze, bei Föhn und Inversionen auch anders. An Tagen ohne Niederschlag ist sie ein Richtwert. Das Symbol zeigt das Wetter um 13 Uhr (häufigster Wert der fünf Orte). Daten: ICON (DWD) über <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, Stand ${esc(stand)}.</p>`;
   }
   // Kachel auf der Startseite (Thema Winter)
   const WAL_ART = `<svg class="art" viewBox="0 0 200 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -19309,7 +19347,7 @@ ${wpts}
     <rect width="200" height="180" fill="url(#walsky)"/>
     <path d="M0 180 L0 166 L26 154 L48 160 L78 136 L92 141 L108 118 L126 140 L146 148 L170 134 L200 146 L200 180Z" fill="#6f879d"/>
     <path d="M78 136 L92 141 L108 118 L126 140 L117 138 L109 145 L100 140 L90 145Z M26 154 L48 160 L40 161 L32 158Z M170 134 L200 146 L190 146 L178 140Z" fill="#fff"/>
-    <path d="M0 130 C40 126 80 134 120 127 S180 122 200 125" fill="none" stroke="#d9481c" stroke-width="3" stroke-dasharray="7 5"/>
+    <path d="M0 130 C40 126 80 134 120 127 S180 122 200 125" fill="none" stroke="#d9481c" stroke-width="3"/>
     <path d="M0 146 C40 142 80 150 120 144 S180 140 200 143" fill="none" stroke="#2f6fd0" stroke-width="3"/>
     <text x="6" y="124" font-size="11" font-weight="800" fill="#b23a12">0 °C</text><text x="6" y="164" font-size="11" font-weight="800" fill="#fff">Schnee</text></svg>`;
   function wallisTile() {

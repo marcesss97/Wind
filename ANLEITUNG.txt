@@ -20,6 +20,10 @@ Neu in Version 16.6
   - Tourenplaner stabiler: Beim Verlassen des Reiters gibt die App ihn frei (er rechnete sonst im Hintergrund weiter,
     und das iPhone verwarf die verdeckte Seite – beim Zurückkehren blieb sie leer). Einstellungen und Touren bleiben
     gespeichert; beim Öffnen lädt er neu.
+  - «Walliser Alpen» im Stil der übrigen Seiten: Kopf mit Titel, Karte «Jetzt», 7-Tage-Diagramm der Nullgrad- und
+    Schneefallgrenze (Farben und Raster wie die Lokalprognose, Niederschlag als Balken), Tageszeilen mit Wettersymbol
+    (Wetter um 13 Uhr), darunter der Stundenverlauf. Scheitert der Abruf (z. B. Abfragelimit), zeigt die Seite den
+    letzten gespeicherten Stand mit einem Hinweis.
 
 Neu in Version 16.5
   Ersetzen auf GitHub: index.html, windsack-bot.mjs, windsack-relais.js, wrangler.toml und .github/workflows/windsack.yml
