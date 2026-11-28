@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.13)
+Inhalt dieses Ordners (Version 16.14)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,15 @@ Inhalt dieses Ordners (Version 16.13)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.14
+  Ersetzen auf GitHub: index.html.
+  - Schnee & Lawinen → Bulletin wie in White Risk (SLF): Flächen deckend in der Gefahrenfarbe, Unterstufen «+» und «−»
+    schraffiert mit der Farbe der Nachbarstufe, dicke schwarze Linien um Gebiete mit gleichem Bulletin, dünne zwischen den
+    Kleinregionen. Ab etwas Zoom steht in jedem Gebiet die Stufe («2+»), näher dazu Expositionsrose und Höhe – die
+    Beschriftung bleibt beim Hineinzoomen im Bild.
+  - Tipp auf eine Region: Bericht wie in White Risk – Gültig von / bis / nächstes Update, Stufe als farbiger Balken, Kern
+    der Gefahr (Rose, Höhe, «Erklärung»), Lawinenprobleme mit den EAWS-Icons und Text, Schneedecke, Tendenz, Wetter.
 
 Neu in Version 16.13
   Ersetzen auf GitHub: index.html.
