@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.4)
+Inhalt dieses Ordners (Version 16.5)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,14 @@ Inhalt dieses Ordners (Version 16.4)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.5
+  Ersetzen auf GitHub: index.html.
+  - «Alle Orte anzeigen» klappt den Stapel direkt auf der Startseite zur Liste untereinander auf (wie MeteoSchweiz).
+    Unten schwebt «Weniger Orte anzeigen»; der Knopf unter der Liste heisst dann «Orte bearbeiten» (Verwaltung).
+  - Auf der Startseite stehen höchstens 5 Orte. Die App zählt, welche Berichte du öffnest (das Gewicht halbiert sich
+    nach 30 Tagen). Bei 5 und mehr Favoriten erscheinen die 5 meistgenutzten davon in deiner Reihenfolge; bei
+    weniger Favoriten füllen die am häufigsten angeschauten übrigen Orte auf. Der Tagesbericht nutzt weiter alle.
 
 Neu in Version 16.4
   Ersetzen auf GitHub: index.html UND taeschhorn.webp.
