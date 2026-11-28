@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.8 · 28.11.2026">
+<meta name="windsack-version" content="16.9 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1619,7 +1619,8 @@ table.t thead th { position: sticky; top: 0; background: var(--surface-2); font-
 .fcw { margin: 0 -14px; }
 .fcr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 46px auto auto; align-items: center; gap: 8px; width: 100%; padding: 11px 14px 11px 16px; border: 0; background: none; text-align: left; color: var(--ink); border-top: 1px solid var(--hair); }
 .fcr:first-child { border-top: 0; }
-.fcr[aria-expanded="true"]::before { content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 3.5px; border-radius: 2px; background: var(--ink); }
+.fcw { position: relative; }
+.fcw-bar { position: absolute; left: 4px; width: 3.5px; border-radius: 2px; background: var(--ink); pointer-events: none; transition: top 0.12s linear, height 0.12s linear; }
 .fcr-d { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .fcr-d b { font: 700 16.5px/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fcr-d small { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -1744,18 +1745,6 @@ table.t thead th { position: sticky; top: 0; background: var(--surface-2); font-
 .lp-leg i.fz { background: var(--lp-fz); } .lp-leg i.sl { background: var(--lp-sl); }
 .lp-leg i.sl.est { background: repeating-linear-gradient(90deg, var(--lp-sl) 0 5px, transparent 5px 8px); }
 .lp-leg i.alt { height: 0; border-top: 2px dotted var(--ink-2); } .lp-leg i.zr { height: 8px; background: var(--lp-r1); opacity: 0.45; }
-/* Tagesinfo unter einem Tag der Wochenprognose */
-.fc-info { margin: 0 -14px; padding: 10px 16px 12px; background: var(--surface-2); border-top: 1px solid var(--hair); display: grid; gap: 8px; animation: fiIn 0.18s ease-out; }
-@keyframes fiIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.fi-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.fi-h b { font: 700 15px/1.25 var(--font-display); color: var(--ink); }
-.fi-h span { font-size: 14px; color: var(--ink-2); }
-.fc-info dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
-.fc-info dl div { min-width: 0; }
-.fc-info dt { font-size: 11.5px; font-weight: 650; letter-spacing: 0.02em; color: var(--muted); }
-.fc-info dd { margin: 1px 0 0; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.fi-go { justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--accent); font: 600 13.5px/1.2 var(--font-ui); }
-@media (max-width: 359px) { .fc-info dl { grid-template-columns: 1fr; } }
 
 /* ───────────────────────── Blatt (Bottom Sheet) ───────────────────────── */
 .backdrop { position: absolute; inset: 0; z-index: 1300; background: rgba(8, 16, 22, 0.32); }
@@ -2720,6 +2709,18 @@ details .as-desc { margin-top: 6px; }
 .locs.deck.pulling .loc, .sky.pulling .sky-photo { transition: none; }
 .locs-dots i { cursor: pointer; }
 #btn-about { margin-left: auto; }
+.home-head { position: absolute; left: 0; right: 0; top: 0; z-index: 20; display: flex; align-items: center; gap: 2px;
+  padding: calc(var(--safe-t) + 4px) calc(var(--safe-r) + 10px) 6px calc(var(--safe-l) + 18px); background: var(--surface); color: var(--ink);
+  border-radius: 0 0 18px 18px; box-shadow: 0 2px 12px rgba(20, 35, 55, 0.12); transform: translateY(-105%); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.home-head.on { transform: none; }
+.hh-name { flex: 1; font: 750 21px/1 var(--font-display); letter-spacing: 0.01em; }
+.hh-btn { width: 44px; height: 44px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; padding: 0; border-radius: 12px; }
+.hh-btn svg { width: 25px; height: 25px; }
+/* Ende der aufgeklappten Liste: Suchfeld wie bei MeteoSchweiz */
+.all-locs.edit { align-self: stretch; flex-direction: row; justify-content: flex-start; gap: 10px; margin-top: 4px; padding: 12px 14px; border-radius: 12px;
+  background: var(--surface); color: var(--muted); font-size: 16px; opacity: 1; text-shadow: none; }
+.all-locs.edit svg { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) { .home-head { transition: none; } }
 /* «Alle Orte anzeigen»: der Stapel klappt zur Liste untereinander auf (wie MeteoSchweiz), unten schwebt «Weniger Orte anzeigen» */
 .locs.deck.all-open { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
 .locs.deck.all-open .loc { transform: none; opacity: 1; pointer-events: auto; animation: loc-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -2819,6 +2820,12 @@ details .as-desc { margin-top: 6px; }
 
   <!-- ═════════════ STARTSEITE ═════════════ -->
   <section class="scr home" id="home" aria-label="Übersicht">
+    <!-- Kopfzeile beim Scrollen (wie MeteoSchweiz): erscheint, sobald der Himmel aus dem Bild ist -->
+    <header class="home-head" id="home-head" aria-hidden="true">
+      <span class="hh-name">Obudir</span>
+      <button class="hh-btn" id="hh-about" aria-label="Einstellungen und Info zu Obudir" data-ic="gear" tabindex="-1"></button>
+      <button class="hh-btn" id="hh-search" aria-label="Orte suchen" data-ic="search" tabindex="-1"></button>
+    </header>
     <div class="home-scroll" id="home-scroll">
       <div class="sky" id="sky">
         <!-- Bild: Täschhorn und Dom in 3D mit Höhenlinien (taeschhorn.webp neben index.html) -->
@@ -9756,7 +9763,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.8 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.9 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -13028,7 +13035,7 @@ pako/dist/pako.esm.mjs:
     d8.forEach((d, i) => {
       const noon = localMidnight(d.d) + 12 * 36e5;
       const t = (v) => (v != null ? Math.round(v) + '°' : '–');
-      rows += `<button class="fcr" data-i="${i}" aria-expanded="${i === sel}" aria-label="${esc(dayName(d.d))} ${esc(fcDate(d.d))}: ${esc(msText(d.icon) || 'Prognose')}, ${t(d.tmin)} bis ${t(d.tmax)}, Niederschlag ${esc(rrTxt(d.rr))}${d.p != null ? ', Wahrscheinlichkeit ' + Math.round(d.p) + ' Prozent' : ''}">`
+      rows += `<button class="fcr" data-i="${i}" aria-current="${i === sel}" aria-label="${esc(dayName(d.d))} ${esc(fcDate(d.d))}: ${esc(msText(d.icon) || 'Prognose')}, ${t(d.tmin)} bis ${t(d.tmax)}, Niederschlag ${esc(rrTxt(d.rr))}${d.p != null ? ', Wahrscheinlichkeit ' + Math.round(d.p) + ' Prozent' : ''}">`
         + `<span class="fcr-d"><b>${esc(dayName(d.d))}</b><small>${esc(fcDate(d.d))} ${moonSvg(noon, 13)}</small></span>`
         + `<span class="fcr-i">${d.icon != null ? wxSvg(d.icon) : '<svg viewBox="0 0 48 48"></svg>'}</span>`
         + `<span class="fcr-t"><b class="tn">${t(d.tmin)}</b><i>|</i><b class="tx">${t(d.tmax)}</b></span>`
@@ -13039,57 +13046,39 @@ pako/dist/pako.esm.mjs:
       + `<div class="src-note">${esc(src)}${hf ? ` Stundenverlauf: ${esc(hf.model)} via Open-Meteo.` : ''}</div>`;
     const lp = host.querySelector('.lp');
     lpRender(lp, s);
-    // Tipp auf einen Tag: darunter die Tagesinfo (nochmals tippen schliesst sie), die Grafiken wischen zu diesem Tag
+    /* Wie in der MeteoSchweiz-App: Tipp auf einen Tag springt hinunter zu den Grafiken, die zu diesem Tag wischen.
+       Der Balken links in der Liste zeigt laufend, welche Zeitspanne die Grafiken gerade zeigen. */
+    const fcw = host.querySelector('.fcw'), bar = document.createElement('i');
+    bar.className = 'fcw-bar'; bar.setAttribute('aria-hidden', 'true');
+    fcw.appendChild(bar);
+    const rowEls = [...fcw.querySelectorAll('.fcr')];
+    const barSync = () => {
+      const sc = lp.querySelector('.lp-s');
+      if (!sc || !sc.clientWidth || !rowEls.length) { bar.hidden = true; return; }
+      const t0 = localMidnight(today), a = t0 + (sc.scrollLeft / LP_PX) * 36e5, b = t0 + ((sc.scrollLeft + sc.clientWidth) / LP_PX) * 36e5;
+      const Y = (t) => {
+        for (let k = 0; k < d8.length; k++) {
+          const m0 = localMidnight(d8[k].d), m1 = m0 + 864e5;
+          if (t < m1 || k === d8.length - 1) { const r = rowEls[k], f = clamp((t - m0) / 864e5, 0, 1); return r.offsetTop + f * r.offsetHeight; }
+        }
+        return 0;
+      };
+      const y0 = Y(a), y1 = Y(b);
+      bar.hidden = y1 - y0 < 2;
+      bar.style.top = (y0 + 6).toFixed(1) + 'px'; bar.style.height = Math.max(0, y1 - y0 - 12).toFixed(1) + 'px';
+    };
+    lp.addEventListener('scroll', () => requestAnimationFrame(barSync), { capture: true, passive: true });
+    window.addEventListener('resize', debounce(barSync, 150));
     host.querySelectorAll('.fcr').forEach((b) => b.addEventListener('click', () => {
-      const d = d8[+b.dataset.i], open = b.getAttribute('aria-expanded') === 'true' && b.nextElementSibling && b.nextElementSibling.classList.contains('fc-info');
+      const d = d8[+b.dataset.i];
       FC_SEL.set(s.id, d.d);
-      host.querySelectorAll('.fcr').forEach((x) => x.setAttribute('aria-expanded', String(x === b)));
-      if (open) { b.nextElementSibling.remove(); return; }
-      fcInfo(host, s, d, b);
+      host.querySelectorAll('.fcr').forEach((x) => x.setAttribute('aria-current', String(x === b)));
       lpScroll(lp, d.d);
+      lp.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }));
-    fcInfo(host, s, d8[sel], host.querySelectorAll('.fcr')[sel]);
     if (sel > 0) lpScroll(lp, d8[sel].d, false);
-  }
-  // Tagesinfo unter einem Tag der Wochenprognose: Wetter, Temperatur, Niederschlag (wann), Sonne, Wind,
-  // Nullgrad- und Schneefallgrenze – aus der Lokalprognose (Tageswerte) und den Stundenwerten
-  function fcInfo(host, s, d, row) {
-    host.querySelectorAll('.fc-info').forEach((x) => x.remove());
-    if (!row) return;
-    const h = HF.get(s.id), t0 = localMidnight(d.d), t1 = t0 + 864e5;
-    const J = h ? h.times.map((t, j) => [t, j]).filter(([t]) => t > t0 && t <= t1).map(([, j]) => j) : [];
-    const vals = (a) => (a ? J.map((j) => a[j]).filter((v) => v != null) : []);
-    const mx = (a) => { const v = vals(a); return v.length ? Math.max(...v) : null; }, mn = (a) => { const v = vals(a); return v.length ? Math.min(...v) : null; };
-    const t = (v) => (v != null ? Math.round(v) + '°' : '–');
-    const facts = [];
-    facts.push(['Temperatur', `${t(d.tmin)} bis ${t(d.tmax)}`]);
-    // Niederschlag: Menge, Wahrscheinlichkeit und wann (erste bis letzte Stunde mit mindestens 0.2 mm)
-    let when = '';
-    if (h) { const wet = J.filter((j) => (h.rr[j] || 0) >= 0.2); if (wet.length) when = ` · ${pad2(localHour(h.times[wet[0]] - 36e5))}–${pad2(localHour(h.times[wet[wet.length - 1]]) || 24)} Uhr`; }
-    facts.push(['Niederschlag', `${rrTxt(d.rr)}${d.p != null ? ` · ${Math.round(d.p)} %` : ''}${when}`]);
-    const sunS = h && h.sun ? vals(h.sun) : [];
-    const sd = Number.isFinite(s.lat) ? shSunTimes(t0 + 12 * 36e5, s.lat, s.lon) : null;
-    facts.push(['Sonne', `${sunS.length ? (sunS.reduce((a, b) => a + b, 0) / 3600).toFixed(1).replace('.0', '') + ' h · ' : ''}${sd && sd.up ? '↑ ' + hm(sd.up) + '  ↓ ' + hm(sd.down) : ''}`]);
-    if (h && J.length) {
-      const ws = mx(h.ws), wg = mx(h.wg), jm = J.reduce((a, j) => ((h.ws[j] || 0) > (h.ws[a] || 0) ? j : a), J[0]);
-      facts.push(['Wind', `bis ${ws != null ? Math.round(ws) : '–'} km/h${h.wd[jm] != null ? ' aus ' + compass(h.wd[jm]) : ''} · Böen ${wg != null ? Math.round(wg) : '–'} km/h`]);
-      const r100 = (v) => Math.round(v / 100) * 100;
-      const fz0 = mn(h.fz), fz1 = mx(h.fz);
-      if (fz0 != null) facts.push(['Nullgradgrenze', fz0 === fz1 || r100(fz0) === r100(fz1) ? `${r100(fz0)} m` : `${r100(fz0)}–${r100(fz1)} m`]);
-      // Schneefallgrenze: nur in Stunden mit Niederschlag sinnvoll; ohne Modellwert ≈ Nullgradgrenze − 300 m
-      const wetJ = J.filter((j) => (h.rr[j] || 0) >= 0.1), useJ = wetJ.length ? wetJ : J;
-      const slv = useJ.map((j) => (h.sl && h.sl[j] != null ? h.sl[j] : h.fz && h.fz[j] != null ? h.fz[j] - 300 : null)).filter((v) => v != null);
-      const est = !(h.sl && useJ.some((j) => h.sl[j] != null));
-      if (slv.length) { const a = r100(Math.min(...slv)), b = r100(Math.max(...slv)); facts.push(['Schneefallgrenze', `${est ? '≈ ' : ''}${a === b ? a : a + '–' + b} m${wetJ.length ? '' : ' (kein Niederschlag)'}`]); }
-    }
-    const el = document.createElement('div');
-    el.className = 'fc-info';
-    el.innerHTML = `<div class="fi-h"><b>${esc(dayName(d.d))}, ${esc(fcDate(d.d))}</b><span>${esc(msText(d.icon) || '')}</span></div>
-      <dl>${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${h ? '<button class="fi-go">Stundenverlauf in den Grafiken ↓</button>' : ''}`;
-    row.after(el);
-    const go = el.querySelector('.fi-go');
-    if (go) go.addEventListener('click', () => { const lp = host.querySelector('.lp'); if (lp) { lpScroll(lp, d.d); lp.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    requestAnimationFrame(barSync);
+    setTimeout(barSync, 400);
   }
   /* ───── Lokalprognose wie in der MeteoSchweiz-App: drei Grafiken über alle Tage, seitlich zu wischen ─────
      «Temperatur und Niederschlag» (Symbole und Wahrscheinlichkeit alle 3 Stunden, Temperatur mit Band, Niederschlag als
@@ -13292,7 +13281,10 @@ pako/dist/pako.esm.mjs:
     const today = ymdLocal(Date.now()), t0 = localMidnight(today);
     const target = !ymd || ymd === today ? ((Date.now() - t0) / 36e5) * LP_PX - sc.clientWidth * 0.3 : ((localMidnight(ymd) - t0) / 36e5) * LP_PX;
     const left = Math.max(0, target);
-    box.querySelectorAll('.lp-s').forEach((o) => { if (smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches) o.scrollTo({ left, behavior: 'smooth' }); else o.scrollLeft = left; });
+    // weich nur die erste Grafik bewegen – die übrigen folgen über den Gleichlauf (lpWire); bewegten sich alle selbst,
+    // brächen sich die Animationen gegenseitig ab
+    if (smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches) sc.scrollTo({ left, behavior: 'smooth' });
+    else box.querySelectorAll('.lp-s').forEach((o) => { o.scrollLeft = left; });
   }
 
 
@@ -13401,6 +13393,57 @@ pako/dist/pako.esm.mjs:
     if (MG.snap.size > 80) MG.snap.delete(MG.snap.keys().next().value);
     return s;
   }
+  /* Niederschlag zwischen zwei Modellstunden: Statt die beiden Felder nur zu überblenden, wandern die Regengebiete
+     (wie die Prognose-Animation der MeteoSchweiz-App). Je Stundenpaar wird eine Verschiebung geschätzt: die, bei der
+     das spätere Feld am besten auf das frühere passt (Suche ±R Zellen, dann Feinabstimmung auf Bruchteile einer Zelle).
+     Bringt sie kaum etwas (weniger als 8 % besser als keine Verschiebung) oder ist es fast trocken: 0 – dann wie bisher. */
+  function flowOf(A, B, nr, nc, at, R = 4) {
+    const L = (x) => (x === x && x > 0 ? Math.log1p(x * 4) : x === x ? 0 : NaN);
+    let wa = 0, wb = 0;
+    for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) { const p = at(i, j); if (p < 0) continue; if (A[p] > 0.1) wa++; if (B[p] > 0.1) wb++; }
+    if (wa < 4 || wb < 4) return [0, 0];
+    const err = (si, sj) => {
+      let e = 0, n = 0;
+      for (let i = 0; i < nr; i++) {
+        const i2 = i + si;
+        if (i2 < 0 || i2 >= nr) continue;
+        for (let j = 0; j < nc; j++) {
+          const j2 = j + sj;
+          if (j2 < 0 || j2 >= nc) continue;
+          const p = at(i, j), q = at(i2, j2);
+          if (p < 0 || q < 0) continue;
+          const a = L(A[p]), b = L(B[q]);
+          if (a !== a || b !== b || (a === 0 && b === 0)) continue;
+          e += (a - b) * (a - b); n++;
+        }
+      }
+      return n > 6 ? e / n : Infinity;
+    };
+    const E = new Map(), get = (i, j) => { const k = i * 64 + j; if (!E.has(k)) E.set(k, err(i, j)); return E.get(k); };
+    let bi = 0, bj = 0, be = get(0, 0);
+    const e0 = be;
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const e = get(i, j); if (e < be) { be = e; bi = i; bj = j; } }
+    if (!(be < e0 * 0.92)) return [0, 0];
+    // Feinabstimmung: Parabel durch die Nachbarn
+    const par = (m, c, p) => { const den = m - 2 * c + p; return Number.isFinite(den) && den > 1e-9 ? clamp((m - p) / (2 * den), -0.5, 0.5) : 0; };
+    return [bi + par(get(bi - 1, bj), be, get(bi + 1, bj)), bj + par(get(bi, bj - 1), be, get(bi, bj + 1))];
+  }
+  /* Zwischenfeld: (1 − w) · A(p − w·d) + w · B(p + (1 − w)·d), beide bilinear im jeweiligen Gitter abgegriffen.
+     samp(s, fi, fj) → Wert oder NaN; rc(i) → [Zeile, Spalte] des Punkts i. */
+  function warpMix(A, B, n, w, d, rc, samp) {
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const [r, c] = rc(i);
+      const x = samp(A, r - w * d[0], c - w * d[1]), y = samp(B, r + (1 - w) * d[0], c + (1 - w) * d[1]);
+      out[i] = x !== x ? (y === y ? y * w : NaN) : y !== y ? x * (1 - w) : x * (1 - w) + y * w;
+    }
+    return out;
+  }
+  const FLOW = new Map(); // «Gitter:Stunde» → Verschiebung [Zeilen, Spalten]
+  const mgRC = (i) => { const c = MGRID.cells[i]; return [Math.floor(c / MGRID.nc), c % MGRID.nc]; };
+  const mgSamp = (s, fi, fj) => { const b = bil(s, fi, fj); return b.w >= 0.25 ? b.v : NaN; };
+  const ogRC = (i) => [Math.floor(i / OG.nc), i % OG.nc];
+
   // Werte aller Gitterpunkte zur Zeit t, linear zwischen zwei Modellstunden (10-min-Schritte der Animation).
   // Niederschlag und Wahrscheinlichkeit gelten für die Stunde davor → Mitte der Stunde als Zeitpunkt.
   const MG_AT = new Map();
@@ -13417,6 +13460,13 @@ pako/dist/pako.esm.mjs:
     while (k < T.length - 2 && T[k + 1] <= tt) k++;
     const w = clamp((tt - T[k]) / (T[k + 1] - T[k] || 1), 0, 1);
     const a = mgSnap(v, k), b = mgSnap(v, Math.min(k + 1, T.length - 1));
+    if (v === 'precipitation' && w > 0 && w < 1) {
+      const fk = 'mg:' + MG.at + ':' + k;
+      if (FLOW.size > 240) FLOW.clear();
+      if (!FLOW.has(fk)) FLOW.set(fk, flowOf(a, b, MGRID.nr, MGRID.nc, (r, c) => MG_IDX[r * MGRID.nc + c]));
+      const dd = FLOW.get(fk);
+      if (dd[0] || dd[1]) { s = warpMix(a, b, d.n, w, dd, mgRC, mgSamp); MG_AT.set(key, s); if (MG_AT.size > 160) MG_AT.delete(MG_AT.keys().next().value); return s; }
+    }
     s = new Float32Array(d.n);
     for (let i = 0; i < d.n; i++) {
       const x = a[i], y = b[i];
@@ -13498,6 +13548,20 @@ pako/dist/pako.esm.mjs:
     let k = 0;
     while (k < T.length - 2 && T[k + 1] <= tt) k++;
     const k2 = Math.min(k + 1, T.length - 1), w = clamp((tt - T[k]) / (T[k2] - T[k] || 1), 0, 1), a = d[v], nt = d.nt;
+    if (v === 'precipitation' && w > 0 && w < 1) {
+      const fk = 'og:' + MGO.at + ':' + k;
+      const col = (kk) => { const o = new Float32Array(d.n); for (let i = 0; i < d.n; i++) o[i] = a[i * nt + kk]; return o; };
+      const A = col(k), B = col(k2);
+      if (FLOW.size > 240) FLOW.clear();
+      if (!FLOW.has(fk)) FLOW.set(fk, flowOf(A, B, OG.nr, OG.nc, (r, c) => r * OG.nc + c, 3));
+      const dd = FLOW.get(fk);
+      if (dd[0] || dd[1]) {
+        s = warpMix(A, B, d.n, w, dd, ogRC, obil);
+        MGO.atc.set(key, s);
+        if (MGO.atc.size > 120) MGO.atc.delete(MGO.atc.keys().next().value);
+        return s;
+      }
+    }
     s = new Float32Array(d.n);
     for (let i = 0; i < d.n; i++) {
       const x = a[i * nt + k], y = a[i * nt + k2];
@@ -19794,8 +19858,10 @@ ${wpts}
     });
     const btn = $('#btn-all-locs');
     btn.hidden = n < 2 && !list;
-    btn.querySelector('.t').textContent = list ? 'Orte bearbeiten' : 'Alle Orte anzeigen';
+    btn.querySelector('.t').textContent = list ? 'Ort suchen' : 'Alle Orte anzeigen';
     btn.classList.toggle('edit', list);
+    const ic = list ? 'search' : 'chevD', sp = btn.querySelector('[data-ic]');
+    if (sp && sp.dataset.ic !== ic) { sp.dataset.ic = ic; sp.innerHTML = IC[ic]; if (list) btn.prepend(sp); else btn.append(sp); }
     $('#locs-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === homeSel));
   }
   function deckSelect(i) {
@@ -20190,7 +20256,22 @@ ${wpts}
     const r = $('#locs').getBoundingClientRect();
     $('#btn-less-locs').hidden = !(on && r.bottom > 120 && r.top < window.innerHeight - 60);
   }
-  $('#btn-all-locs').addEventListener('click', () => { if ($('#locs').classList.contains('all-open')) navigate('orte'); else locsList(true); });
+  $('#btn-all-locs').addEventListener('click', () => {
+    if ($('#locs').classList.contains('all-open')) { navigate('orte'); focusLater($('#orte-q'), 350); return; }
+    locsList(true);
+    // wie MeteoSchweiz: die Liste rückt unter die Kopfzeile (der Himmel scrollt weg)
+    const hs = $('#home-scroll'), top = $('#locs').getBoundingClientRect().top - hs.getBoundingClientRect().top + hs.scrollTop;
+    hs.scrollTo({ top: Math.max(0, top - $('#home-head').offsetHeight - 8), behavior: reduceMotion() ? 'auto' : 'smooth' });
+  });
+  // Kopfzeile beim Scrollen: sobald Ortsname und Temperatur aus dem Bild sind
+  const homeHeadSync = () => {
+    const on = $('#home-scroll').scrollTop > $('#now').offsetTop + $('#now').offsetHeight - 40;
+    const hh = $('#home-head');
+    if (hh.classList.contains('on') !== on) { hh.classList.toggle('on', on); hh.setAttribute('aria-hidden', String(!on)); hh.querySelectorAll('button').forEach((b) => { b.tabIndex = on ? 0 : -1; }); }
+  };
+  $('#home-scroll').addEventListener('scroll', homeHeadSync, { passive: true });
+  $('#hh-about').addEventListener('click', () => $('#btn-about').click());
+  $('#hh-search').addEventListener('click', () => $('#btn-search').click());
   $('#btn-less-locs').addEventListener('click', () => locsList(false));
   $('#home-scroll').addEventListener('scroll', () => { if ($('#locs').classList.contains('all-open')) lessBtnSync(); }, { passive: true });
   $('#btn-search').addEventListener('click', () => { navigate('orte'); focusLater($('#orte-q'), 350); });
