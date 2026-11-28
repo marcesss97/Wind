@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.2 · 28.11.2026">
+<meta name="windsack-version" content="16.3 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -9572,7 +9572,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.2 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.3 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -9721,6 +9721,13 @@ pako/dist/pako.esm.mjs:
   /* ═════════════════════════ Utils ═════════════════════════ */
   const $ = (s, r = document) => r.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* Eingabefeld später fokussieren – nur mit Maus/Tastatur. Auf dem iPhone öffnet ein verzögertes focus() (ausserhalb des
+     Fingertipps) keine Tastatur, das Feld gilt aber als aktiv: Weitere Tipps darauf öffnen sie dann auch nicht mehr. */
+  const touchUi = matchMedia('(pointer: coarse)').matches;
+  function focusLater(el, ms = 0, then) {
+    if (touchUi || !el) return;
+    setTimeout(() => { try { el.focus(); if (then) then(el); } catch { /* egal */ } }, ms);
+  }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (x) => {
     if (x === null || x === undefined || x === '' || x === '-') return null;
@@ -17187,7 +17194,7 @@ pako/dist/pako.esm.mjs:
       ${!rename && t.saved ? '<button class="btn" id="tp-copy">Als neue Tour speichern</button>' : ''}
       ${rename ? '' : '<p class="note">Touren bleiben auf diesem Gerät gespeichert. Für andere Geräte und Apps exportierst du sie als GPX oder KML.</p>'}`, { cls: 'info', label: rename ? 'Tour umbenennen' : 'Tour speichern' });
     const inp = inner.querySelector('#tp-name');
-    setTimeout(() => { try { inp.focus(); inp.select(); } catch { /* egal */ } }, 60);
+    focusLater(inp, 60, (el) => el.select());
     const go = (asNew) => {
       const name = inp.value.trim() || def;
       if (rename) {
@@ -18496,7 +18503,7 @@ ${wpts}
     const toOrte = () => {
       const q = inp.value.trim();
       navigate('orte');
-      setTimeout(() => { const o = $('#orte-q'); o.value = q; if (S.view === 'orte') renderOrte(); o.focus(); }, 80);
+      setTimeout(() => { const o = $('#orte-q'); o.value = q; if (S.view === 'orte') renderOrte(); focusLater(o); }, 80);
     };
     inp.addEventListener('input', draw);
     inp.addEventListener('keydown', (e) => {
@@ -18652,7 +18659,7 @@ ${wpts}
   BUS.on('fc', rerenderHome);
   favListeners.add(() => { homeLoad(); if (!S.view) renderHome(); });
   $('#btn-all-locs').addEventListener('click', () => navigate('orte'));
-  $('#btn-search').addEventListener('click', () => { navigate('orte'); setTimeout(() => $('#orte-q').focus(), 350); });
+  $('#btn-search').addEventListener('click', () => { navigate('orte'); focusLater($('#orte-q'), 350); });
   window.addEventListener('resize', debounce(() => { if (!S.view) renderHome(); }, 200));
 
   /* ───── Blätter anordnen: lange drücken und ziehen (oder «Blätter anordnen») ─────
