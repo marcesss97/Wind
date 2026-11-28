@@ -1,7 +1,7 @@
 {
-  "name": "Windsack – Wind, Föhn & Bise",
-  "short_name": "Windsack",
-  "description": "Live-Wind, Föhnindex und Föhn/Bise-Druckdifferenzen der Schweiz für Gleitschirmpiloten.",
+  "name": "Obudir – Wind, Wetter & Berge",
+  "short_name": "Obudir",
+  "description": "Wind, Föhn, Wetter, Schnee, Lawinen und Touren in den Schweizer Alpen.",
   "lang": "de-CH",
   "start_url": "./",
   "scope": "./",
