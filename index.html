@@ -2057,13 +2057,6 @@ details .as-desc { margin-top: 6px; }
 .steps code, .note code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
 
 
-/* Skitouren (Skitourenguru) */
-.sg-here { display: flex; gap: 10px; align-items: center; padding: 2px 0; }
-.sg-here .av-lvl { width: 28px; height: 28px; padding: 0; border-radius: 7px; display: grid; place-items: center; font-size: 15px; font-weight: 800; flex: none; }
-.sg-here b { display: block; font-size: 13.5px; line-height: 1.3; }
-.sg-here small { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; }
-.sg-note { color: var(--muted); font-size: 12.5px; }
-.sg-note .chip-l { margin: 0 0 0 4px; padding: 5px 9px; }
 .rl-status:not(:empty) { margin-top: 10px; }
 
 /* ───────────────────────── Version 8: Karte über den ganzen Bildschirm ─────────────────────────
@@ -2165,135 +2158,10 @@ details .as-desc { margin-top: 6px; }
 .ps-thr > span { flex: 1 1 auto; min-width: 0; }
 .ps-thr .segs { margin: 7px 0 5px; display: flex; }
 
-/* ───── Skitouren-Planer: Bedienfeld, Karte ───── */
-.tp-sl { position: absolute; bottom: 0; height: 6px; pointer-events: none; }
-.tp-kn { position: absolute; bottom: 9px; transform: translateX(-50%); min-width: 15px; height: 15px; padding: 0 2px; border-radius: 4px; font: 700 10px/15px var(--font-ui); text-align: center; color: #fff; background: #2f9e57; pointer-events: none; box-shadow: 0 0 0 1.5px var(--surface-2); }
-.tp-kn.z1 { background: #f08c00; } .tp-kn.z2 { background: #d7332b; } .tp-kn.q { background: #7c8a95; }
-.tp-ski { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 12px; text-align: left; color: var(--ink); font: inherit; }
-.tp-ski span { flex: 1; min-width: 0; }
-.tp-ski b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tp-ski small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tp-ski svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
-.sk-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--hair-strong); }
-.sk-dot.z0 { background: #2f9e57; } .sk-dot.z1 { background: #f08c00; } .sk-dot.z2 { background: #d7332b; } .sk-dot.zq { background: #8a98a3; }
-.sk-dot.ze { background: none; box-shadow: inset 0 0 0 2px #d03b3b; }
-.sk-km { background: none; border: 0; }
-.sk-km span { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; box-sizing: border-box; transform: rotate(45deg); border-radius: 4px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); display: grid; place-items: center; }
-.sk-km b { transform: rotate(-45deg); font: 800 11.5px/1 var(--font-ui); color: #fff; }
-.sk-km.man span { border-radius: 50%; }
-.sk-z { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; border-radius: 10px; padding: 7px 10px; margin: 6px 0 4px; background: var(--surface-2); font-size: 12.5px; }
-.sk-z i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.sk-z.z0 i { background: #2f9e57; } .sk-z.z1 i { background: #f08c00; } .sk-z.z2 i { background: #d7332b; }
-.sk-z b { font-size: 13.5px; }
-.sk-z span { color: var(--muted); }
-.sk-pop .slf-grid small { white-space: normal; line-height: 1.25; }
-
-/* ───── Skitouren-Planer: Blatt «Lawinen-Check» ───── */
-.sheet.ski .ts-t2 { margin-top: 12px; }
-.sk-card { background: var(--surface-2); border-radius: 14px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
-.sk-card .segs { background: var(--surface); }
-.sk-lvl { display: flex; align-items: center; gap: 12px; }
-.sk-lvl > span { flex: 1; min-width: 0; }
-.sk-lvl b { display: block; font-size: 15.5px; line-height: 1.25; }
-.sk-lvl small { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
-.av-lvl.big { width: 46px; height: 46px; padding: 0; border-radius: 11px; display: grid; place-items: center; font-size: 21px; font-weight: 800; flex: none; }
-.sk-man { display: flex; flex-direction: column; gap: 10px; }
-.sk-mrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.sk-mrow.top { align-items: flex-start; }
-.sk-mrow > span { font-size: 13.5px; font-weight: 600; color: var(--ink-2); flex: none; }
-.sk-mrow > span small { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); }
-.sk-lv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; flex: 1; max-width: 300px; }
-.sk-lv button { border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 1px; font: inherit; box-shadow: inset 0 -4px 0 var(--lc); }
-.sk-lv b { font: 800 17px/1.1 var(--font-display); }
-.sk-lv small { font-size: 10.5px; color: var(--muted); }
-.sk-lv button[aria-pressed="true"] { background: var(--lc); color: #1b1b1b; }
-.sk-lv button[aria-pressed="true"] small { color: #1b1b1b; }
-.sk-lv button[data-sklvl="4"][aria-pressed="true"], .sk-lv button[data-sklvl="4"][aria-pressed="true"] small { color: #fff; }
-.sk-sub { display: flex; gap: 5px; }
-.sk-sub button { min-width: 44px; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); padding: 7px 10px; font: 700 15px/1.1 var(--font-ui); }
-.sk-sub.wide button { font-size: 13px; font-weight: 600; background: var(--surface-2); }
-.sk-sub button[aria-pressed="true"] { background: var(--slate); color: var(--on-slate); }
-.sk-mrow select, .sk-trow select, .sk-trow input { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--hair-strong); border-radius: 10px; padding: 7px 8px; min-height: 38px; max-width: 100%; }
-.sk-rose { width: 84px; height: 84px; flex: none; display: block; }
-.sk-rose.tap { width: 118px; height: 118px; }
-.sk-rose .bg { fill: var(--surface); stroke: var(--hair-strong); stroke-width: 1; }
-.sk-rose path { fill: transparent; stroke: var(--hair-strong); stroke-width: 0.8; }
-.sk-rose path.on { fill: #5b6b78; stroke: var(--surface); }
-.sk-rose.tap path { cursor: pointer; }
-.sk-rose.tap path.on { fill: #d7332b; }
-.sk-rose.dist path { stroke: none; }
-.sk-rose.dist path.on { fill: #f39a1d; stroke: var(--surface); stroke-width: 0.8; }
-.sk-rose text { font: 600 8.5px var(--font-ui); fill: var(--muted); }
-.sk-grm { width: 100%; height: auto; display: block; border-radius: 10px; }
-.sk-grm text { font: 500 10.5px var(--font-ui); fill: var(--ink-2); }
-.sk-grm text .lv { font-weight: 800; fill: var(--ink); }
-.sk-grm text.ax { font-size: 10px; fill: var(--muted); }
-.sk-grm .pt circle { fill: #fff; stroke: #5b6b78; stroke-width: 1.6; }
-.sk-grm .pt line { stroke: #16232f; stroke-width: 1.2; }
-.sk-grm .pt circle.at { fill: #16232f; stroke: #fff; stroke-width: 1; }
-.sk-grm .pt text { font: 800 10.5px var(--font-ui); fill: #1b2a36; }
-.sk-grm .pt.core circle { fill: #16232f; stroke: #fff; stroke-width: 1.8; }
-.sk-grm .pt.core text { fill: #fff; }
-.sk-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); }
-.sk-leg span { display: inline-flex; align-items: center; gap: 5px; }
-.sk-leg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.sk-leg .pt i { border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.6px #5b6b78; }
-.sk-leg .pt i.core { background: #16232f; box-shadow: inset 0 0 0 1.6px #fff, 0 0 0 1px #16232f; }
-.zt { font-weight: 700; }
-.zt.z0 { color: #23803f; } .zt.z1 { color: #c26d00; } .zt.z2 { color: #c9281f; }
-:root[data-theme="dark"] .zt.z0 { color: #58c77b; } :root[data-theme="dark"] .zt.z1 { color: #ffa733; } :root[data-theme="dark"] .zt.z2 { color: #ff6b61; }
-.sk-keys .sk-krow { padding: 9px 8px 9px 12px; gap: 10px; align-items: flex-start; }
-.sk-krow .row-t b { white-space: normal; font-size: 14.5px; }
-.sk-krow .row-t b i { font-style: normal; font-weight: 500; color: var(--ink-2); }
-.sk-krow .row-t small { white-space: normal; line-height: 1.35; }
-.sk-kbtn { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); font: inherit; }
-.sk-kn { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font: 800 14px/1 var(--font-ui); color: #fff; background: #2f9e57; margin-top: 1px; }
-.sk-kn.z1 { background: #f08c00; } .sk-kn.z2 { background: #d7332b; } .sk-kn.q { background: #7c8a95; } .sk-kn.man { border-radius: 50%; }
-.sk-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
-.sk-bar i { display: block; min-width: 2px; }
-.sk-barleg { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12px; color: var(--ink-2); }
-.sk-barleg span { display: inline-flex; align-items: center; gap: 5px; }
-.sk-barleg i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-.sk-barleg b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.sk-terr { display: flex; align-items: center; gap: 12px; }
-.sk-terr .note { flex: 1; min-width: 0; }
-.sk-trow { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
-.sk-trow label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); min-width: 0; }
-.sk-trow input, .sk-trow select { width: 100%; box-sizing: border-box; }
-.sk-rt b { font-size: 14.5px; }
-.sk-tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.sk-tbl th { text-align: right; font-size: 10px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); font-weight: 650; padding: 6px 5px; background: var(--surface-2); position: sticky; top: 0; white-space: nowrap; }
-.sk-tbl th:first-child, .sk-tbl td:first-child { text-align: left; padding-left: 9px; }
-.sk-tbl th:last-child, .sk-tbl td:last-child { padding-right: 9px; }
-.sk-tbl td { text-align: right; padding: 6px 5px; border-top: 1px solid var(--hair); white-space: nowrap; }
-.sk-tbl td:first-child { white-space: normal; line-height: 1.25; }
-.sk-tbl td small { display: block; font-size: 11px; color: var(--muted); }
-.sk-tbl tr.turn td { background: var(--accent-soft); }
-.sk-tbl tr.pz td { color: var(--muted); font-size: 12px; }
-.sk-tbl tr.back td:first-child { color: var(--ink-2); }
-.sk-warn { background: rgba(208, 59, 59, 0.10); border-radius: 10px; padding: 8px 10px; }
-.sk-wrz .row { padding: 9px 12px; }
-.sk-wrz .row-t b, .sk-wrz .row-t small { white-space: normal; }
-.sk-chk { display: flex; flex-direction: column; gap: 8px; }
-.sk-cg { background: var(--surface-2); border-radius: 12px; padding: 8px 12px 6px; }
-.sk-cg > b { display: block; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
-.sk-cg .ts-r { min-height: 36px; align-items: flex-start; padding: 5px 0; }
-.sk-cg .ts-r span { font-size: 13.5px; line-height: 1.35; }
-.sk-cg .ts-r input { width: 20px; height: 20px; margin-top: 1px; }
-.sk-foot { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+/* Tour-Einstellungen: Zeile «Hin und zurück» */
 .ts-rt { padding: 8px 0 2px; align-items: flex-start; }
 .ts-rt span b { display: block; font-size: 16px; }
 .ts-rt span small { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
-.sk-mrow { flex-wrap: wrap; }
-.sk-sub.wide button { min-width: 0; padding: 7px 11px; }
-@media (max-width: 359px) {
-  .sk-trow { grid-template-columns: 1fr 1fr; }
-  .sk-lv { flex-basis: 100%; max-width: none; }
-  .sk-tbl { font-size: 12px; }
-  .sk-tbl th, .sk-tbl td { padding-left: 3px; padding-right: 3px; }
-  .sk-tbl th:first-child, .sk-tbl td:first-child { padding-left: 7px; }
-  .sk-tbl th:last-child, .sk-tbl td:last-child { padding-right: 7px; }
-}
 
 /* ───── Modelle im Vergleich (Bericht und Seite «Wettermodelle») ─────
    Jeder Wetterdienst eine Farbe (acht Farben in fester Reihenfolge, für Farbsehschwäche geprüft), das zweite Modell
@@ -2993,7 +2861,6 @@ details .as-desc { margin-top: 6px; }
           <div class="chips" id="pw-per" role="group" aria-label="Zeitraum"></div>
           <div class="sn-scale" id="pw-scale" role="img" aria-label="Farbskala"></div>
         </div>
-        <div class="mtop chips" id="sn-tours" data-ui="schnee-touren" role="group" aria-label="Skitouren-Karte" hidden></div>
         <!-- Karte über den ganzen Bildschirm: Knöpfe oben links (zurück, suchen) und oben rechts (Norden, Standort) -->
         <div class="kfabs k-tl">
           <button class="fab" id="k-back" data-ui="karte" aria-label="Zurück zur Übersicht" data-ic="back"></button>
@@ -3012,14 +2879,14 @@ details .as-desc { margin-top: 6px; }
           <button class="fab" id="fab-more" data-ui="wind-live" aria-label="Weitere Messnetze zeigen" aria-pressed="false" data-ic="diamond"></button>
           <button class="fab" id="fab-layers" data-ui="karte" aria-label="Kartenebenen" data-ic="layers"></button>
           <button class="fab" id="fab-tour" data-ui="karte" aria-label="Tour planen" aria-pressed="false" data-ic="route"></button>
-          <button class="fab" id="fab-snlayers" data-ui="schnee-bulletin schnee-mess schnee-powder schnee-lawinen schnee-touren" aria-label="Geländeebenen: Hangneigung, Lawinengelände" data-ic="layers"></button>
+          <button class="fab" id="fab-snlayers" data-ui="schnee-bulletin schnee-mess schnee-powder schnee-lawinen" aria-label="Geländeebenen: Hangneigung, Lawinengelände" data-ic="layers"></button>
           <button class="fab" id="fab-bolt" data-ui="anim" data-tabs="precip" data-opt="bolt" aria-label="Blitze zeigen" aria-pressed="true" data-ic="bolt"></button>
           <button class="fab" id="fab-satbolt" data-ui="anim" data-tabs="sat" data-opt="satBolt" aria-label="Blitze zeigen" aria-pressed="false" data-ic="bolt"></button>
           <button class="fab" id="fab-hail" data-ui="anim" data-tabs="precip" data-opt="hail" aria-label="Hagel (Radar) zeigen" aria-pressed="false" data-ic="hail"></button>
           <button class="fab" id="fab-ptype" data-ui="anim" data-tabs="precip" data-opt="ptype" aria-label="Niederschlagstyp zeigen" aria-pressed="true" data-ic="ptype"></button>
           <button class="fab" id="fab-windp" data-ui="anim" data-tabs="temp" data-opt="wind" aria-label="Windströmung zeigen" aria-pressed="true" data-ic="flow"></button>
           <button class="fab" id="fab-vals" data-ui="anim" data-tabs="temp" data-opt="vals" aria-label="Temperaturwerte zeigen" aria-pressed="true" data-ic="tag"></button>
-          <button class="fab" id="fab-locate" data-ui="wind-live wind-fc foehn-map anim cams-map schnee-bulletin schnee-mess schnee-powder schnee-lawinen schnee-touren" aria-label="Meinen Standort zeigen" data-ic="locate"></button>
+          <button class="fab" id="fab-locate" data-ui="wind-live wind-fc foehn-map anim cams-map schnee-bulletin schnee-mess schnee-powder schnee-lawinen" aria-label="Meinen Standort zeigen" data-ic="locate"></button>
         </div>
 
         <!-- unten -->
@@ -3065,7 +2932,7 @@ details .as-desc { margin-top: 6px; }
         </div>
         <div class="mbot chipbar" id="cams-bar" data-ui="cams-map" hidden><span data-ic="cam"></span><span class="ell" id="cams-info">OpenStreetMap, Wikidata, MeteoSchweiz</span><button class="chip-l" id="cams-plus" data-windy-key>+ Windy</button></div>
         <div class="mbot kinfo" id="kinfo" data-ui="karte" data-cond hidden></div>
-        <div class="mbot legend sn-bot" id="sn-bot" data-ui="schnee-bulletin schnee-mess schnee-powder schnee-lawinen schnee-touren" data-cond hidden></div>
+        <div class="mbot legend sn-bot" id="sn-bot" data-ui="schnee-bulletin schnee-mess schnee-powder schnee-lawinen" data-cond hidden></div>
         <div class="mbot tourp" id="tourp" data-ui="karte" data-cond hidden aria-label="Tourenplanung"></div>
         <!-- Karte: Suche als Blatt unten; antippen oder hochziehen klappt es auf (Suche, Schnellzugriffe) -->
         <div class="kpanel" id="kpanel" data-ui="karte" hidden>
@@ -9960,7 +9827,6 @@ pako/dist/pako.esm.mjs:
   const SLF_TILES = (id) => `https://map.slf.ch/public/mapcache/wmts/1.0.0/${id}/default/GoogleMapsCompatible/{z}/{y}/{x}.png`;
   // Skitourenguru: Kartenebenen als WMTS (Web-Mercator, Zoom 9–15), veröffentlicht für map.geo.admin.ch; privat, nicht kommerziell
   const SG_TILES = (n) => `https://map.skitourenguru.com/${n}.tms?x={x}&y={y}&z={z}`;
-  const SG_URL = 'https://www.skitourenguru.com/';
   const KLAYERS = [
     { g: 'Wandern & Winter', id: 'ch.swisstopo.swisstlm3d-wanderwege', name: 'Wanderwege', src: 'swisstopo / Schweizer Wanderwege', op: 1 },
     { g: 'Wandern & Winter', id: 'ch.astra.winterwanderwege', name: 'Winterwanderwege', short: 'Winterwandern', src: 'SchweizMobil / ASTRA', op: 1 },
@@ -10209,7 +10075,6 @@ pako/dist/pako.esm.mjs:
     hike: svgI('<circle cx="12.6" cy="4" r="2.1" fill="currentColor" stroke="none"/><path d="M12 8 10.2 13.4l3.2 2.6.9 5M12 8l2.9 3.2 2.8.9M10.2 13.4 7.6 21M11.8 8.3 8.4 11.6" stroke-width="2.2"/><path d="M18.6 9v12.5" stroke-width="1.3"/>'),
     bike: svgI('<circle cx="5.8" cy="16.2" r="4" fill="currentColor" fill-opacity="0.2"/><circle cx="18.2" cy="16.2" r="4" fill="currentColor" fill-opacity="0.2"/><path d="M5.8 16.2 9.4 9.4h6.2l2.6 6.8M9.4 9.4l3.2 6.8H5.8M12.6 16.2l3-6.8" stroke-width="1.6"/><path d="M8.2 6.6h2.9M15.6 9.4l-1.2-3.2h2.8"/>'),
     mtb: svgI('<circle cx="5.8" cy="13.6" r="3.6" fill="currentColor" fill-opacity="0.2"/><circle cx="18.2" cy="13.6" r="3.6" fill="currentColor" fill-opacity="0.2"/><path d="M5.8 13.6 9.2 7.6h5.6l3.4 6M9.2 7.6l3 6H5.8" stroke-width="1.6"/><path d="M8.2 5h2.8M14.8 7.6 13.8 4.6h2.6"/><path d="M1.5 21.5 6 19l3.2 1.8 4-3.3 3.6 2.7 5.7-3"/>'),
-    ski: svgI('<circle cx="15.2" cy="4.2" r="2.1" fill="currentColor" stroke="none"/><path d="M14 7.8 10.4 12.2l3.8 2.3-1.5 4.2M14 7.8l3 3 3.2-.4M10.4 12.2l-3.6 1.6" stroke-width="2.2"/><path d="M2.5 20.8 21.5 15.6"/><path d="M8.8 6.2 7 17.4" stroke-width="1.3"/>'),
     snowshoe: svgI('<circle cx="12.6" cy="4" r="2.1" fill="currentColor" stroke="none"/><path d="M12 8 10.2 13.2l3.2 2.3.6 3.3M12 8l2.9 3.2 2.8.9M10.2 13.2l-2.8 5.2" stroke-width="2.2"/><ellipse cx="6.8" cy="20.4" rx="3.6" ry="1.4" fill="currentColor" fill-opacity="0.2"/><ellipse cx="15.8" cy="20.4" rx="3.6" ry="1.4" fill="currentColor" fill-opacity="0.2"/>'),
     turtle: svgI('<path d="M3.5 15.5c0-4.2 3.8-7.2 8.2-7.2s8 3 8 7.2z" fill="currentColor" fill-opacity="0.2"/><path d="M19.7 14.2l2.3-.7M6 15.5v2.3M17.2 15.5v2.3M3.4 14.5 1.8 13.4M8.4 9.2l2.4 6.3M15 9.2l-2.4 6.3"/>'),
     hare: svgI('<path d="M4.5 17.5c1.2-3.8 5-5.8 10.5-5.2l2.4-5.6 1.3 5.2c1.6.8 2.3 2.5 1.6 4.2l-2.3 1.4H8.5z" fill="currentColor" fill-opacity="0.2"/><path d="M4.5 17.5 2.3 18.4M17.8 17.5l1.8 2.3M13.6 12.3l1.6-6"/>'),
@@ -10313,6 +10178,17 @@ pako/dist/pako.esm.mjs:
   }
   const SH_CH = { lat: 46.8, lon: 8.2 }; // Mitte der Schweiz
   const shDark = (ms, alt = -12) => shSunAlt(ms, SH_CH.lat, SH_CH.lon) < alt;
+  // Sonnenauf- und -untergang (Schweizer Zeit, Minuten ab Mitternacht) am Ort für den Tag um «noon»
+  function shSunTimes(noon, lat, lon) {
+    let up = null, down = null, prev = shSunAlt(noon - 12 * 36e5, lat, lon);
+    for (let m = 5; m <= 1440; m += 5) {
+      const t = noon - 12 * 36e5 + m * 60e3, a = shSunAlt(t, lat, lon);
+      if (prev < -0.83 && a >= -0.83 && up == null) up = t;
+      if (prev >= -0.83 && a < -0.83) down = t;
+      prev = a;
+    }
+    return { up, down };
+  }
   // Nacht, zu der ein Zeitpunkt gehört (Datum des Abends, Schweizer Zeit)
   const shNight = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: SH_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms - 12 * 36e5);
 
@@ -13122,7 +12998,7 @@ pako/dist/pako.esm.mjs:
     if (h) { const wet = J.filter((j) => (h.rr[j] || 0) >= 0.2); if (wet.length) when = ` · ${pad2(localHour(h.times[wet[0]] - 36e5))}–${pad2(localHour(h.times[wet[wet.length - 1]]) || 24)} Uhr`; }
     facts.push(['Niederschlag', `${rrTxt(d.rr)}${d.p != null ? ` · ${Math.round(d.p)} %` : ''}${when}`]);
     const sunS = h && h.sun ? vals(h.sun) : [];
-    const sd = Number.isFinite(s.lat) ? skSun(t0 + 12 * 36e5, s.lat, s.lon) : null;
+    const sd = Number.isFinite(s.lat) ? shSunTimes(t0 + 12 * 36e5, s.lat, s.lon) : null;
     facts.push(['Sonne', `${sunS.length ? (sunS.reduce((a, b) => a + b, 0) / 3600).toFixed(1).replace('.0', '') + ' h · ' : ''}${sd && sd.up ? '↑ ' + hm(sd.up) + '  ↓ ' + hm(sd.down) : ''}`]);
     if (h && J.length) {
       const ws = mx(h.ws), wg = mx(h.wg), jm = J.reduce((a, j) => ((h.ws[j] || 0) > (h.ws[a] || 0) ? j : a), J[0]);
@@ -13293,7 +13169,7 @@ pako/dist/pako.esm.mjs:
     g2 += `<line class="lp-cur" y1="0" y2="${H2}" visibility="hidden"/></svg>`;
     let marks = '';
     if (Number.isFinite(s.lat)) for (let d = localMidnight(ymdLocal(x0)); d <= x1; d += 864e5) {
-      const sd = skSun(localMidnight(ymdLocal(d + 12 * 36e5)) + 12 * 36e5, s.lat, s.lon);
+      const sd = shSunTimes(localMidnight(ymdLocal(d + 12 * 36e5)) + 12 * 36e5, s.lat, s.lon);
       for (const [t, up] of [[sd.up, true], [sd.down, false]]) if (t && t >= x0 && t <= x1) marks += `<div class="lp-sm" style="left:${X(t).toFixed(1)}px"><i>${up ? '↑' : '↓'}</i>${LP_SUN}<b>${hm(t)}</b></div>`;
     }
     const sTicks = [[0, '0'], [15, '15'], [30, '30'], [45, '45'], [60, '60']];
@@ -16429,7 +16305,7 @@ pako/dist/pako.esm.mjs:
   // Legenden (SLF-Lawinengelände) und Hinweise für Punktebenen
   const K_LEG = {
     ath: '<div class="kleg"><span><i style="background:linear-gradient(90deg,#fff2a8,#f7a13a,#d2342a,#6b1f78)"></i>hell = geringe, kräftig = hohe Geländegefahr</span><small>Anrissgebiete, Auslaufzonen und Folgen (Absturz, Verschüttung) für kleine bis grosse Lawinen. Die aktuelle Lawinengefahr ist nicht enthalten.</small></div>',
-    sg: '<div class="kleg"><small>Automatisch erzeugte Aufstiegskorridore von Skitourenguru (ab Zoom 9). Die tägliche Bewertung des Lawinenrisikos (grün, orange, rot) zeigt <a href="https://www.skitourenguru.com/" target="_blank" rel="noopener">skitourenguru.com</a>; im Blatt «Schnee & Lawinen» unter «Skitouren».</small></div>',
+    sg: '<div class="kleg"><small>Automatisch erzeugte Aufstiegskorridore von Skitourenguru (ab Zoom 9). Die tägliche Bewertung des Lawinenrisikos (grün, orange, rot) zeigt <a href="https://www.skitourenguru.com/" target="_blank" rel="noopener">skitourenguru.com</a>.</small></div>',
     cat: '<div class="kleg"><span><i style="background:#d9342b"></i>mögliche Anrissgebiete (30–50°), dunkler = wahrscheinlicher</span><span><i style="background:#3d6fd1"></i>Auslaufzonen, dunkler = Fernauslösung eher möglich</span><span><i style="background:#f2d23b"></i>Auslauf grosser trockener Lawinen</span><small>Nur Gelände, nicht die aktuelle Lawinensituation.</small></div>',
   };
   const K_NOTE = {
@@ -17052,10 +16928,8 @@ pako/dist/pako.esm.mjs:
     return grp;
   }
 
-  /* ═════════════════════════ Blatt «Schnee & Lawinen»: Bulletin, Messwerte, Powder, Lawinen, Skitouren ═════════════════════════
-     Eigene Kartenansicht (grauer swisstopo-Hintergrund); Geländeebenen (Hangneigung, ATH, CAT) lassen sich zuschalten.
-     «Skitouren»: Karten von Skitourenguru (Korridore, Tourengelände) oder die SAC-Routen, dazu die Lawinengefahr am
-     Kartenmittelpunkt und der Weg zur Tagesbewertung auf skitourenguru.com (die Bewertung selbst ist keine offene Datenquelle). */
+  /* ═════════════════════════ Blatt «Schnee & Lawinen»: Bulletin, Messwerte, Powder, Lawinen ═════════════════════════
+     Eigene Kartenansicht (grauer swisstopo-Hintergrund); Geländeebenen (Hangneigung, ATH, CAT) lassen sich zuschalten. */
   const SN_BULL = { id: 'slf-bulletin', type: 'slfbull', name: 'Lawinenbulletin' };
   const SN_AVAL = { id: 'aval', type: 'aval', name: 'Lawinen (SLF)' };
   const SN_LAYERS = [
@@ -17214,18 +17088,11 @@ pako/dist/pako.esm.mjs:
       avalLayer(SN_AVAL).then((g) => { if (!alive()) return; if (g) g.addTo(map); snAvalUi(); });
     } else if (mode === 'schnee-powder') {
       pwEnter();
-    } else if (mode === 'schnee-touren') {
-      snTourBar();
-      sktOverlay();
-      snTourUi();
-      setStamp('Skitourenguru');
-      bulletinLoad().catch(() => null).then(() => { if (alive()) snTourUi(); });
     }
   }
   function schneeLeave() {
     SNL.seq++;
     for (const l of SNL.ov.values()) map.removeLayer(l);
-    for (const l of SKT.ov.values()) map.removeLayer(l);
     map.removeLayer(slfGrp);
     pwLeave();
     for (const d of [SN_BULL, SN_AVAL]) { const g = K.snow.get(d.id); if (g) map.removeLayer(g); }
@@ -17262,36 +17129,6 @@ pako/dist/pako.esm.mjs:
   }
   $('#fab-snlayers').addEventListener('click', openSnowLayers);
 
-  /* ───── Skitouren: Skitourenguru und SAC-Routen ───── */
-  const SKT_LAYERS = [
-    { k: 'sg', id: 'sg-corridors', type: 'xyz', url: SG_TILES('CH_SG_CORRIDORS'), minZ: 9, maxN: 15, quiet: true, op: 0.85, chip: 'Korridore', name: 'Skitourenguru: Skitouren-Korridore' },
-    { k: 'sgmap', id: 'sg-skimap', type: 'xyz', url: SG_TILES('CH_SG_SKIMAP'), minZ: 9, maxN: 15, quiet: true, op: 0.8, chip: 'Tourengelände', name: 'Skitourenguru: Tourengelände' },
-    { k: 'sac', id: 'ch.swisstopo-karto.skitouren', op: 1, chip: 'SAC-Routen', name: 'Skitouren SAC (swisstopo)' },
-  ];
-  const SKT = { ov: new Map(), k: store.get('tourLayer', 'sg') };
-  const sktDef = () => SKT_LAYERS.find((d) => d.k === SKT.k) || SKT_LAYERS[0];
-  function sktOverlay() {
-    const cur = S.mode === 'schnee-touren' ? sktDef() : null;
-    for (const d of SKT_LAYERS) {
-      let l = SKT.ov.get(d.id);
-      if (d === cur) {
-        if (!l) { l = d.type === 'xyz' ? xyzOverlay(d, 35) : tileOverlay(d, 35); SKT.ov.set(d.id, l); }
-        l.setOpacity(d.op);
-        if (!map.hasLayer(l)) l.addTo(map);
-      } else if (l && map.hasLayer(l)) map.removeLayer(l);
-    }
-  }
-  function snTourBar() {
-    const cur = sktDef();
-    $('#sn-tours').innerHTML = SKT_LAYERS.map((d) => `<button class="chip-b" data-tour="${d.k}" aria-pressed="${d === cur}">${esc(d.chip)}</button>`).join('');
-  }
-  $('#sn-tours').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tour]');
-    if (!b) return;
-    SKT.k = b.dataset.tour;
-    store.set('tourLayer', SKT.k);
-    snTourBar(); sktOverlay(); snTourUi();
-  });
   // Lawinenbulletin am Kartenmittelpunkt: Warnregion per Punkt-in-Polygon (GeoJSON, Länge/Breite)
   function inRing(x, y, r) {
     let c = false;
@@ -17320,35 +17157,6 @@ pako/dist/pako.esm.mjs:
     const probs = [...new Set((p.avalancheProblems || []).map((a) => PROBLEM[a.problemType]).filter(Boolean))];
     return { d, where, aspects, asp8: [...asp], probs };
   }
-  function snTourUi() {
-    if (S.mode !== 'schnee-touren') return;
-    const d = sktDef(), sg = d.k !== 'sac';
-    const c = map.getCenter();
-    let here = '';
-    if (BULL.n) {
-      const f = bullAt(c.lat, c.lng);
-      if (f) {
-        const b = bullHere(f.properties || {}), x = b.d;
-        const asp = b.aspects.length === 8 ? 'alle Expositionen' : b.aspects.join(', ');
-        here = `<div class="sg-here">${b.asp8.length ? aspRose(b.asp8, 'sm') : ''}<i class="av-lvl" style="background:${x[1]};color:${x[0] >= 4 ? '#fff' : '#1b1b1b'}">${x[0] || '–'}</i><span><b>${x[0] ? `Hier heute: ${esc(x[2])}, ${esc(b.where)}` : `Hier: ${esc(x[2])}`}</b><small>${esc([asp, b.probs.join(', ')].filter(Boolean).join(' · ') || 'Lawinenbulletin SLF')}</small></span></div>`;
-      } else here = '<span class="sg-note">Die Kartenmitte liegt ausserhalb der Regionen des Lawinenbulletins.</span>';
-    } else if (BULL.n === 0) {
-      here = '<span class="sg-note">Ausserhalb der Saison – die Tagesbewertung gibt es, sobald das SLF das Lawinenbulletin herausgibt (etwa ab November).</span>';
-    } else here = '<span class="sg-note">Tägliche Risikobewertung jeder Tour aus dem Lawinenbulletin: grün, orange oder rot.</span>';
-    const zoom = sg && map.getZoom() < 9 ? '<span class="sg-note">Karte ab Zoom 9 <button class="chip-l" data-sg-zoom>Heranzoomen</button></span>' : '';
-    snBot(`<b class="sn-t">Skitourenguru</b>
-      ${here}${zoom}
-      <a class="btn primary" href="${SG_URL}" target="_blank" rel="noopener">${IC.ext}Tagesbewertung öffnen</a>
-      <button class="btn" data-nav="planer">${IC.ski}Im Tourenplaner planen</button>
-      <div class="legend-f"><span>Karte: ${sg ? `<a href="${SG_URL}" target="_blank" rel="noopener">Skitourenguru</a> · ${esc(d.chip)}` : 'SAC / swisstopo · Skitourenrouten'}</span></div>`, true);
-    setStamp(BULL.n && BULL.until ? `Bulletin bis ${wd(BULL.until)} ${hm(BULL.until)}` : 'Skitourenguru');
-  }
-  $('#sn-bot').addEventListener('click', (e) => {
-    if (!e.target.closest('[data-sg-zoom]')) return;
-    map.setZoom(Math.max(10, map.getZoom() + 1));
-  });
-  const snTourMoved = debounce(() => { if (S.mode === 'schnee-touren') snTourUi(); }, 250);
-  map.on('moveend zoomend', snTourMoved);
 
   /* ───── Startkachel ───── */
   let snTileAt = 0;
@@ -17851,7 +17659,7 @@ pako/dist/pako.esm.mjs:
      (wie map.geo.admin.ch). Touren bleiben auf dem Gerät gespeichert, Export als GPX/KML, GPX-Import.
      Datenmodell: pts = Wegpunkte [lat, lon] · modes[i] = Abschnitt i→i+1: 'r' Wege, 's' gerade, 'i' importierte Spur
                   segs[i] = { k: Schlüssel, c: [[lat, lon, ele?], …], pend?, fail? }
-                  rt = hin und zurück auf derselben Route · ski = Einstellungen des Skitouren-Planers (77s-ski.js) */
+                  rt = hin und zurück auf derselben Route */
   const BROUTER = 'https://brouter.de/brouter';
   const TOUR_COL = '#e0245e';
   const TOUR_COLORS = ['#e0245e', '#1d6fd8', '#12915a', '#ef7d00', '#8e3bd1', '#1f2a33'];
@@ -17863,12 +17671,13 @@ pako/dist/pako.esm.mjs:
       info: 'Route für Tourenvelos auf Strassen und Radwegen. Zeit: 18 km/h in der Ebene plus 1 Stunde je 600 Höhenmeter Aufstieg.' },
     mtb: { name: 'Mountainbike', ic: 'mtb', br: ['mtb', 'trekking'], snap: true, gpx: 'mountain biking', timeL: 'Fahrzeit',
       info: 'Route für Mountainbikes, auch auf Naturwegen. Zeit: 13 km/h in der Ebene plus 1 Stunde je 450 Höhenmeter Aufstieg.' },
-    ski: { name: 'Skitour', ic: 'ski', br: ['hiking-mountain'], snap: false, aval: true, gpx: 'ski touring', timeL: 'Tourenzeit',
-      info: 'Neue Abschnitte als gerade Linie (weglos). Aufstieg nach Leistungskilometern: 4 km/h, 100 Höhenmeter zählen wie 1 km; Abfahrt 12 km/h. Dazu der Lawinen-Check: Hangneigung und Exposition entlang der Route, Schlüsselstellen, Lawinenbulletin, grafische Reduktionsmethode und Zeitplan.' },
-    snow: { name: 'Schneeschuh', ic: 'snowshoe', br: ['hiking-mountain'], snap: true, aval: true, gpx: 'snowshoeing', timeL: 'Gehzeit',
-      info: 'Route auf Wegen (im Winter oft verschneit – Schneeschuhrouten auf der Karte beachten). Zeit wie Wandern, 25 % länger. Mit Lawinen-Check wie bei der Skitour.' },
+    snow: { name: 'Schneeschuh', ic: 'snowshoe', br: ['hiking-mountain'], snap: true, gpx: 'snowshoeing', timeL: 'Gehzeit',
+      info: 'Route auf Wegen (im Winter oft verschneit – Schneeschuhrouten auf der Karte beachten). Zeit wie Wandern, 25 % länger.' },
   };
-  const tourPrefs = () => Object.assign({ act: 'hike', speed: 1, col: TOUR_COL }, store.get('tourPrefs', {}));
+  // Gespeichert unter einer Aktivität, die es nicht mehr gibt (früher «Skitour»): auf Schneeschuh zurückfallen
+  const actKnown = (a) => (ACTS[a] ? a : 'snow');
+  const tourPrefsFix = (o) => Object.assign(o, { act: actKnown(o.act) });
+  const tourPrefs = () => tourPrefsFix(Object.assign({ act: 'hike', speed: 1, col: TOUR_COL }, store.get('tourPrefs', {})));
   const actOf = (t = TOUR.t) => ACTS[(t && t.act) || 'hike'] || ACTS.hike;
   const colOf = (t = TOUR.t) => (t && t.col) || TOUR_COL;
   const TOUR = {
@@ -17896,12 +17705,14 @@ pako/dist/pako.esm.mjs:
   function tourPack(t) {
     return {
       id: t.id, name: t.name, pts: t.pts, modes: t.modes, created: t.created, updated: t.updated, saved: t.saved, dirty: t.dirty, stats: t.stats, act: t.act, speed: t.speed, col: t.col,
-      rt: t.rt ? 1 : undefined, ski: t.ski && typeof t.ski === 'object' ? t.ski : undefined,
+      rt: t.rt ? 1 : undefined,
       segs: t.segs.map((s) => (s && !s.pend ? (s.fail ? { k: s.k, c: s.c, f: 1 } : { k: s.k, c: s.c }) : null)),
     };
   }
   function tourUnpack(o) {
     const t = Object.assign(tourBlank(), JSON.parse(JSON.stringify(o)));
+    t.act = actKnown(t.act || 'hike');
+    delete t.ski; // Einstellungen des früheren Skitouren-Planers
     t.segs = (o.segs || []).map((s) => (s && Array.isArray(s.c) ? { k: s.k, c: s.c, fail: !!s.f } : null));
     return t;
   }
@@ -17965,7 +17776,6 @@ pako/dist/pako.esm.mjs:
     tourDraw();
     tourPanel();
     profileSoon();
-    skiSoon();
   }
   async function routeFetch(k, a, b, profiles = ['hiking-mountain']) {
     if (TOUR.pend.has(k)) return;
@@ -18073,7 +17883,6 @@ pako/dist/pako.esm.mjs:
     tourPanel();
     tourDraw();
     if (TOUR.exportOpen) tourExportSheet();
-    if (SK.sheet) skiSheetFill();
   }
   // Kennzahlen der Tour nachführen (bei «hin und zurück» beide Richtungen); true = geändert
   function tourStatsSync(t, prof = TOUR.prof, line = null) {
@@ -18092,8 +17901,7 @@ pako/dist/pako.esm.mjs:
       const d = pts[i].d - pts[i - 1].d;
       if (!(d > 0)) continue;
       const dh = pts[i].h - pts[i - 1].h;
-      if (act === 'ski') t += dh > 0 ? ((d / 1000 + dh / 100) / 4) * 60 : (d / 1000 / 12) * 60;
-      else if (act === 'bike') t += (d / 1000 / 18) * 60 + (dh > 0 ? (dh / 600) * 60 : 0);
+      if (act === 'bike') t += (d / 1000 / 18) * 60 + (dh > 0 ? (dh / 600) * 60 : 0);
       else t += (d / 1000 / 13) * 60 + (dh > 0 ? (dh / 450) * 60 : 0);
     }
     return t;
@@ -18161,7 +17969,6 @@ pako/dist/pako.esm.mjs:
       m.on('dragend', () => tourMove(i, m.getLatLng()));
       m.addTo(TOUR.grp);
     });
-    skiDraw(); // Skitour: Einfärbung nach Hangneigung oder Risiko, Schlüsselstellen
     if (!map.hasLayer(TOUR.grp)) TOUR.grp.addTo(map);
   }
   function wpPopup(i) {
@@ -18187,7 +17994,6 @@ pako/dist/pako.esm.mjs:
   function changed() {
     const t = TOUR.t;
     t.dirty = true; t.updated = Date.now();
-    skiReset(); // die Geländeauswertung gehört zur alten Linie
     tourRebuild();
     draftSave();
   }
@@ -18261,11 +18067,10 @@ pako/dist/pako.esm.mjs:
   function tourUndo() {
     const h = TOUR.hist.pop();
     if (!h) return;
-    // «Rückgängig» gilt der Route: «hin und zurück» und die Einstellungen des Skitouren-Planers bleiben, wie sie sind
-    if (TOUR.t && TOUR.t.id === h.id) { h.rt = TOUR.t.rt; h.ski = TOUR.t.ski; }
+    // «Rückgängig» gilt der Route: «hin und zurück» bleibt, wie es ist
+    if (TOUR.t && TOUR.t.id === h.id) { h.rt = TOUR.t.rt; }
     TOUR.t = h;
     TOUR.t.dirty = true;
-    skiReset();
     tourRebuild();
     draftSave();
   }
@@ -18276,7 +18081,6 @@ pako/dist/pako.esm.mjs:
     TOUR.hist = keep;
     TOUR.prof = null; TOUR.profKey = ''; TOUR.profErr = '';
     TOUR.edit = true;
-    skiReset();
     tourRebuild();
     draftSave();
   }
@@ -18300,7 +18104,7 @@ pako/dist/pako.esm.mjs:
     const wd = wpDists(), tot = wd[wd.length - 1] || 1;
     const ticks = wd.map((d, i) => `<i class="tp-wp${i === 0 ? ' s' : i === wd.length - 1 ? ' e' : ''}" style="left:${((d / tot) * 100).toFixed(2)}%"></i>`).join('');
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${line}L${W} ${H}L0 ${H}Z"/><path class="l" d="${line}" vector-effect="non-scaling-stroke"/></svg>`
-      + `<span class="tp-y hi">${fmtM(p.max)} m</span><span class="tp-y lo">${fmtM(p.min)} m</span>${skiProfStrip()}${ticks}<i class="tp-x" hidden></i><span class="tp-tip" hidden></span>`;
+      + `<span class="tp-y hi">${fmtM(p.max)} m</span><span class="tp-y lo">${fmtM(p.min)} m</span>${ticks}<i class="tp-x" hidden></i><span class="tp-tip" hidden></span>`;
   }
   function tourPanel() {
     const el = $('#tourp');
@@ -18311,7 +18115,6 @@ pako/dist/pako.esm.mjs:
     $('#app').classList.toggle('tour-on', show);
     if (!el) return;
     const was = !el.hidden;
-    if (!SKP.cur) el.classList.remove('away'); // «away»: weicht der Sprechblase einer Schlüsselstelle (77s-ski.js)
     el.hidden = !show;
     if (!show) { if (was) placeFabs(); return; }
     const t = TOUR.t, n = t.pts.length, p = TOUR.prof, pend = t.segs.some((s) => s && s.pend);
@@ -18335,7 +18138,7 @@ pako/dist/pako.esm.mjs:
       const time = p ? fmtDur(tourTime(t, p)) : TOUR.profBusy || pend ? '…' : '≈ ' + fmtDur(tourTime(t, null));
       h += `<div class="tp-stats"><span><b>${fmtDist(dist)}</b><small>Distanz</small></span><span><b>${IC.up}${up}</b><small>Aufstieg</small></span>`
         + `<span><b>${IC.down}${down}</b><small>Abstieg</small></span><span><b>${time}</b><small>${esc(A.timeL)}</small></span></div>`;
-      if (!TOUR.min) h += `<div class="tp-prof" id="tp-prof">${profHtml()}</div>${skiStripHtml()}`;
+      if (!TOUR.min) h += `<div class="tp-prof" id="tp-prof">${profHtml()}</div>`;
     }
     if (!TOUR.min || n < 2) {
       if (TOUR.edit && n === 0) {
@@ -18365,7 +18168,7 @@ pako/dist/pako.esm.mjs:
     else if (a === 'min') { TOUR.min = !TOUR.min; tourPanel(); }
     else if (a === 'snap') {
       store.set('tourSnap', !tourSnap());
-      toast(tourSnap() ? 'Neue Abschnitte folgen Wanderwegen und Pfaden' : 'Neue Abschnitte als gerade Linie (z. B. Skitour, weglos)', 2600);
+      toast(tourSnap() ? 'Neue Abschnitte folgen Wanderwegen und Pfaden' : 'Neue Abschnitte als gerade Linie (weglos)', 2600);
       tourPanel();
     } else if (a === 'undo') tourUndo();
     else if (a === 'rev') tourReverse();
@@ -18376,7 +18179,6 @@ pako/dist/pako.esm.mjs:
     else if (a === 'list') tourListSheet();
     else if (a === 'import') $('#tp-file').click();
     else if (a === 'export') tourExportSheet();
-    else if (a === 'ski') { if (!SK.an && !SK.busy) skiRun(true); skiSheet(); }
   });
   // Profil antippen/überfahren → Position auf der Karte
   function profPoint(ev) {
@@ -18389,8 +18191,7 @@ pako/dist/pako.esm.mjs:
     const q = p.pts[i];
     const x = box.querySelector('.tp-x'), tip = box.querySelector('.tp-tip');
     x.hidden = false; x.style.left = (f * 100).toFixed(2) + '%';
-    const si = skiOn() && SK.an ? skAtDist(f * SK.an.len) : -1;
-    tip.hidden = false; tip.textContent = `${fmtDist(q.d)} · ${fmtM(q.h)} m${si >= 0 && SK.an.s20[si] === SK.an.s20[si] ? ` · ${skDeg(SK.an.s20[si])}${SK.an.s20[si] >= 10 ? ' ' + skAspDe(SK.an.asp[si]) : ''}` : ''}`;
+    tip.hidden = false; tip.textContent = `${fmtDist(q.d)} · ${fmtM(q.h)} m`;
     tip.style.left = clamp(f * 100, 14, 86).toFixed(2) + '%';
     if (!TOUR.hover) TOUR.hover = L.circleMarker([q.lat, q.lon], { radius: 7, color: '#fff', weight: 3, fillColor: colOf(), fillOpacity: 1, interactive: false });
     TOUR.hover.setStyle({ fillColor: colOf() });
@@ -18431,22 +18232,6 @@ pako/dist/pako.esm.mjs:
     tourRebuild();
     if (TOUR.t.pts.length > 1) requestAnimationFrame(tourFit);
   }
-  // Planer mit einer Aktivität öffnen (Kachel «Skitour planen»): eine leere Tour bekommt sie gleich; ein Entwurf bleibt
-  function tourStartAct(act) {
-    if (!ACTS[act]) return;
-    if (!TOUR.on) tourOpenPlanner();
-    const t = TOUR.t;
-    if (!t) return;
-    if (t.pts.length === 0 && t.act !== act) {
-      t.act = act;
-      store.set('tourPrefs', { act, speed: t.speed || 1, col: colOf(t) });
-      store.set('tourSnap', ACTS[act].snap);
-      tourRebuild();
-      draftSave();
-    } else if (t.act !== act && !ACTS[t.act || 'hike'].aval) {
-      toast(`Die offene Tour ist «${actOf(t).name}» – über das Zahnrad auf ${ACTS[act].name} stellen oder «Neu» wählen.`, 5000);
-    }
-  }
   function tourClose() {
     const t = TOUR.t;
     TOUR.on = false; TOUR.edit = false;
@@ -18461,14 +18246,13 @@ pako/dist/pako.esm.mjs:
     TOUR.hist = []; TOUR.prof = null; TOUR.profKey = ''; TOUR.profErr = '';
     TOUR.on = true; TOUR.edit = edit; TOUR.min = false;
     closeSheet(); kinfoClose();
-    skiReset();
     tourRebuild();
     draftSave();
     requestAnimationFrame(tourFit);
   }
   $('#fab-tour').addEventListener('click', () => { if (TOUR.on) tourClose(); else tourOpenPlanner(); });
   // Einstieg/Ausstieg Kartenansicht (aus 75-karte.js)
-  function tourEnter() { if (TOUR.on) { tourDraw(); tourPanel(); skiFresh(); } else tourPanel(); }
+  function tourEnter() { if (TOUR.on) { tourDraw(); tourPanel(); } else tourPanel(); }
   function tourLeave() {
     clearTimeout(tpTap);
     map.removeLayer(TOUR.grp);
@@ -18657,10 +18441,6 @@ pako/dist/pako.esm.mjs:
     const line = tourCoords(t), ele = eleAlong(line), n = t.pts.length, name = t.name || 'Tour';
     const wpE = (p) => { const h = eleNear(p[0], p[1]); return h != null ? `<ele>${h.toFixed(1)}</ele>` : ''; };
     let wpts = t.pts.map((p, i) => `  <wpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${wpE(p)}<name>${esc(wpLabel(i, n))}</name></wpt>`).join('\n');
-    // Skitour: Schlüsselstellen als Wegpunkte (steilste Stelle, Exposition)
-    if (t === TOUR.t && skiOn(t) && SK.an && SK.res) {
-      for (const k of skTopPass(40)) wpts += `\n  <wpt lat="${SK.an.lat[k.i].toFixed(6)}" lon="${SK.an.lon[k.i].toFixed(6)}"><ele>${SK.an.z[k.i].toFixed(1)}</ele><name>${esc(`Schlüsselstelle ${k.no}: ${skDeg(k.s20)} ${skAspDe(k.asp)}`)}</name><sym>Danger Area</sym></wpt>`;
-    }
     const trk = line.map((p, i) => `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${ele[i] != null ? `<ele>${ele[i].toFixed(1)}</ele>` : ''}</trkpt>`).join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Windsack" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
@@ -18759,1012 +18539,6 @@ ${wpts}
     if (f.size > 15e6) { toast('Datei zu gross (max. 15 MB)', 3500); return; }
     try { tourImport(await f.text(), f.name); } catch (err) { toast('Datei konnte nicht gelesen werden: ' + errText(err), 4000); }
   });
-
-/* ── 77s-ski.js ── */
-  /* ═════════════════════════ Skitouren-Planer: Gelände, Lawinenbulletin, Schlüsselstellen, Reduktionsmethode ═════════════════════════
-     Baut auf der Tourenplanung auf (77-tour.js) und gilt für die Aktivitäten Skitour und Schneeschuh.
-     Gelände: Höhen aus dem Höhenmodell von swisstopo (profile.json) entlang der Route und auf vier Parallelen
-     (± 12 m, ± 40 m). Aus der Punktwolke passt die App je Messpunkt eine Ebene ein → Hangneigung und Exposition
-     «an der Spur» (≈ 20 m um die Spur, vergleichbar mit der Hangneigungskarte) und «im Umfeld» (steilste Stelle bis
-     rund 40 m neben der Spur). Der ganze Hang darüber ist damit nicht erfasst – dafür gibt es die Hangneigungskarte.
-     Lawinengefahr: Bulletin des SLF am Ort (Stufe je Höhenlage, Kernzone = Expositionen und Höhe der Lawinenprobleme;
-     ausserhalb der Kernzone eine Stufe tiefer) oder eine eigene Annahme für die Planung.
-     Grafische Reduktionsmethode (GRM): Hangneigung gegen Gefahrenstufe → geringes, erhöhtes oder hohes Risiko.
-     Massgebend ist bei gering und mässig die Neigung an der Spur, ab erheblich die des Umfelds. */
-  const SK_OFFS = [-40, -12, 0, 12, 40];
-  const SK_CLS = [[30, '#f2d53c', '30–35°'], [35, '#f39a1d', '35–40°'], [40, '#e0352b', '40–45°'], [45, '#8e3bd1', 'über 45°']];
-  const SK_ZCOL = ['#2f9e57', '#f08c00', '#d7332b'], SK_ZTXT = ['geringes Risiko', 'erhöhtes Risiko', 'hohes Risiko'];
-  const SK_SUB = { minus: -1, neutral: 0, plus: 1, '-': -1, '=': 0, '+': 1 };
-  const SK_DEF = { src: 'auto', lvl: 3, sub: 0, asp: ['NW', 'N', 'NE'], elv: 2000, start: '07:00', pause: 30, turn: '', col: 'slope', keys: [], chk: {} };
-  const SK_CHK = [
-    ['Verhältnisse', [['bull', 'Lawinenbulletin gelesen (Stufe, Kernzone, Lawinenprobleme)'], ['wx', 'Wetter, Sicht und Temperaturverlauf geprüft'], ['snow', 'Neuschnee, Wind und Triebschnee der letzten Tage beachtet']]],
-    ['Gelände', [['keys', 'Schlüsselstellen und steilste Hänge angeschaut (Karte, Hangneigung)'], ['alt', 'Varianten, Umkehrpunkte und Abbruchkriterien festgelegt'], ['wrz', 'Wildruhezonen und Schutzgebiete geprüft']]],
-    ['Mensch', [['grp', 'Gruppe: Grösse, Können und Kondition passen zur Tour'], ['gear', 'LVS, Schaufel, Sonde, Notfallausrüstung – und geübt'], ['time', 'Zeitplan mit Reserve, Umkehrzeit; jemand weiss Bescheid']]],
-  ];
-  const SK = { an: null, key: '', busy: false, err: '', seq: 0, res: null, cache: new Map(), noPost: store.get('skNoPost', 0) > Date.now() - 7 * 864e5,
-    wrz: null, wrzKey: '', wrzBusy: false, sheet: false, bullTry: 0 };
-  const skiOn = (t = TOUR.t) => !!t && !!actOf(t).aval;
-  function skiCfg(t = TOUR.t) {
-    if (!t.ski || typeof t.ski !== 'object') t.ski = {};
-    for (const [k, v] of Object.entries(SK_DEF)) if (t.ski[k] === undefined) t.ski[k] = Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? {} : v;
-    return t.ski;
-  }
-  const skClass = (s) => (s !== s ? 0 : s >= 45 ? 4 : s >= 40 ? 3 : s >= 35 ? 2 : s >= 30 ? 1 : 0);
-  const skDeg = (s) => (s === s ? Math.round(s) + '°' : '–');
-  const skAsp8 = (a) => ASP_ORDER[Math.round((((a % 360) + 360) % 360) / 45) % 8];
-  const skAspDe = (a) => (a === a ? ASP_DE[skAsp8(a)] : '');
-  // Expositionen im Uhrzeigersinn ab dem Anfang des Sektors (W, NW, N, NO, O statt N, NO, O, W, NW)
-  function skAspList(set) {
-    if (!set || set.size === 8) return 'alle Expositionen';
-    const i0 = ASP_ORDER.findIndex((a, i) => set.has(a) && !set.has(ASP_ORDER[(i + 7) % 8]));
-    return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ASP_ORDER[(Math.max(0, i0) + k) % 8]).filter((a) => set.has(a)).map((a) => ASP_DE[a]).join(', ');
-  }
-  const skCap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
-  const skLvlTxt = (lvl, sub = 0) => `${lvl}${sub > 0 ? '+' : sub < 0 ? '−' : ''}`;
-
-  /* ───── Geometrie: Route in LV95, gleichmässige Messpunkte, Parallelen ───── */
-  function skResample(lv, step) {
-    const x = [lv[0][0]], y = [lv[0][1]], d = [0];
-    let acc = 0, next = step;
-    for (let i = 1; i < lv.length; i++) {
-      const ax = lv[i - 1][0], ay = lv[i - 1][1], dx = lv[i][0] - ax, dy = lv[i][1] - ay, l = Math.hypot(dx, dy);
-      if (!(l > 0)) continue;
-      while (next <= acc + l) { const f = (next - acc) / l; x.push(ax + dx * f); y.push(ay + dy * f); d.push(next); next += step; }
-      acc += l;
-    }
-    const n = x.length, ex = lv[lv.length - 1][0], ey = lv[lv.length - 1][1];
-    if (acc - d[n - 1] > 1) { x.push(ex); y.push(ey); d.push(acc); }
-    return { x, y, d, n: x.length, len: acc };
-  }
-  // Einheitsvektor quer zur Laufrichtung (nach links), aus den Nachbarpunkten
-  function skNormals(sm) {
-    const nx = new Float64Array(sm.n), ny = new Float64Array(sm.n);
-    for (let i = 0; i < sm.n; i++) {
-      const a = Math.max(0, i - 1), b = Math.min(sm.n - 1, i + 1);
-      let tx = sm.x[b] - sm.x[a], ty = sm.y[b] - sm.y[a];
-      const l = Math.hypot(tx, ty) || 1;
-      tx /= l; ty /= l;
-      nx[i] = -ty; ny[i] = tx;
-    }
-    return { nx, ny };
-  }
-  // Douglas-Peucker in Metern (ebene Koordinaten), höchstens maxN Punkte
-  function skSimp(pts, maxN, tol0 = 1) {
-    if (pts.length <= 2) return pts.slice();
-    let tol = tol0, keep;
-    for (let it = 0; it < 14; it++) {
-      keep = new Uint8Array(pts.length);
-      keep[0] = keep[pts.length - 1] = 1;
-      const st = [[0, pts.length - 1]];
-      while (st.length) {
-        const [i, j] = st.pop();
-        const x1 = pts[i][0], y1 = pts[i][1], dx = pts[j][0] - x1, dy = pts[j][1] - y1, l2 = dx * dx + dy * dy;
-        let dmax = 0, k = -1;
-        for (let m = i + 1; m < j; m++) {
-          const u = l2 ? clamp(((pts[m][0] - x1) * dx + (pts[m][1] - y1) * dy) / l2, 0, 1) : 0;
-          const ex = x1 + u * dx - pts[m][0], ey = y1 + u * dy - pts[m][1], dd = ex * ex + ey * ey;
-          if (dd > dmax) { dmax = dd; k = m; }
-        }
-        if (k > 0 && dmax > tol * tol) { keep[k] = 1; st.push([i, k], [k, j]); }
-      }
-      let n = 0;
-      for (const v of keep) n += v;
-      if (n <= maxN) break;
-      tol *= 1.6;
-    }
-    return pts.filter((_, i) => keep[i]);
-  }
-
-  /* ───── Höhen holen: zuerst alle Messpunkte in einem Abruf (POST, wie map.geo.admin.ch), sonst je Parallele (GET) ───── */
-  const r1m = (v) => Math.round(v * 10) / 10;
-  async function skPost(coords) {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
-    try {
-      const r = await fetch(`${API3}profile.json?sr=2056&distinct_points=true&offset=0`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'LineString', coordinates: coords }), signal: ctl.signal });
-      if (!r.ok) throw new HttpError(r.status, await r.text().catch(() => ''));
-      return await r.json();
-    } finally { clearTimeout(to); }
-  }
-  function skTake(cloud, j) {
-    let n = 0;
-    for (const p of Array.isArray(j) ? j : []) {
-      const a = (p && p.alts) || {}, h = num(a.COMB ?? a.DTM2 ?? a.DTM25), e = +p.easting, nn = +p.northing;
-      if (h == null || !(h > 0) || !Number.isFinite(e) || !Number.isFinite(nn)) continue;
-      cloud.x.push(e); cloud.y.push(nn); cloud.z.push(h); n++;
-    }
-    return n;
-  }
-  async function skCloudPost(sm, nv, alive) {
-    const cloud = { x: [], y: [], z: [] }, CH = 380;
-    for (let a = 0; a < sm.n; a += CH) {
-      const b = Math.min(sm.n, a + CH + 1), coords = []; // ein Punkt Überlappung zwischen den Teilen
-      SK_OFFS.forEach((off, j) => {
-        for (let q = 0; q < b - a; q++) { const i = j % 2 ? b - 1 - q : a + q; coords.push([r1m(sm.x[i] + off * nv.nx[i]), r1m(sm.y[i] + off * nv.ny[i])]); }
-      });
-      skTake(cloud, await skPost(coords));
-      if (!alive()) return null;
-    }
-    return cloud;
-  }
-  async function skCloudGet(sm, nv, alive) {
-    const cloud = { x: [], y: [], z: [] }, jobs = [];
-    // Teile so wählen, dass jede Linie mit höchstens 100 Punkten (≈ 3 KB in der Adresse) auf 2–4 m genau bleibt
-    const mid = [];
-    for (let i = 0; i < sm.n; i++) mid.push([sm.x[i], sm.y[i]]);
-    const parts = clamp(Math.ceil(skSimp(mid, 1e9, 2).length / 100), 1, 8), per = Math.ceil(sm.n / parts);
-    for (let a = 0; a < sm.n - 1; a += per) {
-      const b = Math.min(sm.n, a + per + 1);
-      for (const off of SK_OFFS) {
-        const pts = [];
-        for (let i = a; i < b; i++) pts.push([sm.x[i] + off * nv.nx[i], sm.y[i] + off * nv.ny[i]]);
-        const line = skSimp(pts, 100, 1).map((p) => [r1m(p[0]), r1m(p[1])]);
-        if (line.length < 2) continue;
-        let len = 0;
-        for (let i = 1; i < line.length; i++) len += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
-        jobs.push(`${API3}profile.json?sr=2056&nb_points=${clamp(Math.round(len / sm.step) + 1, 20, 1500)}&geom=${encodeURIComponent(JSON.stringify({ type: 'LineString', coordinates: line }))}`);
-      }
-    }
-    let k = 0, fail = null;
-    await Promise.all(Array.from({ length: 3 }, async () => {
-      while (k < jobs.length && !fail && alive()) {
-        const u = jobs[k++];
-        try { skTake(cloud, await getJSON(u, 30000)); } catch (e) { fail = e; }
-      }
-    }));
-    if (fail) throw fail;
-    return alive() ? cloud : null;
-  }
-  /* Ebene durch die Punkte im Umkreis R (kleinste Quadrate): Gefälle (gx, gy) und Höhe am Ort. Zu wenige Punkte
-     oder alle auf einer Linie → null. */
-  const SK_CELL = 20;
-  function skHash(cloud) {
-    const H = new Map();
-    for (let i = 0; i < cloud.x.length; i++) {
-      const k = Math.floor(cloud.x[i] / SK_CELL) * 131072 + Math.floor(cloud.y[i] / SK_CELL);
-      const a = H.get(k);
-      if (a) a.push(i); else H.set(k, [i]);
-    }
-    return H;
-  }
-  function skFit(H, c, x0, y0, R) {
-    const R2 = R * R, ix0 = Math.floor((x0 - R) / SK_CELL), ix1 = Math.floor((x0 + R) / SK_CELL), iy0 = Math.floor((y0 - R) / SK_CELL), iy1 = Math.floor((y0 + R) / SK_CELL);
-    let n = 0, Sx = 0, Sy = 0, Sz = 0, Sxx = 0, Sxy = 0, Syy = 0, Sxz = 0, Syz = 0;
-    for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
-      const a = H.get(ix * 131072 + iy);
-      if (!a) continue;
-      for (const i of a) {
-        const dx = c.x[i] - x0, dy = c.y[i] - y0;
-        if (dx * dx + dy * dy > R2) continue;
-        const z = c.z[i];
-        n++; Sx += dx; Sy += dy; Sz += z; Sxx += dx * dx; Sxy += dx * dy; Syy += dy * dy; Sxz += dx * z; Syz += dy * z;
-      }
-    }
-    if (n < 4) return null;
-    const mx = Sx / n, my = Sy / n, mz = Sz / n;
-    const a11 = Sxx - n * mx * mx, a12 = Sxy - n * mx * my, a22 = Syy - n * my * my, b1 = Sxz - n * mx * mz, b2 = Syz - n * my * mz;
-    const det = a11 * a22 - a12 * a12, tr = a11 + a22, lmin = (tr / 2 - Math.sqrt(Math.max(0, (tr * tr) / 4 - det))) / n;
-    if (!(det > 0) || lmin < 6) return null; // Punkte liegen (fast) auf einer Linie: Quergefälle unbestimmt
-    const gx = (b1 * a22 - b2 * a12) / det, gy = (a11 * b2 - a12 * b1) / det;
-    return { gx, gy, z: mz - gx * mx - gy * my, n };
-  }
-  const skSlope = (f) => (Math.atan(Math.hypot(f.gx, f.gy)) * 180) / Math.PI;
-  // Exposition: Richtung, in die der Hang abfällt (0 = Nord, 90 = Ost)
-  const skAspect = (f) => ((Math.atan2(-f.gx, -f.gy) * 180) / Math.PI + 360) % 360;
-  function skMeasure(sm, nv, cloud) {
-    const H = skHash(cloud), n = sm.n;
-    const an = { n, step: sm.step, len: sm.len, d: Float32Array.from(sm.d), lat: new Float64Array(n), lon: new Float64Array(n), z: new Float32Array(n).fill(NaN),
-      s20: new Float32Array(n).fill(NaN), s40: new Float32Array(n).fill(NaN), asp: new Float32Array(n).fill(NaN), asp40: new Float32Array(n).fill(NaN), ok: 0, at: Date.now() };
-    // Umkreis der Ebenen: mindestens drei Messpunkte längs der Spur (wächst mit dem Punktabstand)
-    const R = Math.max(20, sm.step * 1.34), Rs = Math.max(22, sm.step * 1.34);
-    for (let i = 0; i < n; i++) {
-      const [la, lo] = toWgs(sm.x[i], sm.y[i]);
-      an.lat[i] = la; an.lon[i] = lo;
-      const f = skFit(H, cloud, sm.x[i], sm.y[i], R);
-      if (!f) continue;
-      const s = skSlope(f);
-      an.z[i] = f.z; an.s20[i] = s; an.asp[i] = skAspect(f); an.ok++;
-      // Umfeld: die steilere der beiden Seiten – mit ihrer eigenen Exposition (sie kann von der der Spur abweichen)
-      let m = s, ma = an.asp[i];
-      for (const side of [-26, 26]) {
-        const g = skFit(H, cloud, sm.x[i] + side * nv.nx[i], sm.y[i] + side * nv.ny[i], Rs);
-        if (g && skSlope(g) > m) { m = skSlope(g); ma = skAspect(g); }
-      }
-      an.s40[i] = m; an.asp40[i] = ma;
-    }
-    return an;
-  }
-
-  /* ───── Ablauf: Route → Messpunkte → Höhen → Gelände ───── */
-  function skiReset() { SK.seq++; SK.an = null; SK.key = ''; SK.res = null; SK.err = ''; SK.busy = false; SK.wrz = null; SK.wrzKey = ''; }
-  const skiSoon = debounce(() => skiRun(), 900);
-  async function skiRun(force = false) {
-    const t = TOUR.t;
-    if (!t || !skiOn(t) || t.pts.length < 2) { if (SK.an || SK.busy || SK.err) { skiReset(); skiRefresh(); } return; }
-    if (t.segs.some((s) => !s || s.pend)) return; // die Route wird noch berechnet – tourRebuild meldet sich wieder
-    const lv = [];
-    for (const p of tourCoords(t)) { const q = toLv95(p[0], p[1]); if (!lv.length || Math.hypot(q[0] - lv[lv.length - 1][0], q[1] - lv[lv.length - 1][1]) > 0.5) lv.push(q); }
-    if (lv.length < 2) { skiReset(); SK.err = 'Die Route ist zu kurz'; skiRefresh(); return; }
-    const key = lv.map((p) => Math.round(p[0]) + ',' + Math.round(p[1])).join(';');
-    if (skiCfg(t).src !== 'man') skiBulletin();
-    if (!force && key === SK.key && (SK.an || SK.busy)) { skiEval(); skiRefresh(); return; }
-    const hit = !force && SK.cache.get(key);
-    const seq = ++SK.seq, alive = () => seq === SK.seq && TOUR.t === t;
-    SK.key = key; SK.err = '';
-    if (hit) { SK.an = hit; SK.busy = false; skiEval(); skiRefresh(); return; }
-    SK.an = null; SK.res = null; SK.busy = true;
-    skiRefresh();
-    let len = 0;
-    for (let i = 1; i < lv.length; i++) len += Math.hypot(lv[i][0] - lv[i - 1][0], lv[i][1] - lv[i - 1][1]);
-    if (len > 80e3) { SK.busy = false; SK.err = 'Die Route ist für die Geländeauswertung zu lang (über 80 km)'; skiRefresh(); return; }
-    // Messpunkte alle 10 m, bei langen Routen bis 15 m (weiter auseinander reichten die Parallelen nicht mehr für die Ebenen)
-    const step = clamp(len / 1500, 10, 15), sm = skResample(lv, step);
-    sm.step = step;
-    const nv = skNormals(sm);
-    let an = null, err = null, postBad = '';
-    if (!SK.noPost) {
-      try {
-        const cloud = await skCloudPost(sm, nv, alive);
-        if (!alive()) return;
-        an = cloud && cloud.x.length ? skMeasure(sm, nv, cloud) : null;
-        if (an) an.src = 'post';
-      } catch (e) {
-        // abgelehnt (4xx) oder nicht gesendet (Netzfehler – so zeigt sich auch eine fehlende Freigabe für den Browser)
-        // vorübergehend (Zeitüberschreitung, 408, 429, 5xx): kein Grund, den Sammelabruf abzuwählen
-        postBad = e && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429 ? 'http' : e && (e.status || e.name === 'AbortError') ? 'tmp' : 'net';
-        an = null;
-      }
-      if (!alive()) return;
-    }
-    // zu wenige Messpunkte mit Gelände (der Dienst hat die Punkte nicht einzeln zurückgegeben): je Parallele holen
-    if (!an || an.ok < sm.n * 0.7) {
-      const before = an ? an.ok : 0;
-      try {
-        const cloud = await skCloudGet(sm, nv, alive);
-        if (!alive()) return;
-        const a2 = cloud && cloud.x.length ? skMeasure(sm, nv, cloud) : null;
-        if (a2 && (!an || a2.ok > an.ok)) { an = a2; an.src = 'get'; }
-        /* Der Sammelabruf taugt hier nicht – eine Woche lang gleich einzeln holen. Nur, wenn der Einzelabruf klar mehr
-           liefert: Ist der Dienst gestört, das Gerät offline oder liegt die Route im Ausland, bleibt es beim Sammelabruf. */
-        if (!SK.noPost && a2 && a2.ok >= sm.n * 0.7 && postBad !== 'tmp' && (postBad || a2.ok > before * 1.3)) { SK.noPost = true; store.set('skNoPost', Date.now()); }
-      } catch (e) { err = e; }
-      if (!alive()) return;
-    }
-    SK.busy = false;
-    if (!an || an.ok < Math.max(2, sm.n * 0.3)) {
-      SK.an = null; SK.res = null;
-      SK.err = err ? `Höhenmodell nicht erreichbar (${errText(err)})` : 'Die Route liegt ausserhalb des Höhenmodells von swisstopo';
-    } else {
-      an.key = key;
-      SK.an = an;
-      SK.cache.set(key, an);
-      if (SK.cache.size > 6) SK.cache.delete(SK.cache.keys().next().value);
-      skiEval();
-    }
-    skiRefresh();
-  }
-  // Bulletin nachladen (höchstens alle 2 Minuten ein Versuch); danach neu bewerten
-  function skiBulletin(force = false) {
-    const old = !!BULL.until && BULL.until < Date.now(); // abgelaufen: gleich neu holen, nicht erst nach 20 Minuten
-    if (!force && ((!old && BULL.feats && Date.now() - BULL.at < 20 * 60e3) || Date.now() - SK.bullTry < 2 * 60e3)) return;
-    SK.bullTry = Date.now();
-    // Karte und Bedienfeld nur neu zeichnen, wenn sich die Bewertung geändert hat (nicht mitten im Bearbeiten ohne Grund)
-    const before = skSig();
-    bulletinLoad(old || force).catch(() => null).then(() => { if (TOUR.t && skiOn()) { skiEval(); if (skSig() !== before) skiRefresh(); else if (SK.sheet) skiSheetFill(); } });
-  }
-  function skSig() {
-    const r = SK.res;
-    if (!r) return '';
-    let h = 0;
-    for (let i = 0; i < r.zone.length; i++) h = (h * 31 + r.zone[i] + 2 + (r.L[i] === r.L[i] ? Math.round(r.L[i] * 3) : 0)) | 0;
-    return [r.kind, r.worst, r.until, r.unrated, r.expired ? 1 : 0, r.bull ? r.bull.name + '/' + r.bull.main : '', BULL.n, BULL.err ? 1 : 0, h].join('|');
-  }
-  // Anzeige nachführen: Karte, Bedienfeld und – falls offen – das Blatt
-  function skiRefresh() {
-    if (!TOUR.on) return;
-    tourDraw();
-    tourPanel();
-    if (SK.sheet) skiSheetFill();
-  }
-
-  /* ───── Lawinengefahr am Ort: Bulletin (Stufe je Höhenlage, Kernzone) oder eigene Annahme ───── */
-  const SK_BP = new WeakMap();
-  const skBound = (v) => (v == null || v === '' ? null : /^\d+$/.test(String(v)) ? +v : v === 'treeline' ? 2000 : null);
-  function skBull(p) {
-    let o = SK_BP.get(p);
-    if (o) return o;
-    const ratings = [], aspOf = (a) => (Array.isArray(a) ? a.map((x) => String(x).toUpperCase()).filter((x) => ASP_ORDER.includes(x)) : []);
-    for (const r of p.dangerRatings || []) {
-      const d = DANGER[r.mainValue];
-      if (!d || !d[0]) continue;
-      const e = r.elevation || {}, cd = (r.customData && (r.customData.CH || r.customData.ch)) || {};
-      ratings.push({ lvl: d[0], sub: SK_SUB[String(cd.subdivision ?? '').toLowerCase()] || 0, lo: skBound(e.lowerBound), hi: skBound(e.upperBound), per: r.validTimePeriod || 'all_day', asp: aspOf(r.aspects) });
-    }
-    const probs = (p.avalancheProblems || []).map((a) => ({ type: a.problemType, asp: aspOf(a.aspects),
-      lo: skBound((a.elevation || {}).lowerBound), hi: skBound((a.elevation || {}).upperBound) }));
-    const main = ratings.reduce((m, r) => Math.max(m, r.lvl), 0);
-    const top = ratings.filter((r) => r.lvl === main).sort((a, b) => b.sub - a.sub)[0] || null;
-    const until = parseTs(((p.validTime || {}).endTime));
-    o = { ratings, probs, main, top, until, name: (p.regions || []).map((r) => r.name).filter(Boolean).join(', '),
-      later: ratings.some((r) => r.per === 'later' && r.lvl === main) && !ratings.some((r) => r.per !== 'later' && r.lvl === main),
-      wet: probs.some((a) => a.type === 'wet_snow' || a.type === 'gliding_snow'), dry: probs.some((a) => ['new_snow', 'wind_slab', 'persistent_weak_layers'].includes(a.type)) };
-    SK_BP.set(p, o);
-    return o;
-  }
-  const skIn = (o, z) => (o.lo == null || z >= o.lo) && (o.hi == null || z < o.hi);
-  // Expositionen der Kernzone auf einer Höhe (null = keine Angabe → alle): aus der Gefahrenstufe selbst, sonst aus
-  // den Lawinenproblemen (das Bulletin nennt sie je nach Ausgabe an der einen oder anderen Stelle)
-  function skCoreAsp(o, z) {
-    const rs = o.ratings.filter((r) => r.lvl === o.main && r.asp.length && skIn(r, z));
-    if (rs.length) return new Set(rs.flatMap((r) => r.asp));
-    let ps = o.probs.filter((a) => a.asp.length && skIn(a, z));
-    if (!ps.length) ps = o.probs.filter((a) => a.asp.length);
-    if (!ps.length) return null;
-    return new Set(ps.flatMap((a) => a.asp));
-  }
-  function skBullAt(o, z, asp, slope) {
-    if (!o.main) return null;
-    const zz = z === z ? z : 99999;
-    const here = o.ratings.filter((r) => skIn(r, zz)).sort((a, b) => b.lvl - a.lvl || b.sub - a.sub)[0];
-    // Höhenlage ohne eigene Stufe im Bulletin: eine Stufe unter der höchsten
-    if (!here) return { lvl: Math.max(1, o.main - 1), sub: 0, core: false, L: Math.max(1, o.main - 1) };
-    let lvl = here.lvl, core = false;
-    if (lvl === o.main) {
-      const as = skCoreAsp(o, zz), flat = !(slope >= 15) || asp !== asp;
-      if (!as || flat || as.has(skAsp8(asp))) core = true; else lvl = Math.max(1, lvl - 1);
-    }
-    return { lvl, sub: here.sub, core, L: lvl + here.sub / 3 };
-  }
-  function skManAt(c, z, asp, slope) {
-    const flat = !(slope >= 15) || asp !== asp, zz = z === z ? z : 99999;
-    const core = zz >= (c.elv || 0) && (flat || !c.asp.length || c.asp.includes(skAsp8(asp)));
-    const lvl = core ? c.lvl : Math.max(1, c.lvl - 1);
-    return { lvl, sub: c.sub || 0, core, L: lvl + (c.sub || 0) / 3 };
-  }
-  // GRM: 0 = geringes, 1 = erhöhtes, 2 = hohes Risiko. Grenzen: 45° − 5° je Stufe (erhöht), 50° − 5° je Stufe (hoch)
-  function skZone(s, L) {
-    if (s !== s || L !== L) return -1;
-    if (L >= 4.6) return 2;
-    const se = Math.max(s, 25); // flacher als 25° zählt wie der linke Rand der Grafik: bei «gross» ist auch flaches Gelände «erhöht»
-    if (L >= 1.5 && se >= 50 - 5 * L) return 2;
-    return se >= 45 - 5 * L ? 1 : 0;
-  }
-  /* Bewertung eines Messpunkts. at(Höhe, Exposition, Neigung) liefert die Gefahrenstufe. Bewertet wird die Spur mit
-     ihrer Exposition und – ab «erheblich» – zusätzlich die steilste Stelle des Umfelds. Deren Stufe richtet sich nach
-     ihrer eigenen Exposition (ein Seitenhang kann in der Kernzone liegen, auch wenn die flache Spur es nicht tut);
-     liegt die Spur selbst im Hang (ab 15°), gilt fürs Umfeld mindestens die Stufe der Spur – der Hang 26 m daneben ist
-     derselbe Hang, eine um wenige Grad andere Exposition nimmt ihn nicht aus der Kernzone. Es gilt das höhere Risiko. */
-  function skRate(at, an, i) {
-    const a = at(an.z[i], an.asp[i], an.s20[i]);
-    if (!a) return null;
-    let best = { L: a.L, core: a.core, rel: an.s20[i], env: false, zone: skZone(an.s20[i], a.L) };
-    if (an.s40[i] > an.s20[i]) {
-      const b = at(an.z[i], an.asp40[i], an.s40[i]);
-      const e = !b || (an.s20[i] >= 15 && a.L > b.L) ? a : b;
-      if (e.L >= 2.6) {
-        const zb = skZone(an.s40[i], e.L);
-        // bei gleichem Risiko zählt das Umfeld erst als massgebend, wenn es merklich steiler ist (sonst wäre es Rauschen)
-        if (zb > best.zone || (zb === best.zone && e.L >= best.L && an.s40[i] >= an.s20[i] + 1)) best = { L: e.L, core: e.core, rel: an.s40[i], env: true, zone: zb };
-      }
-    }
-    return best;
-  }
-  // Region des Bulletins an einem Ort; die Umrisse werden erst nach einem schnellen Rechteck-Test genau geprüft
-  const SK_BB = new WeakMap();
-  function skFeatAt(lat, lon) {
-    for (const f of BULL.feats || []) {
-      if (!f.geometry) continue;
-      let bb = SK_BB.get(f);
-      if (!bb) {
-        bb = [Infinity, Infinity, -Infinity, -Infinity];
-        const walk = (c) => { if (!Array.isArray(c)) return; if (typeof c[0] === 'number') { if (c[0] < bb[0]) bb[0] = c[0]; if (c[1] < bb[1]) bb[1] = c[1]; if (c[0] > bb[2]) bb[2] = c[0]; if (c[1] > bb[3]) bb[3] = c[1]; } else c.forEach(walk); };
-        walk(f.geometry.coordinates);
-        SK_BB.set(f, bb);
-      }
-      if (lon < bb[0] || lon > bb[2] || lat < bb[1] || lat > bb[3]) continue;
-      if (inGeom(f.geometry, lon, lat)) return f;
-    }
-    return null;
-  }
-  /* Bewertung der Messpunkte und Schlüsselstellen. SK.res = { kind: 'bull' | 'man' | null, zone, L, core, pass, … } */
-  function skiEval() {
-    const an = SK.an, t = TOUR.t;
-    if (!an || !t) { SK.res = null; return; }
-    const c = skiCfg(t), n = an.n, man = c.src === 'man';
-    const zone = new Int8Array(n).fill(-1), L = new Float32Array(n).fill(NaN), core = new Uint8Array(n), cls = new Uint8Array(n), rel = new Float32Array(n).fill(NaN), env = new Uint8Array(n);
-    let feat = null, kind = man ? 'man' : null, regs = new Map(), outside = 0, expired = null, until = Infinity;
-    for (let i = 0; i < n; i++) {
-      cls[i] = skClass(an.s20[i]);
-      rel[i] = an.s20[i];
-      if (an.s20[i] !== an.s20[i]) continue;
-      let r = null;
-      if (man) r = skRate((z, a, sl) => skManAt(c, z, a, sl), an, i);
-      else if (BULL.n) {
-        if (!feat || !inGeom(feat.geometry, an.lon[i], an.lat[i])) feat = skFeatAt(an.lat[i], an.lon[i]);
-        if (feat) {
-          const o = skBull(feat.properties || {});
-          // ein abgelaufenes Bulletin bewertet nichts mehr (die App war lange offen, das neue liess sich nicht laden)
-          if (o.until && o.until < Date.now()) expired = o;
-          else { r = skRate((z, a, sl) => skBullAt(o, z, a, sl), an, i); if (r) { kind = 'bull'; regs.set(o, (regs.get(o) || 0) + 1); if (o.until && o.until < until) until = o.until; } }
-        } else outside++;
-      }
-      if (!r) continue;
-      L[i] = r.L; core[i] = r.core ? 1 : 0; zone[i] = r.zone; rel[i] = r.rel; env[i] = r.env ? 1 : 0;
-    }
-    // Schlüsselstellen: an der Spur ab 30° oder nach der GRM mindestens «erhöht»; Lücken unter 40 m gehören dazu
-    const crit = (i) => an.s20[i] >= 30 || zone[i] >= 1, gap = Math.max(1, Math.round(40 / an.step)), runs = [];
-    for (let i = 0; i < n; i++) {
-      if (!crit(i)) continue;
-      const last = runs[runs.length - 1];
-      if (last && i - last[1] <= gap) last[1] = i; else runs.push([i, i]);
-    }
-    const pass = [];
-    for (const [a, b] of runs) {
-      let zmin = Infinity, zmax = -Infinity, s20 = 0, s40 = 0, i40 = a, iMax = a, rmax = -1, zn = -1, cz = 0, sx = 0, sy = 0;
-      for (let i = a; i <= b; i++) {
-        if (an.z[i] === an.z[i]) { if (an.z[i] < zmin) zmin = an.z[i]; if (an.z[i] > zmax) zmax = an.z[i]; }
-        if (an.s20[i] > s20) s20 = an.s20[i];
-        if (an.s40[i] > s40) { s40 = an.s40[i]; i40 = i; }
-        // die massgebende Stelle: höchstes Risiko, dann steilste
-        if (zone[i] > zn || (zone[i] === zn && rel[i] > rmax)) { zn = zone[i]; rmax = rel[i]; iMax = i; }
-        if (core[i]) cz = 1;
-        if (an.s20[i] >= 25 && an.asp[i] === an.asp[i]) { const w = an.s20[i] - 20, q = (an.asp[i] * Math.PI) / 180; sx += w * Math.sin(q); sy += w * Math.cos(q); }
-      }
-      const len = an.d[b] - an.d[a] + an.step;
-      if (b - a < 1 && zn < 1 && s20 < 33) continue; // ein einzelner Messpunkt knapp über 30° ohne erhöhtes Risiko ist keine Stelle
-      const asp = sx || sy ? ((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360 : an.asp[iMax];
-      pass.push({ a, b, i: iMax, d0: an.d[a], d1: an.d[b], len, zmin, zmax, s20, s40, rel: rmax, zone: zn, L: L[iMax], core: !!core[iMax], anyCore: !!cz, env: !!env[iMax],
-        asp, asp40: an.asp40[iMax], aspS40: an.asp40[i40], up: an.z[b] >= an.z[a] });
-    }
-    pass.forEach((p, k) => { p.no = k + 1; });
-    // Kennzahlen des Geländes
-    const share = [0, 0, 0, 0, 0], rose = new Array(8).fill(0);
-    let top = -1, valid = 0;
-    for (let i = 0; i < n; i++) {
-      if (an.s20[i] !== an.s20[i]) continue;
-      valid++; share[cls[i]]++;
-      if (top < 0 || an.s20[i] > an.s20[top]) top = i;
-      if (an.s20[i] >= 30 && an.asp[i] === an.asp[i]) rose[Math.round(an.asp[i] / 45) % 8]++;
-    }
-    const mainReg = [...regs.entries()].sort((x, y) => y[1] - x[1])[0];
-    // nicht bewertete Messpunkte (ausserhalb der Regionen, Region ohne Stufe, abgelaufen), obwohl es eine Gefahrenstufe gibt
-    let worst = -1, unrated = 0;
-    for (let i = 0; i < n; i++) { if (zone[i] > worst) worst = zone[i]; if (kind && zone[i] < 0 && an.s20[i] === an.s20[i]) unrated++; }
-    SK.res = { kind, zone, L, core, cls, rel, env, pass, share: share.map((v) => (valid ? v / valid : 0)), rose, top, valid, outside, bull: mainReg ? mainReg[0] : null, regs: regs.size,
-      expired: kind ? null : expired, until: kind === 'bull' && until < Infinity ? until : 0, worst, unrated, unPass: kind ? pass.filter((p) => p.zone < 0).length : 0 };
-  }
-  // Bei sehr vielen Schlüsselstellen: die n mit dem höchsten Risiko (dann die steilsten), in der Reihenfolge der Route
-  function skTopPass(n) {
-    const all = SK.res ? SK.res.pass : [];
-    if (all.length <= n) return all;
-    const keep = new Set(all.slice().sort((x, y) => y.zone - x.zone || y.rel - x.rel || y.s40 - x.s40).slice(0, n));
-    return all.filter((p) => keep.has(p));
-  }
-  const skMoreNote = (n) => (SK.res && SK.res.pass.length > n ? `<p class="note">Gezeigt sind die ${n} Stellen mit dem höchsten Risiko – die Route hat ${SK.res.pass.length} Schlüsselstellen.</p>` : '');
-  // Ist ein Teil der Route nicht bewertet, obwohl es eine Gefahrenstufe gibt? (dann gibt es kein «alles grün»)
-  const skPartial = (r = SK.res) => !!r && !!r.kind && (r.unPass > 0 || r.unrated > Math.max(2, r.valid * 0.02));
-  /* Bulletin aktuell halten: beim Zurückkehren in die App, alle 30 s auf der Karte und beim Öffnen des Blatts. Ist das
-     verwendete Bulletin inzwischen abgelaufen, wird sofort neu bewertet (also nicht mehr damit) und ein neues geholt. */
-  function skiFresh() {
-    const t = TOUR.t;
-    if (!t || !skiOn(t) || !SK.an || skiCfg(t).src === 'man') return;
-    const r = SK.res;
-    if (r && r.kind === 'bull' && r.until && r.until < Date.now()) { skiEval(); skiRefresh(); }
-    skiBulletin();
-  }
-  // Messpunkt zu einer Distanz bzw. zu einem Ort (nächster innerhalb von 80 m)
-  function skAtDist(d) { const an = SK.an; return an ? clamp(Math.round(d / an.step), 0, an.n - 1) : -1; }
-  function skNear(lat, lon) {
-    const an = SK.an;
-    if (!an) return -1;
-    let best = -1, bd = Infinity;
-    const k = Math.cos((lat * Math.PI) / 180);
-    for (let i = 0; i < an.n; i++) { const dy = an.lat[i] - lat, dx = (an.lon[i] - lon) * k, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } }
-    return Math.sqrt(bd) * 111320 <= 80 ? best : -1;
-  }
-  const skPassOf = (i) => (SK.res ? SK.res.pass.find((p) => i >= p.a && i <= p.b) || null : null);
-  // Kurzbeschrieb eines Messpunkts (Popup, Profil): «2140 m · Spur 34° · Umfeld 38° · NO»
-  function skPointTxt(i) {
-    const an = SK.an, r = SK.res;
-    if (!an || i < 0 || an.s20[i] !== an.s20[i]) return '';
-    const bits = [`Spur ${skDeg(an.s20[i])}`];
-    if (an.s40[i] - an.s20[i] >= 2) bits.push(`Umfeld ${skDeg(an.s40[i])}`);
-    if (an.s20[i] >= 10) bits.push(skAspDe(an.asp[i]));
-    if (r && r.zone[i] >= 0) bits.push(SK_ZTXT[r.zone[i]]);
-    return bits.join(' · ');
-  }
-  const skLvlAt = (L) => { const lvl = clamp(Math.round(L), 1, 5), sub = Math.round((L - lvl) * 3); return skLvlTxt(lvl, sub); };
-
-  /* ───── Karte: Einfärbung der Route, Schlüsselstellen ───── */
-  const skKeyIcon = (label, zone, man = false) => L.divIcon({ className: 'sk-km' + (man ? ' man' : ''), html: `<span style="background:${zone >= 0 ? SK_ZCOL[zone] : '#5b6b78'}"><b>${esc(label)}</b></span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-  function skPassHtml(p) {
-    const an = SK.an;
-    const z = p.zmax - p.zmin >= 20 ? `${fmtM(p.zmin)}–${fmtM(p.zmax)} m` : `${fmtM(p.zmax)} m`;
-    return `<div class="cam-pop sk-pop"><h3>Schlüsselstelle ${p.no}</h3>
-      <div class="src">${fmtDist(p.d0)} ab Start · ${fmtDist(p.len)} lang · ${z} · ${p.up ? 'ansteigend' : 'abfallend'}</div>
-      <div class="slf-grid"><span><b>${skDeg(p.s20)}</b><small>steilste Stelle an der Spur</small></span><span><b>${skDeg(p.s40)}</b><small>im Umfeld (± 40 m)</small></span>
-        <span><b>${esc(skAspDe(p.asp) || '–')}</b><small>Exposition</small></span><span><b>${p.L === p.L ? skLvlAt(p.L) : '–'}</b><small>${p.L === p.L ? (p.core ? 'Stufe, in der Kernzone' : 'Stufe, ausserhalb der Kernzone') : 'keine Gefahrenstufe'}</small></span></div>
-      ${p.zone >= 0 ? `<div class="sk-z z${p.zone}"><i></i><b>${SK_ZTXT[p.zone]}</b><span>${skDeg(p.rel)} bei Stufe ${skLvlAt(p.L)}${p.env ? ` (das Umfeld zählt${skAspDe(p.asp40) && skAspDe(p.asp40) !== skAspDe(p.asp) ? ', Exposition ' + skAspDe(p.asp40) : ''})` : ''}</span></div>` : ''}
-      <div class="hut-acts"><button class="btn primary" data-ski-open>${IC.aval}Lawinen-Check</button><button class="btn" data-geo-rep="${an.lat[p.i].toFixed(5)},${an.lon[p.i].toFixed(5)}" data-name="${esc((TOUR.t.name ? TOUR.t.name + ' · ' : '') + 'Schlüsselstelle ' + p.no)}" data-alt="${Math.round(an.z[p.i])}">${IC.rain}Wetter</button></div></div>`;
-  }
-  function skSpotHtml(i, keyIdx = -1) {
-    const an = SK.an, r = SK.res, c = skiCfg(), key = keyIdx >= 0 ? c.keys[keyIdx] : null;
-    const zone = r ? r.zone[i] : -1, Lv = r ? r.L[i] : NaN;
-    return `<div class="cam-pop sk-pop"><h3>${key ? 'Eigene Schlüsselstelle ' + String.fromCharCode(65 + keyIdx) : 'Stelle auf der Route'}</h3>
-      <div class="src">${fmtDist(an.d[i])} ab Start${an.z[i] === an.z[i] ? ' · ' + fmtM(an.z[i]) + ' m ü. M.' : ''}</div>
-      <div class="slf-grid"><span><b>${skDeg(an.s20[i])}</b><small>an der Spur</small></span><span><b>${skDeg(an.s40[i])}</b><small>im Umfeld (± 40 m)</small></span>
-        <span><b>${esc(an.s20[i] >= 10 ? skAspDe(an.asp[i]) : '–')}</b><small>Exposition</small></span><span><b>${Lv === Lv ? skLvlAt(Lv) : '–'}</b><small>${Lv === Lv ? (r.core[i] ? 'Stufe, in der Kernzone' : 'Stufe, ausserhalb der Kernzone') : 'keine Gefahrenstufe'}</small></span></div>
-      ${zone >= 0 ? `<div class="sk-z z${zone}"><i></i><b>${SK_ZTXT[zone]}</b><span>nach der Reduktionsmethode</span></div>` : ''}
-      <div class="hut-acts">${key ? `<button class="btn" data-ski-unkey="${keyIdx}">${IC.trash}Entfernen</button>` : `<button class="btn primary" data-ski-key="${i}">${IC.plus}Als Schlüsselstelle merken</button>`}<button class="btn" data-ski-open>${IC.aval}Lawinen-Check</button></div></div>`;
-  }
-  /* Sprechblase einer Stelle: Das Bedienfeld der Tour weicht, solange sie offen ist (es nimmt sonst fast die halbe
-     Karte ein – die Blase hätte daneben keinen Platz). Abstände erst beim Öffnen messen. */
-  const SKP = { cur: null };
-  function skPop(lat, lon, html) {
-    map.closePopup();
-    $('#tourp').classList.add('away');
-    placeFabs();
-    SKP.cur = L.popup({ maxWidth: 270, ...popPad() }).setLatLng([lat, lon]).setContent(html).openOn(map);
-  }
-  map.on('popupclose', (e) => {
-    if (e.popup !== SKP.cur) return;
-    SKP.cur = null;
-    const tp = $('#tourp'), ll = e.popup.getLatLng();
-    tp.classList.remove('away');
-    if (S.mode !== 'karte') return;
-    placeFabs();
-    // Das Bedienfeld ist zurück: Liegt die Stelle jetzt darunter, die Karte so weit schieben, dass sie wieder zu sehen ist
-    if (!tp.hidden && !ROT.on && ll) {
-      const mr = $('#mapwrap').getBoundingClientRect(), top = tp.getBoundingClientRect().top - mr.top, y = map.latLngToContainerPoint(ll).y;
-      if (top > 120 && y > top - 36) map.panBy([0, Math.round(y - top * 0.55)], { animate: true, duration: 0.25 });
-    }
-  });
-  // wird am Ende von tourDraw aufgerufen (die Ebenen hängen an TOUR.grp)
-  function skiDraw() {
-    const t = TOUR.t, an = SK.an, r = SK.res;
-    if (!t || !skiOn(t) || !an || !TOUR.on || S.mode !== 'karte') return;
-    const c = skiCfg(t), by = c.col === 'risk' && r && r.kind ? 'risk' : c.col === 'off' ? 'off' : 'slope';
-    if (by !== 'off') {
-      const val = (i) => (by === 'risk' ? Math.max(0, r.zone[i]) : r ? r.cls[i] : skClass(an.s20[i]));
-      const col = (v) => (by === 'risk' ? SK_ZCOL[v] : SK_CLS[v - 1][1]);
-      let a = -1, cur = 0;
-      const flush = (b) => {
-        if (a < 0 || !cur) return;
-        const ll = [];
-        for (let i = Math.max(0, a - 1); i <= Math.min(an.n - 1, b); i++) ll.push([an.lat[i], an.lon[i]]);
-        if (ll.length > 1) L.polyline(ll, { color: col(cur), weight: 6, opacity: 1, interactive: false, lineCap: 'butt', lineJoin: 'round', className: 'sk-line' }).addTo(TOUR.grp);
-      };
-      for (let i = 0; i < an.n; i++) {
-        const v = val(i);
-        if (v !== cur) { flush(i); a = i; cur = v; }
-      }
-      flush(an.n - 1);
-    }
-    // Tipp auf die Linie (ausserhalb des Bearbeitens): Angaben zu dieser Stelle
-    if (!TOUR.edit) {
-      const ll = [];
-      for (let i = 0; i < an.n; i++) ll.push([an.lat[i], an.lon[i]]);
-      L.polyline(ll, { color: '#000', weight: 24, opacity: 0.001, bubblingMouseEvents: false, className: 'tp-hit' }).on('click', (e) => {
-        L.DomEvent.stop(e);
-        const i = skNear(e.latlng.lat, e.latlng.lng);
-        if (i < 0) return;
-        const p = skPassOf(i);
-        skPop(an.lat[i], an.lon[i], p && Math.abs(i - p.i) * an.step < 30 ? skPassHtml(p) : skSpotHtml(i));
-      }).addTo(TOUR.grp);
-    }
-    if (r) for (const p of skTopPass(40)) {
-      L.marker([an.lat[p.i], an.lon[p.i]], { icon: skKeyIcon(String(p.no), p.zone), interactive: !TOUR.edit, keyboard: !TOUR.edit, zIndexOffset: 2500, title: `Schlüsselstelle ${p.no}`, bubblingMouseEvents: false })
-        .on('click', () => skPop(an.lat[p.i], an.lon[p.i], skPassHtml(p))).addTo(TOUR.grp);
-    }
-    c.keys.forEach((k, j) => {
-      const i = skNear(k[0], k[1]);
-      if (i < 0) return;
-      L.marker([an.lat[i], an.lon[i]], { icon: skKeyIcon(String.fromCharCode(65 + j), r ? r.zone[i] : -1, true), interactive: !TOUR.edit, keyboard: !TOUR.edit, zIndexOffset: 2600, title: 'Eigene Schlüsselstelle', bubblingMouseEvents: false })
-        .on('click', () => skPop(an.lat[i], an.lon[i], skSpotHtml(i, j))).addTo(TOUR.grp);
-    });
-  }
-  document.addEventListener('click', (e) => {
-    const t = TOUR.t;
-    if (!t) return;
-    const k = e.target.closest('[data-ski-key]'), u = e.target.closest('[data-ski-unkey]');
-    if (k && SK.an && !k.closest('#sheet')) {
-      const i = +k.dataset.skiKey, c = skiCfg(t);
-      if (c.keys.length >= 12) { toast('Höchstens 12 eigene Schlüsselstellen', 2500); return; }
-      c.keys.push([r5(SK.an.lat[i]), r5(SK.an.lon[i])]);
-      skiTouch(); map.closePopup(); skiRefresh();
-      toast('Als Schlüsselstelle gemerkt – erscheint im Lawinen-Check', 2600);
-    } else if (u) {
-      skiCfg(t).keys.splice(+u.dataset.skiUnkey, 1);
-      skiTouch(); map.closePopup(); skiRefresh();
-    } else if (e.target.closest('[data-ski-open]')) { map.closePopup(); skiSheet(); }
-  });
-  // Einstellungen des Planers gehören zur Tour: Entwurf sichern; bei einer gespeicherten, sonst unveränderten Tour
-  // gleich auch den Eintrag unter «Meine Touren» nachführen (ohne nochmals «Speichern»)
-  function skiTouch() {
-    const t = TOUR.t;
-    if (!t) return;
-    draftSave();
-    if (t.saved && !t.dirty) toursUpdate(t);
-  }
-
-  /* ───── Bedienfeld der Tour: Hangneigungsband unter dem Profil, Zeile «Lawinen-Check» ───── */
-  function skiProfStrip() {
-    const an = SK.an, r = SK.res;
-    if (!an || !skiOn()) return '';
-    const c = skiCfg(), by = c.col === 'risk' && r && r.kind ? 'risk' : 'slope';
-    let h = '', a = 0, cur = -1;
-    const val = (i) => (by === 'risk' ? Math.max(0, r.zone[i]) : r ? r.cls[i] : skClass(an.s20[i]));
-    const seg = (b) => { if (cur > 0) h += `<i class="tp-sl" style="left:${((a / an.n) * 100).toFixed(2)}%;width:${(((b - a) / an.n) * 100).toFixed(2)}%;background:${by === 'risk' ? SK_ZCOL[cur] : SK_CLS[cur - 1][1]}"></i>`; };
-    for (let i = 0; i < an.n; i++) { const v = val(i); if (v !== cur) { seg(i); a = i; cur = v; } }
-    seg(an.n);
-    if (r) for (const p of skTopPass(20)) h += `<b class="tp-kn z${Math.max(0, p.zone)}${p.zone < 0 ? ' q' : ''}" style="left:${((an.d[p.i] / (an.len || 1)) * 100).toFixed(2)}%">${p.no}</b>`;
-    return h;
-  }
-  function skiStripHtml() {
-    const t = TOUR.t;
-    if (!skiOn(t) || t.pts.length < 2) return '';
-    const an = SK.an, r = SK.res;
-    let dot = 'zn', b, s;
-    if (SK.busy || (!an && !SK.err) || (an && !r)) { b = 'Lawinen-Check'; s = 'Gelände wird ausgewertet …'; }
-    else if (!an) { b = 'Lawinen-Check nicht verfügbar'; s = SK.err + ' – antippen für einen neuen Versuch'; dot = 'ze'; }
-    else {
-      const n = r.pass.length, top = r.top >= 0 ? `steilste Stelle ${skDeg(an.s20[r.top])}${an.s20[r.top] >= 10 ? ' ' + skAspDe(an.asp[r.top]) : ''}` : '';
-      // ein einzelner Messpunkt knapp über 30° gilt nicht als Stelle – dann aber auch nicht «keine Stelle ab 30°» schreiben
-      b = `Lawinen-Check: ${n ? `${n} ${n === 1 ? 'Schlüsselstelle' : 'Schlüsselstellen'}` : r.kind ? 'keine Schlüsselstelle' : an.s20[r.top] >= 30 ? 'keine längere Stelle ab 30°' : 'keine Stelle ab 30°'}`;
-      const dz = skiDangerShort(), part = skPartial(r);
-      s = [dz, part ? 'teils ohne Gefahrenstufe' : '', top].filter(Boolean).join(' · ');
-      // ohne Gefahrenstufe gibt es keine Bewertung – auch kein Grün; ebenso, wenn ein Teil der Route nicht bewertet ist
-      dot = r.kind && r.worst >= 0 && !(part && r.worst < 1) ? 'z' + r.worst : 'zq';
-    }
-    return `<button class="tp-ski" data-tp="ski" aria-label="${esc(b)}"><i class="sk-dot ${dot}"></i><span><b>${esc(b)}</b><small>${esc(s)}</small></span>${IC.chevR}</button>`;
-  }
-  // kurze Angabe zur Gefahr: «Stufe 3 erheblich (Bulletin)» / «Annahme 2+» / «keine Gefahrenstufe»
-  function skiDangerShort() {
-    const r = SK.res, c = skiCfg();
-    if (!r) return '';
-    if (r.kind === 'man') return `Annahme Stufe ${skLvlTxt(c.lvl, c.sub)}`;
-    if (r.kind === 'bull' && r.bull) return `Bulletin Stufe ${skLvlTxt(r.bull.main, r.bull.top ? r.bull.top.sub : 0)} ${AV_LVL[r.bull.main] || ''}`;
-    return r.expired ? 'Bulletin abgelaufen – neu laden oder Annahme wählen' : BULL.n === 0 ? 'kein Bulletin – Annahme wählen' : BULL.n ? 'ausserhalb der Bulletin-Regionen' : 'Bulletin nicht geladen';
-  }
-
-  /* ───── Grafik der Reduktionsmethode ───── */
-  function skGrmSvg() {
-    const r = SK.res, W = 320, H = 208, x0 = 74, x1 = 312, y0 = 8, y1 = 172;
-    // Stufe 5 («sehr gross») kommt nur aus dem Bulletin vor: dann bekommt die Grafik eine fünfte Zeile (ganz rot)
-    const five = !!r && r.L.some((v) => v >= 4.6), yTop = five ? 5.5 : 4.5;
-    const sx = (s) => x0 + ((clamp(s, 25, 50) - 25) / 25) * (x1 - x0), sy = (L) => y1 - ((clamp(L, 0.5, yTop) - 0.5) / (yTop - 0.5)) * (y1 - y0);
-    const P = (pts) => pts.map(([s, L]) => `${sx(s).toFixed(1)},${sy(L).toFixed(1)}`).join(' ');
-    let g = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${SK_ZCOL[0]}" opacity="0.88"/>`
-      + `<polygon points="${P([[42.5, 0.5], [25, 4], [25, yTop], [50, yTop], [50, 0.5]])}" fill="${SK_ZCOL[1]}"/>`
-      + `<polygon points="${P(five ? [[42.5, 1.5], [27, 4.6], [25, 4.6], [25, 5.5], [50, 5.5], [50, 1.5]] : [[42.5, 1.5], [27.5, 4.5], [50, 4.5], [50, 1.5]])}" fill="${SK_ZCOL[2]}"/>`;
-    for (const L of five ? [1.5, 2.5, 3.5, 4.5] : [1.5, 2.5, 3.5]) g += `<line x1="${x0}" x2="${x1}" y1="${sy(L)}" y2="${sy(L)}" stroke="#fff" stroke-width="1" opacity="0.55"/>`;
-    for (const s of [30, 35, 40, 45]) g += `<line x1="${sx(s)}" x2="${sx(s)}" y1="${y0}" y2="${y1}" stroke="#fff" stroke-width="1" opacity="0.55"/>`;
-    [['unter 30°', 27.5], ['30–35°', 32.5], ['35–40°', 37.5], ['40–45°', 42.5], ['über 45°', 47.5]].forEach(([l, s]) => { g += `<text x="${sx(s)}" y="${y1 + 13}" text-anchor="middle">${l}</text>`; });
-    g += `<text x="${(x0 + x1) / 2}" y="${H - 5}" text-anchor="middle" class="ax">Hangneigung der steilsten Stelle</text>`;
-    AV_LVL.slice(1, five ? 6 : 5).forEach((n, k) => { g += `<text x="${x0 - 6}" y="${sy(k + 1) + 4}" text-anchor="end"><tspan class="lv">${k + 1}</tspan> ${n}</text>`; });
-    // Schlüsselstellen als Punkte; ohne Gefahrenstufe unten auf der Achse
-    /* Jeder Punkt steht genau an seinem Ort (Neigung, Stufe). Liegen mehrere übereinander, weicht nur die Nummer aus
-       und zeigt mit einer Linie auf den Ort – der Ort selbst wandert nie in eine andere Zone. */
-    const used = [], OFF = [[0, 0], [16, -11], [-16, -11], [16, 11], [-16, 11], [27, 0], [-27, 0], [0, -21], [0, 21], [30, -18], [-30, -18], [30, 18], [-30, 18], [44, 0], [-44, 0]];
-    const dot = (label, s, L, core, man) => {
-      const px = clamp(sx(s), x0 + 3, x1 - 3), py = clamp(L === L ? sy(L) : y1 - 9, y0 + 3, y1 - 3);
-      let lx = px, ly = py;
-      for (const [dx, dy] of OFF) {
-        lx = clamp(px + dx, x0 + 9, x1 - 9); ly = clamp(py + dy, y0 + 9, y1 - 9);
-        if (!used.some((u) => Math.hypot(u[0] - lx, u[1] - ly) < 17)) break;
-      }
-      used.push([lx, ly]);
-      const moved = Math.hypot(lx - px, ly - py) > 1;
-      return `<g class="pt${core ? ' core' : ''}${man ? ' man' : ''}" data-s="${s.toFixed(1)}" data-l="${L === L ? L.toFixed(2) : ''}">${moved ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}"/><circle class="at" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.6"/>` : ''}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="8.5"/><text x="${lx.toFixed(1)}" y="${(ly + 3.6).toFixed(1)}" text-anchor="middle">${esc(label)}</text></g>`;
-    };
-    let pts = '';
-    if (r && SK.an) {
-      for (const p of skTopPass(24)) pts += dot(String(p.no), p.rel, p.L, p.core, false);
-      skiCfg().keys.forEach((k, j) => { const i = skNear(k[0], k[1]); if (i >= 0 && !skPassOf(i) && r.rel[i] === r.rel[i]) pts += dot(String.fromCharCode(65 + j), r.rel[i], r.L[i], !!r.core[i], true); });
-    }
-    return `<svg viewBox="0 0 ${W} ${H}" class="sk-grm" role="img" aria-label="Grafische Reduktionsmethode: Hangneigung gegen Gefahrenstufe">${g}${pts}</svg>${skMoreNote(24)}`;
-  }
-  // Rose mit acht Expositionen; on = gewählte Sektoren (Set), w = Gewichte je Sektor (Anteile) für die Geländerose
-  function skRose(on, { tap = false, w = null, size = 92 } = {}) {
-    const c = size / 2, R = c - 12;
-    let g = '';
-    const wmax = w ? Math.max(1e-9, ...w) : 1;
-    ASP_ORDER.forEach((a, k) => {
-      const m = k * 45, a0 = ((m - 22.5 - 90) * Math.PI) / 180, a1 = ((m + 22.5 - 90) * Math.PI) / 180, rr = w ? Math.max(3, R * Math.sqrt(w[k] / wmax)) : R;
-      const d = `M${c} ${c}L${(c + rr * Math.cos(a0)).toFixed(1)} ${(c + rr * Math.sin(a0)).toFixed(1)}A${rr.toFixed(1)} ${rr.toFixed(1)} 0 0 1 ${(c + rr * Math.cos(a1)).toFixed(1)} ${(c + rr * Math.sin(a1)).toFixed(1)}Z`;
-      g += `<path d="${d}" class="${(w ? w[k] > 0 : on && on.has(a)) ? 'on' : ''}"${tap ? ` data-asp="${a}" role="button" tabindex="0" aria-label="Exposition ${ASP_DE[a]}" aria-pressed="${!!(on && on.has(a))}"` : ''}/>`;
-    });
-    const lab = [['N', 0], ['O', 90], ['S', 180], ['W', 270]].map(([l, m]) => { const q = ((m - 90) * Math.PI) / 180; return `<text x="${(c + (R + 7) * Math.cos(q)).toFixed(1)}" y="${(c + (R + 7) * Math.sin(q) + 3.2).toFixed(1)}" text-anchor="middle">${l}</text>`; }).join('');
-    return `<svg viewBox="0 0 ${size} ${size}" class="sk-rose${tap ? ' tap' : ''}${w ? ' dist' : ''}" ${tap ? '' : 'aria-hidden="true"'}><circle cx="${c}" cy="${c}" r="${R}" class="bg"/>${g}${lab}</svg>`;
-  }
-
-  /* ───── Zeitplan (Marschzeittabelle) ───── */
-  const skClock = (min) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-  const skHm = (min) => { const m = Math.max(1, Math.round(min)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-  const skMin = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? +m[1] * 60 + +m[2] : null; };
-  // Sonnenauf- und -untergang (Schweizer Zeit, Minuten ab Mitternacht) am Ort für den Tag um «noon»
-  function skSun(noon, lat, lon) {
-    let up = null, down = null, prev = shSunAlt(noon - 12 * 36e5, lat, lon);
-    for (let m = 5; m <= 1440; m += 5) {
-      const t = noon - 12 * 36e5 + m * 60e3, a = shSunAlt(t, lat, lon);
-      if (prev < -0.83 && a >= -0.83 && up == null) up = t;
-      if (prev >= -0.83 && a < -0.83) down = t;
-      prev = a;
-    }
-    return { up, down };
-  }
-  function skSchedule(t) {
-    const p = TOUR.prof, c = skiCfg(t);
-    if (!p || p.pts.length < 2 || t.pts.length < 2) return null;
-    const wd0 = wpDists(t), tot = wd0[wd0.length - 1] || 1, D = p.pts[p.pts.length - 1].d || 1, sp = t.speed || 1, act = t.act || 'hike';
-    const cut = (d0, d1) => { // Profilstück zwischen zwei Distanzen (auf die Profillänge umgerechnet)
-      const a = (d0 / tot) * D, b = (d1 / tot) * D, out = [];
-      const at = (x) => { let j = 0; while (j < p.pts.length - 2 && p.pts[j + 1].d < x) j++; const u = p.pts[j], v = p.pts[j + 1]; return { d: x, h: u.h + (v.h - u.h) * clamp((x - u.d) / (v.d - u.d || 1), 0, 1) }; };
-      out.push(at(a));
-      for (const q of p.pts) if (q.d > a && q.d < b) out.push({ d: q.d, h: q.h });
-      out.push(at(b));
-      return out;
-    };
-    const legs = [];
-    for (let i = 1; i < wd0.length; i++) {
-      const pts = cut(wd0[i - 1], wd0[i]);
-      let up = 0, down = 0;
-      for (let k = 1; k < pts.length; k++) { const dh = pts[k].h - pts[k - 1].h; if (dh > 0) up += dh; else down -= dh; }
-      legs.push({ i, pts, dist: wd0[i] - wd0[i - 1], up, down, min: actMinutes(pts, act) / sp, h: pts[pts.length - 1].h });
-    }
-    // Wendepunkt für die Pause: bei «hin und zurück» das Ziel, sonst der höchste Wegpunkt
-    let turnAt = legs.length;
-    if (!t.rt) { let hi = -Infinity; legs.forEach((l, k) => { if (l.h > hi) { hi = l.h; turnAt = k + 1; } }); if (turnAt === legs.length && legs.length > 1 && legs[legs.length - 1].down > legs[legs.length - 1].up) turnAt = legs.length - 1; }
-    const start = skMin(c.start) ?? 420, pause = clamp(+c.pause || 0, 0, 240), rows = [];
-    let clock = start, n = t.pts.length;
-    rows.push({ name: 'Start', h: legs[0].pts[0].h, clock, first: true });
-    legs.forEach((l, k) => {
-      clock += l.min;
-      const isTurn = k + 1 === turnAt;
-      rows.push({ name: k + 1 === n - 1 ? (t.rt ? 'Wendepunkt' : 'Ziel') : `Punkt ${k + 2}`, h: l.h, dist: l.dist, up: l.up, down: l.down, min: l.min, clock, turn: isTurn });
-      if (isTurn && pause && (t.rt || k + 1 < legs.length)) { clock += pause; rows.push({ pause, clock }); }
-    });
-    let summit = rows.find((r) => r.turn) || rows[rows.length - 1];
-    if (t.rt) {
-      // zurück auf derselben Route
-      for (let k = legs.length - 1; k >= 0; k--) {
-        const l = legs[k], rev = l.pts.slice().reverse().map((q, j, a) => ({ d: a[0].d - q.d, h: q.h })), m = actMinutes(rev, act) / sp;
-        clock += m;
-        rows.push({ name: k === 0 ? 'zurück am Start' : `Punkt ${k + 1}`, h: l.pts[0].h, dist: l.dist, up: l.down, down: l.up, min: m, clock, back: true });
-      }
-    }
-    // Sonne: heute, ab Mittag der morgige Tag (Schweizer Datum)
-    const first = t.pts[0], [yy, mo, dd] = fYMD.format(Date.now() + (localHour(Date.now()) >= 12 ? 24 : 0) * 36e5).split('-').map(Number);
-    const noonLoc = Date.UTC(yy, mo - 1, dd, 11);
-    return { rows, start, end: clock, total: clock - start, summit, sun: skSun(noonLoc, first[0], first[1]), day: noonLoc, turn: skMin(c.turn) };
-  }
-
-  /* ───── Schutzgebiete auf der Route (Wildruhezonen, Jagdbanngebiete) ───── */
-  const SK_WRZ = ['ch.bafu.wrz-wildruhezonen_portal', 'ch.bafu.bundesinventare-jagdbanngebiete'];
-  async function skiWrz() {
-    const an = SK.an;
-    if (!an || SK.wrzBusy || SK.wrzKey === an.key) return;
-    SK.wrzBusy = true;
-    const key = an.key;
-    try {
-      const pts = [];
-      for (let i = 0; i < an.n; i++) pts.push(toLv95(an.lat[i], an.lon[i]));
-      const line = skSimp(pts, 70, 3).map((p) => [Math.round(p[0]), Math.round(p[1])]);
-      const j = await getJSON(`${API3}all/MapServer/identify?geometryType=esriGeometryPolyline&geometry=${encodeURIComponent(JSON.stringify({ paths: [line] }))}&layers=all:${SK_WRZ.join(',')}&tolerance=0&sr=2056&returnGeometry=false&lang=de&limit=50`, 20000);
-      const seen = new Set(), list = [];
-      for (const f of (j && j.results) || []) {
-        const a = f.attributes || {}, id = `${f.layerBodId}/${f.featureId ?? f.id}`;
-        if (seen.has(id)) continue;
-        seen.add(id);
-        const name = [a.wrz_name, a.jb_name, a.name, a.objname, a.label].find((x) => typeof x === 'string' && x.trim()) || 'Schutzgebiet';
-        const rule = [a.schutzstatus, a.wrz_status, a.bestimmung, a.schutzzeit, a.zeitraum].filter((x) => typeof x === 'string' && x.trim()).slice(0, 2).join(' · ');
-        list.push({ name: shPlain(name).slice(0, 80), rule: shPlain(rule).slice(0, 140), layer: f.layerBodId === SK_WRZ[0] ? 'Wildruhezone' : 'Jagdbanngebiet', id: f.layerBodId });
-      }
-      if (SK.an && SK.an.key === key) { SK.wrz = { list }; SK.wrzKey = key; }
-    } catch (e) {
-      if (SK.an && SK.an.key === key) { SK.wrz = { err: errText(e) }; SK.wrzKey = key; }
-    } finally { SK.wrzBusy = false; if (SK.sheet) skiSheetFill(); }
-  }
-
-  /* ───── Blatt «Lawinen-Check & Planung» ───── */
-  function skDangerHtml(t) {
-    const c = skiCfg(t), r = SK.res, man = c.src === 'man';
-    let h = `<div class="segs txt sk-src" role="radiogroup" aria-label="Lawinengefahr"><button class="seg" role="radio" data-sksrc="auto" aria-checked="${!man}"><span>Bulletin SLF</span></button><button class="seg" role="radio" data-sksrc="man" aria-checked="${man}"><span>Eigene Annahme</span></button></div>`;
-    if (man) {
-      const set = new Set(c.asp);
-      h += `<div class="sk-man"><div class="sk-mrow"><span>Gefahrenstufe</span><div class="sk-lv">${[1, 2, 3, 4].map((l) => `<button data-sklvl="${l}" aria-pressed="${c.lvl === l}" style="--lc:${AV_LCOL[l]}"><b>${l}</b><small>${AV_LVL[l]}</small></button>`).join('')}</div></div>
-        <div class="sk-mrow"><span>Zwischenstufe</span><div class="sk-sub">${[[-1, '−'], [0, '='], [1, '+']].map(([v, l]) => `<button data-sksub="${v}" aria-pressed="${(c.sub || 0) === v}">${l}</button>`).join('')}</div></div>
-        <div class="sk-mrow top"><span>Kernzone<small>Expositionen antippen</small></span>${skRose(set, { tap: true, size: 118 })}</div>
-        <div class="sk-mrow"><span>Kernzone ab Höhe</span><select id="sk-elv" aria-label="Kernzone ab Höhe">${[0, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000].map((v) => `<option value="${v}"${(c.elv || 0) === v ? ' selected' : ''}>${v ? 'über ' + fmtM(v) + ' m' : 'alle Höhen'}</option>`).join('')}</select></div>
-        <p class="note">Ausserhalb der Kernzone (andere Exposition oder tiefer) rechnet die App mit einer Stufe weniger.</p></div>`;
-    } else if (r && r.kind === 'bull' && r.bull) {
-      const o = r.bull, as = skCoreAsp(o, 99999), top = o.top || {};
-      const where = top.lo ? `oberhalb ${fmtM(top.lo)} m` : top.hi ? `unterhalb ${fmtM(top.hi)} m` : 'alle Höhenlagen';
-      const other = o.ratings.filter((x) => x.lvl < o.main).sort((a, b) => b.lvl - a.lvl)[0];
-      const probs = [...new Set(o.probs.map((a) => PROBLEM[a.type]).filter(Boolean))].join(', ');
-      h += `<div class="sk-lvl"><i class="av-lvl big" style="background:${AV_LCOL[o.main]};color:${o.main >= 4 ? '#fff' : '#1b1b1b'}">${skLvlTxt(o.main, top.sub || 0)}</i>
-        <span><b>${esc(skCap(AV_LVL[o.main]))}, ${esc(where)}</b><small>${esc(o.name || 'Lawinenbulletin SLF')}${o.until ? ' · gültig bis ' + esc(wd(o.until)) + ' ' + hm(o.until) : ''}</small>
-        <small>${as ? 'Kernzone: ' + skAspList(as) : 'Kernzone: keine Angabe der Expositionen'}${probs ? ' · ' + esc(probs) : ''}</small>
-        ${other ? `<small>Sonst: Stufe ${skLvlTxt(other.lvl, other.sub)} ${esc(AV_LVL[other.lvl])}${other.hi ? ' unterhalb ' + fmtM(other.hi) + ' m' : other.lo ? ' oberhalb ' + fmtM(other.lo) + ' m' : ''}</small>` : ''}</span>${skRose(as || new Set(ASP_ORDER), { size: 84 })}</div>
-        ${r.regs > 1 ? '<p class="note">Die Route führt durch mehrere Regionen des Bulletins – jede Stelle ist mit ihrer Region bewertet; angezeigt ist die Region mit dem grössten Anteil.</p>' : ''}
-        ${o.later ? '<p class="note">Die höchste Stufe gilt im Tagesverlauf (nachmittags) – früh starten.</p>' : ''}
-        ${o.wet ? `<p class="note"><b>Nass- oder Gleitschnee im Bulletin:</b> Die Reduktionsmethode gilt für trockene Schneebrettlawinen. Bei nassen Lawinen zählen Tageszeit, Abstrahlung und Erwärmung, bei Gleitschnee die Risse im Hang.</p>` : ''}`;
-    } else {
-      const ex = r && r.expired;
-      const why = ex ? `Das geladene Lawinenbulletin ist abgelaufen (gültig bis ${wd(ex.until)} ${hm(ex.until)} Uhr) und wird nicht mehr für die Bewertung verwendet.`
-        : BULL.n === 0 ? 'Das SLF gibt zurzeit kein Lawinenbulletin heraus (Sommerhalbjahr).' : BULL.n ? 'Die Route liegt ausserhalb der Regionen des Lawinenbulletins.' : BULL.err ? `Das Lawinenbulletin ist nicht erreichbar (${errText(BULL.err)}).` : 'Das Lawinenbulletin wird geladen …';
-      h += `<p class="note">${esc(why)} Für die Planung kannst du mit einer eigenen Annahme rechnen (Gefahrenstufe, Kernzone).</p>${ex || BULL.err ? `<button class="btn" data-skbull>${IC.refresh}Bulletin neu laden</button>` : ''}<button class="btn primary" data-sksrc="man">Eigene Annahme wählen</button>`;
-    }
-    return h;
-  }
-  function skKeysHtml() {
-    const an = SK.an, r = SK.res, c = skiCfg();
-    if (!an || !r) return '';
-    let h = '';
-    for (const p of skTopPass(40)) {
-      const z = p.zmax - p.zmin >= 20 ? `${fmtM(p.zmin)}–${fmtM(p.zmax)} m` : `${fmtM(p.zmax)} m`;
-      h += `<button class="row sk-krow" data-skgo="${p.i}"><span class="sk-kn z${Math.max(0, p.zone)}${p.zone < 0 ? ' q' : ''}">${p.no}</span>
-        <span class="row-t"><b>${skDeg(p.s20)}${p.s40 - p.s20 >= 2 ? ` <i>(Umfeld ${skDeg(p.s40)}${skAspDe(p.aspS40) !== skAspDe(p.asp) ? ' ' + skAspDe(p.aspS40) : ''})</i>` : ''} · ${esc(skAspDe(p.asp) || '–')} · ${z}</b>
-        <small>${fmtDist(p.d0)} ab Start · ${fmtDist(p.len)} lang · ${p.up ? 'ansteigend' : 'abfallend'}${p.L === p.L ? ` · Stufe ${skLvlAt(p.L)}${p.core ? ', Kernzone' : ', ausserhalb Kernzone'}` : ''}</small>
-        ${p.zone >= 0 ? `<small class="zt z${p.zone}">${SK_ZTXT[p.zone]}</small>` : ''}</span><span class="row-go">${IC.chevR}</span></button>`;
-    }
-    c.keys.forEach((k, j) => {
-      const i = skNear(k[0], k[1]);
-      h += i < 0 ? `<div class="row sk-krow"><span class="sk-kn man q">${String.fromCharCode(65 + j)}</span><span class="row-t"><b>Eigene Stelle</b><small>liegt nicht mehr auf der Route</small></span><button class="icon-btn" data-skdel="${j}" aria-label="Entfernen">${IC.trash}</button></div>`
-        : an.s20[i] !== an.s20[i] ? `<div class="row sk-krow"><button class="sk-kbtn" data-skgo="${i}"><span class="sk-kn man q">${String.fromCharCode(65 + j)}</span><span class="row-t"><b>Eigene Stelle</b><small>${fmtDist(an.d[i])} ab Start · hier fehlen Höhen (keine Auswertung)</small></span></button><button class="icon-btn" data-skdel="${j}" aria-label="Entfernen">${IC.trash}</button></div>`
-        : `<div class="row sk-krow"><button class="sk-kbtn" data-skgo="${i}"><span class="sk-kn man z${Math.max(0, r.zone[i])}${r.zone[i] < 0 ? ' q' : ''}">${String.fromCharCode(65 + j)}</span>
-          <span class="row-t"><b>${skDeg(an.s20[i])}${an.s40[i] - an.s20[i] >= 2 ? ` <i>(Umfeld ${skDeg(an.s40[i])})</i>` : ''} · ${esc(an.s20[i] >= 10 ? skAspDe(an.asp[i]) : '–')} · ${fmtM(an.z[i])} m</b><small>Eigene Schlüsselstelle · ${fmtDist(an.d[i])} ab Start${r.zone[i] >= 0 ? ' · ' + SK_ZTXT[r.zone[i]] : ''}</small></span></button><button class="icon-btn" data-skdel="${j}" aria-label="Entfernen">${IC.trash}</button></div>`;
-    });
-    const hi = r.top >= 0 && an.s20[r.top] >= 30; // ein einzelner Messpunkt knapp über 30° (keine Stelle)
-    const flat = hi ? `Die Route erreicht an der Spur nur an einem einzelnen Messpunkt 30° (höchstens ${skDeg(an.s20[r.top])})` : 'Die Route bleibt an der Spur unter 30°';
-    if (!h) h = r.kind ? `<p class="note">Keine Schlüsselstelle: ${flat}${skPartial(r) ? '; ein Teil der Route ist ohne Gefahrenstufe und nicht bewertet.' : ' und liegt nach der Reduktionsmethode im grünen Bereich.'}</p>`
-      : `<p class="note">${hi ? 'Keine längere Stelle ab 30°: ' + flat : 'Keine Stelle ab 30° an der Spur'}. Ohne Gefahrenstufe gibt es keine Bewertung nach der Reduktionsmethode – ab «erheblich» zählen auch steile Hänge neben der Spur.</p>`;
-    else h = `<div class="list sk-keys">${h}</div>${skMoreNote(40)}`;
-    return h + '<p class="note">Eigene Stellen: bei geschlossenem Blatt auf die Routenlinie tippen (nicht im Bearbeiten-Modus) und «Als Schlüsselstelle merken» wählen.</p>';
-  }
-  function skTerrainHtml() {
-    const an = SK.an, r = SK.res;
-    if (!an || !r) return '';
-    const names = ['unter 30°', ...SK_CLS.map((c) => c[2])], cols = ['var(--hair-strong)', ...SK_CLS.map((c) => c[1])];
-    const bar = r.share.map((v, k) => (v > 0 ? `<i style="flex:${Math.max(0.012, v).toFixed(3)};background:${cols[k]}"></i>` : '')).join('');
-    const leg = r.share.map((v, k) => (v > 0 || k === 0 ? `<span><i style="background:${cols[k]}"></i>${names[k]} <b>${v > 0 && v < 0.005 ? '<1' : Math.round(v * 100)} %</b></span>` : '')).join('');
-    const tot = r.rose.reduce((a, b) => a + b, 0), top = r.top;
-    return `<div class="sk-bar" role="img" aria-label="Anteil der Route je Hangneigungsklasse">${bar}</div><div class="sk-barleg">${leg}</div>
-      <div class="sk-terr">${tot ? skRose(null, { w: r.rose, size: 84 }) : ''}<p class="note">${top >= 0 ? `<b>Steilste Stelle an der Spur:</b> ${skDeg(an.s20[top])}${an.s40[top] - an.s20[top] >= 2 ? ` (Umfeld ${skDeg(an.s40[top])})` : ''}, ${esc(skAspDe(an.asp[top]))}, auf ${fmtM(an.z[top])} m, ${fmtDist(an.d[top])} ab Start.` : ''}
-        ${tot ? ' Die Rose zeigt, in welche Richtungen die Hänge ab 30° an der Spur abfallen.' : ' An der Spur gibt es keine Hänge ab 30°.'}${r.valid < an.n * 0.97 ? ` Für ${Math.round((1 - r.valid / an.n) * 100)} % der Route fehlen Höhen (Grenzgebiet).` : ''}</p></div>`;
-  }
-  function skSchedHtml(t) {
-    const c = skiCfg(t), s = skSchedule(t);
-    let h = `<div class="sk-trow"><label>Start<input type="time" id="sk-start" value="${esc(c.start)}" aria-label="Startzeit"></label><label>Pause am Wendepunkt<select id="sk-pause" aria-label="Pause">${[0, 10, 15, 20, 30, 45, 60].map((v) => `<option value="${v}"${(+c.pause || 0) === v ? ' selected' : ''}>${v} min</option>`).join('')}</select></label><label>Umkehrzeit<input type="time" id="sk-turn" value="${esc(c.turn || '')}" aria-label="Umkehrzeit"></label></div>
-      <label class="ts-r sk-rt"><input type="checkbox" id="sk-rt"${t.rt ? ' checked' : ''}><b>Hin und zurück auf derselben Route</b></label>`;
-    if (!s) return h + `<p class="note">${TOUR.profBusy ? 'Höhenprofil wird geladen …' : 'Für den Zeitplan fehlt das Höhenprofil.'}</p>`;
-    h += `<div class="tbl-wrap"><table class="sk-tbl"><thead><tr><th>Punkt</th><th>Strecke</th><th>↑ m</th><th>↓ m</th><th>h:min</th><th>Uhr</th></tr></thead><tbody>${s.rows.map((r) => (r.pause
-      ? `<tr class="pz"><td colspan="4">Pause</td><td>${skHm(r.pause)}</td><td>${skClock(r.clock)}</td></tr>`
-      : `<tr class="${r.turn ? 'turn' : ''}${r.back ? ' back' : ''}"><td>${esc(r.name)}<small>${fmtM(r.h)} m</small></td><td>${r.first ? '' : fmtDist(r.dist)}</td><td>${r.first ? '' : fmtM(r.up)}</td><td>${r.first ? '' : fmtM(r.down)}</td><td>${r.first ? '' : skHm(r.min)}</td><td><b>${skClock(r.clock)}</b></td></tr>`)).join('')}</tbody></table></div>`;
-    const late = s.turn != null && s.summit && s.summit.clock > s.turn;
-    const sun = s.sun.up && s.sun.down ? `Sonne am ${wd(s.day)} ${fDM.format(s.day)}: Aufgang ${hm(s.sun.up)}, Untergang ${hm(s.sun.down)}.` : '';
-    const dark = s.sun.down ? (() => { const dn = localHour(s.sun.down) * 60 + new Date(s.sun.down).getUTCMinutes(); return s.end > dn; })() : false;
-    h += `<p class="note"><b>Unterwegs ${fmtDur(s.total)}</b> (${skClock(s.start)}–${skClock(s.end)} Uhr${(+c.pause || 0) && s.rows.some((r) => r.pause) ? ', mit Pause' : ''}), Tempo ${(t.speed || 1).toFixed(1)}×. ${esc(sun)}</p>
-      ${late ? `<p class="note sk-warn"><b>Umkehrzeit ${esc(c.turn)} Uhr überschritten:</b> Am Wendepunkt bist du nach Plan erst um ${skClock(s.summit.clock)} Uhr – früher starten oder das Ziel anpassen.</p>` : ''}
-      ${dark ? '<p class="note sk-warn"><b>Rückkehr nach Sonnenuntergang</b> – früher starten oder kürzen.</p>' : ''}`;
-    return h;
-  }
-  function skWrzHtml() {
-    const w = SK.wrz;
-    if (!SK.an) return '';
-    if (!w || SK.wrzKey !== SK.an.key) return '<p class="note">Schutzgebiete werden geprüft …</p>';
-    if (w.err) return `<p class="note">Schutzgebiete liessen sich nicht prüfen (${esc(w.err)}). Blende auf der Karte die Ebene «Wildruhezonen» ein.</p><button class="btn" data-sklayer="${SK_WRZ[0]}">${IC.layers}Wildruhezonen auf der Karte zeigen</button>`;
-    if (!w.list.length) return '<p class="note">Die Route quert keine Wildruhezone und kein eidgenössisches Jagdbanngebiet (Stand der Karten von BAFU und Kantonen).</p>';
-    return `<div class="list sk-wrz">${w.list.map((x) => `<div class="row"><span class="row-ic">${IC.alert}</span><span class="row-t"><b>${esc(x.name)}</b><small>${esc(x.layer)}${x.rule ? ' · ' + esc(x.rule) : ''}</small></span></div>`).join('')}</div>
-      <p class="note">Die Route quert ${w.list.length === 1 ? 'ein Schutzgebiet' : w.list.length + ' Schutzgebiete'}. In Wildruhezonen gelten im Winter Betretungsverbote oder Weggebote – Bestimmungen auf der Karte prüfen.</p>
-      <button class="btn" data-sklayer="${esc(w.list[0].id)}">${IC.layers}Auf der Karte zeigen</button>`;
-  }
-  function skVerdictHtml() {
-    const r = SK.res;
-    if (!r || !SK.an) return '';
-    if (!r.kind) return '<p class="note">Ohne Gefahrenstufe zeigt die Grafik nur die Hangneigung der Schlüsselstellen (unten auf der Achse).</p>';
-    const n = [0, 1, 2].map((z) => r.pass.filter((p) => p.zone === z).length);
-    const parts = [];
-    if (n[2]) parts.push(`<span class="zt z2">${n[2]} ${n[2] === 1 ? 'Stelle' : 'Stellen'} mit hohem Risiko</span> – Verzicht empfohlen`);
-    if (n[1]) parts.push(`<span class="zt z1">${n[1]} ${n[1] === 1 ? 'Stelle' : 'Stellen'} mit erhöhtem Risiko</span> – nur mit Erfahrung, bei günstigen Verhältnissen und mit Vorsichtsmassnahmen (Abstände, einzeln fahren)`);
-    const part = skPartial(r), pct = r.valid ? Math.round((r.unrated / r.valid) * 100) : 0;
-    if (!n[1] && !n[2]) {
-      // «alles grün» nur, wenn auch alles bewertet ist
-      if (part) { if (n[0] || r.unrated < r.valid) parts.push('<span class="zt z0">Der bewertete Teil der Route liegt im grünen Bereich</span>'); }
-      else parts.push(r.pass.length ? '<span class="zt z0">Alle Schlüsselstellen im grünen Bereich</span> – geringes Risiko bei üblichen Vorsichtsmassnahmen' : '<span class="zt z0">Die ganze Route liegt im grünen Bereich</span> – soweit die Auswertung reicht (Spur und 40 m daneben)');
-    }
-    if (part) parts.push(`<b>${r.unPass ? `${r.unPass} ${r.unPass === 1 ? 'Schlüsselstelle' : 'Schlüsselstellen'}` : `${pct < 1 ? 'ein kleiner Teil' : pct + ' %'} der Route`} ohne Gefahrenstufe</b> (ausserhalb der Regionen des Bulletins oder ohne Angabe) – dort gibt es keine Bewertung`);
-    return `<p class="note sk-verdict">${parts.join('; ')}.</p><p class="note">Dunkler Punkt: in der Kernzone. Heller Punkt: ausserhalb der Kernzone (eine Stufe tiefer). Bis Stufe 2 zählt die Neigung an der Spur, ab Stufe 3 auch die steilste Stelle des Umfelds (± 40 m) – mit ihrer eigenen Exposition, im Hang mindestens mit der Stufe der Spur.</p>`;
-  }
-  function skiSheetBody() {
-    const t = TOUR.t, an = SK.an, c = skiCfg(t);
-    const head = `<div class="ts-h">${tsHeadInner(t)}</div><h2 class="ts-t">Lawinen-Check</h2>`;
-    const foot = '<p class="note sk-foot"><b>Planungshilfe, kein Urteil.</b> Die Auswertung stützt sich auf das Höhenmodell (≈ 20 m um die Spur, Umfeld ± 40 m) und das Bulletin für die Region. Ganze Hänge über der Spur, Auslaufbereiche, Triebschnee, Sicht und die Verhältnisse vor Ort sieht sie nicht. Entscheide im Gelände – im Zweifel verzichten.</p>';
-    if (!an) {
-      return `${head}<div class="msg${SK.err ? ' err' : ''}">${SK.busy || !SK.err ? 'Gelände wird ausgewertet (Höhenmodell swisstopo) …' : esc(SK.err)}</div>
-        ${SK.err ? '<button class="btn primary" data-skretry>Nochmals versuchen</button>' : ''}<h3 class="ts-t2">Zeitplan</h3>${skSchedHtml(t)}${foot}`;
-    }
-    return `${head}
-      <div class="sk-card" id="sk-danger">${skDangerHtml(t)}</div>
-      <h3 class="ts-t2">Grafische Reduktionsmethode</h3>${skGrmSvg()}
-      <div class="sk-leg"><span><i style="background:${SK_ZCOL[0]}"></i>gering</span><span><i style="background:${SK_ZCOL[1]}"></i>erhöht</span><span><i style="background:${SK_ZCOL[2]}"></i>hoch</span><span class="pt"><i class="core"></i>Kernzone</span><span class="pt"><i></i>ausserhalb</span></div>
-      ${skVerdictHtml()}
-      <h3 class="ts-t2">Schlüsselstellen</h3>${skKeysHtml()}
-      <h3 class="ts-t2">Gelände der Route</h3>${skTerrainHtml()}
-      <div class="sk-mrow"><span>Route einfärben</span><div class="sk-sub wide">${[['slope', 'Hangneigung'], ['risk', 'Risiko'], ['off', 'aus']].map(([k, l]) => `<button data-skcol="${k}" aria-pressed="${c.col === k}">${l}</button>`).join('')}</div></div>
-      <button class="btn" data-sklayer="ch.swisstopo.hangneigung-ueber_30">${IC.layers}Hangneigungskarte ${S.karteOn.has('ch.swisstopo.hangneigung-ueber_30') ? 'ausblenden' : 'einblenden'}</button>
-      <h3 class="ts-t2">Zeitplan</h3>${skSchedHtml(t)}
-      <h3 class="ts-t2">Schutzgebiete</h3>${skWrzHtml()}
-      <h3 class="ts-t2">Planungs-Check</h3>
-      <div class="sk-chk">${SK_CHK.map(([g, items]) => `<div class="sk-cg"><b>${g}</b>${items.map(([k, l]) => `<label class="ts-r"><input type="checkbox" data-skchk="${k}"${c.chk[k] ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>`).join('')}</div>
-      <div class="tp-lacts"><button class="btn" data-skwx>${IC.rain}Wetter am höchsten Punkt</button><button class="btn" data-nav="schnee/powder">${IC.powder}Neuschnee-Prognose</button></div>
-      ${foot}`;
-  }
-  function skiSheetFill() {
-    const el = document.querySelector('#sheet:not([hidden]) .sheet-inner');
-    if (!el || !SK.sheet || !TOUR.t) return;
-    // nicht neu aufbauen, solange in einem Feld getippt wird (die Eingabe ginge verloren)
-    const ae = document.activeElement;
-    if (ae && el.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox') { SK.fillLater = true; return; }
-    SK.fillLater = false;
-    const st = sheet.scrollTop;
-    el.innerHTML = skiSheetBody();
-    sheet.scrollTop = st;
-  }
-  function skiSheet() {
-    const t = TOUR.t;
-    if (!t || !skiOn(t)) return;
-    if (!SK.an && !SK.busy) skiRun(true);
-    skiFresh(); // abgelaufenes Bulletin nicht mehr verwenden; älter als 20 Minuten: neu holen
-    const inner = openSheet(skiSheetBody(), { cls: 'info ski', label: 'Lawinen-Check und Planung', onClose: () => { SK.sheet = false; } });
-    SK.sheet = true;
-    skiWrz();
-    const again = () => { skiEval(); skiTouch(); tourDraw(); tourPanel(); skiSheetFill(); };
-    inner.addEventListener('click', (e) => {
-      const c = skiCfg(t), q = (s) => e.target.closest(s);
-      let b;
-      if ((b = q('[data-sksrc]'))) { c.src = b.dataset.sksrc; if (c.src === 'auto') skiBulletin(); again(); }
-      else if (q('[data-skbull]')) { skiBulletin(true); toast('Lawinenbulletin wird neu geladen …', 2000); }
-      else if ((b = q('[data-sklvl]'))) { c.lvl = +b.dataset.sklvl; again(); }
-      else if ((b = q('[data-sksub]'))) { c.sub = +b.dataset.sksub; again(); }
-      else if ((b = q('[data-asp]'))) { const a = b.dataset.asp, k = c.asp.indexOf(a); if (k >= 0) c.asp.splice(k, 1); else c.asp.push(a); again(); }
-      else if ((b = q('[data-skcol]'))) { c.col = b.dataset.skcol; again(); }
-      else if ((b = q('[data-skdel]'))) { c.keys.splice(+b.dataset.skdel, 1); again(); }
-      else if ((b = q('[data-skgo]'))) {
-        const i = +b.dataset.skgo, an = SK.an;
-        if (!an) return;
-        closeSheet(); locRelease();
-        map.setView([an.lat[i], an.lon[i]], Math.max(map.getZoom(), 15), { animate: false });
-        const p = skPassOf(i);
-        setTimeout(() => { if (SK.an === an && TOUR.on) skPop(an.lat[i], an.lon[i], p ? skPassHtml(p) : skSpotHtml(i, skiCfg().keys.findIndex((k) => skNear(k[0], k[1]) === i))); }, 150);
-      } else if ((b = q('[data-sklayer]'))) {
-        const id = b.dataset.sklayer;
-        if (S.karteOn.has(id) && id === 'ch.swisstopo.hangneigung-ueber_30') S.karteOn.delete(id); else S.karteOn.add(id);
-        store.set('karteOn', [...S.karteOn]);
-        karteApply(); skiSheetFill();
-        toast(S.karteOn.has(id) ? 'Ebene eingeblendet' : 'Ebene ausgeblendet', 1800);
-      } else if (q('[data-skretry]')) { skiRun(true); skiSheetFill(); }
-      else if (q('[data-skwx]')) {
-        const an = SK.an;
-        if (!an) return;
-        let hi = 0;
-        for (let i = 1; i < an.n; i++) if (an.z[i] > an.z[hi] || an.z[hi] !== an.z[hi]) hi = i;
-        closeSheet();
-        navigate('ort/' + encodeURIComponent('g:' + gId(an.lat[hi], an.lon[hi])) + '?' + encodeURIComponent(JSON.stringify({ n: (t.name ? t.name + ' · ' : '') + 'höchster Punkt', a: Math.round(an.z[hi]) })));
-      }
-    });
-    inner.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-asp]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
-    inner.addEventListener('change', (e) => {
-      const c = skiCfg(t), el = e.target;
-      if (el.tagName === 'SELECT') el.blur(); // die Wahl ist getroffen: das Blatt darf sich gleich neu aufbauen
-      if (el.id === 'sk-elv') { c.elv = +el.value; again(); }
-      else if (el.id === 'sk-start') { if (skMin(el.value) != null) c.start = el.value; skiTouch(); skiSheetFill(); }
-      else if (el.id === 'sk-turn') { c.turn = skMin(el.value) != null ? el.value : ''; skiTouch(); skiSheetFill(); }
-      else if (el.id === 'sk-pause') { c.pause = +el.value; skiTouch(); skiSheetFill(); }
-      else if (el.id === 'sk-rt') { tourSetRt(el.checked); skiSheetFill(); }
-      else if (el.dataset.skchk) { c.chk[el.dataset.skchk] = el.checked ? 1 : 0; skiTouch(); }
-    });
-    inner.addEventListener('focusout', () => { if (SK.fillLater) setTimeout(skiSheetFill, 60); });
-  }
 
 /* ── 78-peak.js ── */
   /* ═════════════════════════ PeakFinder: Rundblick mit Gipfelnamen ═════════════════════════
@@ -21586,7 +20360,6 @@ ${wpts}
     const row = (k, ic, t, s) => `<button class="row" data-kq="${k}"><span class="row-ic">${IC[ic]}</span><span class="row-t"><b>${t}</b><small>${s}</small></span><span class="row-go">${IC.chevR}</span></button>`;
     q.innerHTML = '<div class="list">'
       + row('tour', 'route', 'Tour planen', 'Route auf Wegen oder frei zeichnen, Höhenprofil')
-      + row('ski', 'ski', 'Skitour planen', 'Hangneigung, Schlüsselstellen, Lawinen-Check, Zeitplan')
       + row('tours', 'folder', 'Meine Touren', 'Gespeicherte Touren öffnen, GPX importieren')
       + row('layers', 'layers', 'Kartenebenen', 'Hintergrund, Wanderwege, SAC, Hangneigung …')
       + row('locate', 'gps', 'Mein Standort', 'Karte auf den Standort zentrieren')
@@ -21622,7 +20395,6 @@ ${wpts}
     if (k === 'info') { openInfo('karte'); return; }
     kpanelSet(false);
     if (k === 'tour') tourOpenPlanner();
-    else if (k === 'ski') tourStartAct('ski');
     else if (k === 'tours') tourListSheet();
     else if (k === 'layers') openLayers();
     else if (k === 'locate') locTap();
@@ -23309,9 +22081,9 @@ ${wpts}
     },
     karte: { title: 'Karte', sub: () => 'swisstopo · SAC · Touren · Luftfahrt', mode: () => 'karte', act: 'info' },
     schnee: {
-      title: 'Schnee & Lawinen', segs: [{ k: 'bulletin', label: 'Bulletin', ic: 'mtn' }, { k: 'mess', label: 'Messwerte', ic: 'snowflake' }, { k: 'powder', label: 'Powder', ic: 'powder' }, { k: 'lawinen', label: 'Lawinen', ic: 'aval' }, { k: 'touren', label: 'Skitouren', ic: 'ski' }],
+      title: 'Schnee & Lawinen', segs: [{ k: 'bulletin', label: 'Bulletin', ic: 'mtn' }, { k: 'mess', label: 'Messwerte', ic: 'snowflake' }, { k: 'powder', label: 'Powder', ic: 'powder' }, { k: 'lawinen', label: 'Lawinen', ic: 'aval' }],
       defSeg: () => (snWinter() ? 'bulletin' : 'mess'), titleFor: (seg) => (seg === 'mess' ? snTitleTxt() : seg === 'powder' ? pwTitleTxt() : ''),
-      sub: (seg) => (seg === 'bulletin' ? 'Lawinenbulletin des SLF' : seg === 'lawinen' ? 'Lawinenunfälle der Saison · SLF' : seg === 'touren' ? 'Skitourenguru · SAC-Routen · eigene Tour' : seg === 'powder' ? pwSubTxt() : snSubTxt()),
+      sub: (seg) => (seg === 'bulletin' ? 'Lawinenbulletin des SLF' : seg === 'lawinen' ? 'Lawinenunfälle der Saison · SLF' : seg === 'powder' ? pwSubTxt() : snSubTxt()),
       mode: (seg) => 'schnee-' + seg, act: 'info',
     },
     planer: { title: 'Tourenplaner', sub: () => 'Lawinenrisiko nach GRM · Touren · Planen · Vor Ort', frame: 'skt', act: 'ext' },
@@ -23372,8 +22144,9 @@ ${wpts}
       if (want !== rest) history.replaceState(null, '', `#/${vw}/${want}`);
       store.set('seg.' + vw, seg);
     } else arg = rest;
-    // «karte/skitour» (ältere Lesezeichen): Karte öffnen und das Kartenwerkzeug als Skitour starten
-    if (vw === 'karte' && rest) { if (rest === 'skitour') S.pendingTour = 'ski'; arg = ''; history.replaceState(null, '', '#/karte'); }
+    // «karte/skitour» (ältere Lesezeichen): der alte Skitouren-Planer der Karte ist im Tourenplaner aufgegangen
+    if (vw === 'karte' && rest === 'skitour') { navigate('planer', { replace: true }); return; }
+    if (vw === 'karte' && rest) { arg = ''; history.replaceState(null, '', '#/karte'); }
     const fresh = view.hidden;
     S.view = vw; S.seg = seg; S.arg = arg;
     document.documentElement.dataset.th = VIEW_TOPIC[vw] || 'wetter';
@@ -23408,7 +22181,6 @@ ${wpts}
     if (vw === 'anim') animSetTab(seg);
     if (vw === 'meldungen') renderMeld(seg);
     if (vw === 'peak') { if (seg === 'cam') arEnter(arg); else renderPeak(arg); }
-    if (vw === 'karte' && S.pendingTour) { const a = S.pendingTour; S.pendingTour = null; kpanelSet(false); tourStartAct(a); }
   }
 
   function showHome() {
@@ -23485,7 +22257,7 @@ ${wpts}
   });
 
   /* ───── Kartenmodus: Ebenen und Bedienelemente je Ansicht ───── */
-  const MODE_LAYERS = { 'wind-live': [liveLayer], 'wind-fc': [fcLayer], 'foehn-map': [foehnLayer], 'cams-map': [camLayer], anim: [], karte: [], 'schnee-bulletin': [], 'schnee-mess': [], 'schnee-powder': [], 'schnee-lawinen': [], 'schnee-touren': [] };
+  const MODE_LAYERS = { 'wind-live': [liveLayer], 'wind-fc': [fcLayer], 'foehn-map': [foehnLayer], 'cams-map': [camLayer], anim: [], karte: [], 'schnee-bulletin': [], 'schnee-mess': [], 'schnee-powder': [], 'schnee-lawinen': [] };
   const modeBase = (mode) => (mode === 'karte' ? S.karteBase : mode && mode.startsWith('schnee-') ? 'grau' : 'hell');
   function setMapMode(mode) {
     const prev = S.mode;
@@ -23672,18 +22444,16 @@ ${wpts}
     karte: () => `<h2 class="sheet-t">Karte</h2>
       <p class="note"><b>Bedienung:</b> Die Karte füllt den ganzen Bildschirm. Zwei Finger spreizen zoomt stufenlos, zwei Finger deutlich drehen dreht die Karte (kleine Drehungen beim Zoomen und Schieben lassen sie genordet, nahe Norden rastet sie ein; wer gleichzeitig deutlich zoomt, muss weiter drehen) – die Kompassnadel oben rechts stellt Norden wieder her. Doppeltipp zoomt hinein, ein Tipp mit zwei Fingern hinaus. Der Pfeil oben rechts zeigt deinen Standort mit Blickrichtung und lässt die Karte folgen; ein zweiter Tipp dreht die Karte in Blickrichtung, ein dritter zurück nach Norden. Sobald du die Karte verschiebst oder selbst drehst, folgt sie nicht mehr. Die Suche unten findet Orte, Adressen und Koordinaten (LV95, LV03 oder Breite, Länge); das Blatt lässt sich am Griff aufklappen.</p>
       <p class="note">Karten und Ebenen von <a href="https://map.geo.admin.ch" target="_blank" rel="noopener">map.geo.admin.ch</a> (swisstopo, BAFU, BAZL, ASTRA). Über das Ebenen-Symbol rechts schaltest du Wanderwege, die Kategorien <b>SAC</b> (Hütten, Biwaks, Skitouren, Schneeschuhrouten), <b>Winter</b> (Hangneigung, Wildruhezonen, Jagdbanngebiete) sowie Erdbeben, Geologie und Luftfahrt ein.</p>
-      <p class="note"><b>Schnee und Lawinen</b> – Lawinenbulletin, SLF-Messwerte, Neuschnee-Prognose (Powder), Lawinenunfälle, Lawinengelände (ATH, CAT) und Skitourenguru – haben ein eigenes Blatt auf der Startseite.</p>
+      <p class="note"><b>Schnee und Lawinen</b> – Lawinenbulletin, SLF-Messwerte, Neuschnee-Prognose (Powder), Lawinenunfälle, Lawinengelände (ATH, CAT) – haben ein eigenes Blatt auf der Startseite.</p>
       <p class="note"><b>Tippe auf die Karte</b>, um Koordinaten, Höhe und den Wetterbericht für diesen Punkt zu sehen – oder den Rundblick mit Gipfelnamen (PeakFinder). Die Hangneigungsklassen ersetzen keine Lawinenbeurteilung.</p>
-      <p class="note"><b>Tour planen</b> (Symbol mit der Route rechts oder im aufgeklappten Blatt): Tippe Punkte auf die Karte – die Route folgt Wanderwegen und Pfaden (BRouter, OpenStreetMap) oder läuft mit «Wege» aus als gerade Linie (Skitour, weglos). Punkte lassen sich verschieben, ein Tipp auf die Linie fügt einen Zwischenpunkt ein. Distanz, Auf- und Abstieg stammen aus dem Höhenmodell von swisstopo, die Wanderzeit aus der Formel der Schweizer Wanderwege (ohne Pausen). Touren bleiben auf diesem Gerät gespeichert und lassen sich als GPX oder KML teilen; GPX-Dateien kannst du importieren. «Hin und zurück» (im Zahnrad) zählt Distanz, Höhenmeter und Zeit für beide Richtungen.</p>
-      <p class="note"><b>Skitour planen</b> (Aktivität Skitour oder Schneeschuh im Zahnrad, oder das Blatt «Skitour planen» der Startseite): Die App holt für die Route die Höhen aus dem Höhenmodell von swisstopo – entlang der Spur und auf Parallelen 12 und 40 m daneben – und bestimmt daraus Hangneigung und Exposition <b>an der Spur</b> (≈ 20 m um die Spur, vergleichbar mit der Hangneigungskarte) und im <b>Umfeld</b> (steilste Stelle bis 40 m daneben). Unter dem Höhenprofil liegt ein Band in den Farben der Hangneigungsklassen (gelb 30–35°, orange 35–40°, rot 40–45°, violett über 45°); die Route auf der Karte ist gleich eingefärbt. <b>Schlüsselstellen</b> (Rauten mit Nummer) sind Abschnitte ab 30° an der Spur oder mit erhöhtem Risiko; ein Tipp auf die Routenlinie (ausserhalb des Bearbeitens) zeigt jede Stelle und merkt sie auf Wunsch als eigene Schlüsselstelle.</p>
-      <p class="note"><b>Lawinen-Check</b> (Zeile unter dem Profil): verbindet das Gelände mit dem <b>Lawinenbulletin</b> des SLF – Gefahrenstufe je Höhenlage samt Zwischenstufe, Kernzone aus Expositionen und Höhe der Lawinenprobleme, ausserhalb der Kernzone eine Stufe tiefer – oder mit einer <b>eigenen Annahme</b> (für die Planung Tage voraus oder im Sommer). Die <b>grafische Reduktionsmethode</b> setzt Hangneigung gegen Gefahrenstufe: grün = geringes, orange = erhöhtes, rot = hohes Risiko. Bis Stufe 2 zählt die Neigung an der Spur, ab Stufe 3 auch die steilste Stelle des Umfelds – mit ihrer eigenen Exposition, denn der Hang neben der Spur kann in der Kernzone liegen, auch wenn die Spur selbst es nicht tut (liegt die Spur selbst im Hang, gilt fürs Umfeld mindestens ihre Stufe). Ohne gültige Gefahrenstufe (kein oder abgelaufenes Bulletin, Route ausserhalb der Regionen, keine Annahme) gibt es keine Bewertung, also auch kein Grün. Dazu kommen die Anteile der Hangneigungsklassen und Expositionen, ein <b>Zeitplan</b> (Startzeit, Pause, Umkehrzeit, Sonnenauf- und -untergang), die <b>Schutzgebiete</b> auf der Route (Wildruhezonen, Jagdbanngebiete) und ein Planungs-Check. Die Auswertung ist eine Planungshilfe: Ganze Hänge über der Spur, Auslaufbereiche, Triebschnee und die Verhältnisse vor Ort erfasst sie nicht.</p>`,
+      <p class="note"><b>Tour planen</b> (Symbol mit der Route rechts oder im aufgeklappten Blatt): Tippe Punkte auf die Karte – die Route folgt Wanderwegen und Pfaden (BRouter, OpenStreetMap) oder läuft mit «Wege» aus als gerade Linie (weglos). Punkte lassen sich verschieben, ein Tipp auf die Linie fügt einen Zwischenpunkt ein. Distanz, Auf- und Abstieg stammen aus dem Höhenmodell von swisstopo, die Wanderzeit aus der Formel der Schweizer Wanderwege (ohne Pausen). Touren bleiben auf diesem Gerät gespeichert und lassen sich als GPX oder KML teilen; GPX-Dateien kannst du importieren. «Hin und zurück» (im Zahnrad) zählt Distanz, Höhenmeter und Zeit für beide Richtungen.</p>
+      <p class="note"><b>Skitouren</b> plant man im <b>Tourenplaner</b> (Kachel auf der Startseite) mit Hangneigung, Schlüsselstellen und Lawinen-Check. Die Aktivität Schneeschuh der Tourenplanung hier hat keinen Lawinen-Check.</p>`,
     schnee: () => `<h2 class="sheet-t">Schnee & Lawinen</h2>
       <p class="note"><b>Bulletin:</b> Lawinengefahr 1–5 je Region aus dem Lawinenbulletin des SLF; tippe auf eine Region für Höhenlagen, Tageszeit und Lawinenprobleme. Das SLF publiziert das Bulletin im Winterhalbjahr (etwa November bis Mai).</p>
       <p class="note"><b>Messwerte:</b> alle automatischen Stationen (IMIS, Quadrate) und Beobachter-Messfelder des SLF (Kreise) – wahlweise Neuschnee, Schneehöhe, Wind oder Lufttemperatur; ein Tipp zeigt alle Werte mit Verlauf. Die Farbe folgt der Skala oben (Stufen wie in der App White Risk), der Wert steht in der Marke, grau heisst kein Messwert. Neuschnee gibt es als Summe über 1, 3 oder 7 Tage (mehrere Tage nur für die automatischen Stationen). Bei Schneehöhe und Neuschnee kommen die Tageswerte der MeteoSchweiz dazu (Kreise mit blauem Rand). Stationen aus «Meine Orte» sind grösser und angeschrieben. Das SLF gibt das Messnetz nur über den Datenspiegel frei (GitHub-Aktion, siehe Meldungen → Glocke).</p>
       <p class="note"><b>Powder:</b> Neuschnee-Prognose für die nächsten 24 und 48 Stunden, 3 oder 5 Tage. Niederschlag und Temperatur stammen aus dem Modell ICON-CH1/CH2 der MeteoSchweiz (über Open-Meteo, ≈ 13-km-Gitter). Die App rechnet daraus den Neuschnee für jede Höhe – unter 0.5 °C Schnee, über 2 °C Regen; 1 mm Niederschlag ≈ 1 cm, bei Kälte mehr – und legt ihn mit einem Höhenmodell auf das Gelände. Die Zahlen sind die ${SH_PW.length} Referenzorte des Powderalerts (Skigelände oberhalb des Orts). Ein Tipp auf die Karte oder eine Zahl zeigt die Tage, die Mengen nach Höhe und die Schneefallgrenze; «Rangliste» ordnet die Orte. Wind, Verfrachtung und Setzung sind nicht berücksichtigt – die Mengen sind Richtwerte. Die Prognose bleibt 3 Stunden auf dem Gerät.</p>
       <p class="note"><b>Powderalert</b> (Glocke im Blatt Meldungen oder Knopf unter der Karte): Die GitHub-Aktion prüft alle 3 Stunden die Prognose für die ganze Schweiz. Ein «Powdertag» ist der Neuschnee von 8 Uhr am Vortag bis 8 Uhr; erreichen ihn mindestens zwei Orte ab der gewählten Schwelle (20, 30 oder 50 cm) – oder ein einzelner Ort das Anderthalbfache –, kommt die Mitteilung, sobald die Prognose ihn zeigt, bis 7 Tage voraus (ab etwa dem 6. Tag als «Fernsicht» aus einem gröberen Modell, dann braucht es drei Orte). Wächst die Menge deutlich, folgt ein Update; am Vorabend ab 16 Uhr kommt die Bestätigung – oder die Rücknahme, wenn die Prognose den Powdertag nicht mehr zeigt.</p>
       <p class="note"><b>Lawinen:</b> Lawinen mit erfassten Personen der laufenden Saison mit Gefahrenstufe am Unfalltag und Aktivität. Aktuelle Lawinenbeobachtungen aller Art zeigt <a href="https://whiterisk.ch/de/conditions/current-avalanches" target="_blank" rel="noopener">White Risk</a>.</p>
-      <p class="note"><b>Skitouren:</b> Karten von <a href="https://www.skitourenguru.com/" target="_blank" rel="noopener">Skitourenguru</a> – automatisch erzeugte Aufstiegskorridore oder das Tourengelände (ab Zoom 9) – oder die SAC-Skitourenrouten von swisstopo. Dazu die Lawinengefahr an der Kartenmitte aus dem Bulletin. Die tägliche Risikobewertung jeder Route (grün, orange, rot) gibt es nur auf skitourenguru.com; der Knopf öffnet sie. Karten von Skitourenguru: nur für private, nicht kommerzielle Nutzung. <b>Eigene Skitour planen</b> öffnet den Tourenplaner der Karte mit Hangneigung, Schlüsselstellen und Lawinen-Check (Erklärung im Info-Blatt der Karte).</p>
       <p class="note"><b>Geländeebenen</b> (Symbol rechts): Hangneigung ab 30° (swisstopo) und das Lawinengelände ATH und CAT des SLF. Sie zeigen das Gelände, nicht die aktuelle Lawinensituation.</p>
       <p class="note">Daten: WSL-Institut für Schnee- und Lawinenforschung SLF (CC BY 4.0), MeteoSchweiz, swisstopo. Die Anzeigen ersetzen keine Lawinenbeurteilung vor Ort.</p>`,
     wallis: () => `<h2 class="sheet-t">Walliser Alpen</h2>
@@ -23819,7 +22589,6 @@ ${wpts}
     if (S.mode === 'wind-fc') ensureForecast();
     if (S.view === 'foehn' && S.seg === 'dp') ensureDp();
     if (S.mode === 'anim') animTick();
-    if (S.mode === 'karte' && TOUR.on) skiFresh(); // Lawinen-Check: kein abgelaufenes Bulletin weiterverwenden
     if (!S.view) { homeLoad(); if (!R.latest || Date.now() - R.listAt > 8 * 60e3) radarRefresh(); }
     updCheck();
   }
@@ -23834,7 +22603,6 @@ ${wpts}
     if (S.view === 'foehn' && S.seg === 'dp' && (!S.dp || Date.now() - S.dp.fetchedAt > DP_MAX_AGE || Date.now() - S.measAt > 10 * 60e3)) ensureDp();
     else if (!S.dp || Date.now() - S.dp.fetchedAt > DP_MAX_AGE) loadDp().then(() => { renderGauges(); BUS.emit('dp'); }).catch(() => null);
     if (S.mode === 'anim') animTick();
-    if (S.mode === 'karte' && TOUR.on) skiFresh();
     updCheck(); // höchstens alle 30 Minuten
     if (!S.view) {
       if (!LFS.text || Date.now() - LFS.runAt > 50 * 60e3 || homeEntries().some((e) => { const h = HF.get(entryTarget(e).id); return !h || Date.now() - h.at > 60 * 60e3; })) homeLoad();
