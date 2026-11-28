@@ -1,7 +1,7 @@
 WINDSACK – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.0)
+Inhalt dieses Ordners (Version 16.1)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -10,6 +10,19 @@ Inhalt dieses Ordners (Version 16.0)
   windsack-workflow.yml    dieselbe Datei, sichtbar (der Ordner .github ist auf dem iPhone versteckt)
   matterhorn.jpg           Foto im Himmel der Startseite (gehört neben index.html, seit Version 11.5)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (unverändert)
+
+Neu in Version 16.1
+  Ersetzen auf GitHub: index.html, skitouren.html UND windsack-bot.mjs.
+  - «Schnee & Lawinen» ist im Tourenplaner aufgegangen: Die Kachel gibt es nicht mehr. Lawinenbulletin, SLF-Messwerte,
+    Neuschnee-Prognose (Powder) und Lawinenunfälle sind jetzt Kartenebenen im Tourenplaner (Startseite → Winter →
+    «Tourenplaner»); der Tourenfinder zeigt dazu die Schneequalität. Alles zu Winter und Skitouren läuft auf dieser
+    einen Karte.
+  - Alte Links bleiben gültig: «#/schnee» und alle «#/schnee/…» (Lesezeichen, ältere Mitteilungen) führen in den
+    Tourenplaner. Die Mitteilungen des Powderalerts öffnen ebenfalls den Tourenplaner (windsack-bot.mjs).
+  - Die Kachel «Tourenplaner» zeigt auf der Startseite die Regionen des Lawinenbulletins in den Farben der
+    Lawinengefahr, darunter «Lawinengefahr bis Stufe …» und – wenn in Sicht – den nächsten Powdertag. Im Tagesbericht
+    führt die Zeile zum Lawinenbulletin in den Tourenplaner; die Schneewerte dort bleiben unverändert.
+  - Die Statusanzeige der GitHub-Aktion (Meldungen → Glocke) nennt die neue Datenquelle «Wetterverlauf».
 
 Neu in Version 16.0
   Ersetzen auf GitHub: index.html UND skitouren.html.
@@ -459,7 +472,7 @@ Nachtrag 20.09.2026 (mit echten Daten der Quellen geprüft)
 Hinweise
   - Nordlicht: Mitteilung, wenn in der Schweiz Kp 7 erwartet oder gemessen wird und es dunkel ist
     (Vorhersage für die Nacht und "jetzt"); Faustregel SRF Meteo: ab Kp ~7 am Nordhorizont, meist nur mit Kamera.
-  - "Aktuelle Lawinen" (Beobachtungen) gibt das SLF nicht als offene Daten heraus; «Schnee & Lawinen» zeigt die
+  - "Aktuelle Lawinen" (Beobachtungen) gibt das SLF nicht als offene Daten heraus; der Tourenplaner zeigt die
     Lawinenunfälle der Saison und verlinkt White Risk.
   - Roundshot-Standorte holt die App beim ersten Öffnen der Webcams einmalig bei jeder Kamera (danach gespeichert);
     mit der GitHub-Aktion kommen sie aus dem Datenspiegel.

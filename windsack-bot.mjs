@@ -847,10 +847,10 @@ async function doPowder() {
       push(who, {
         title: `${fresh.length ? 'Powder in Sicht' : 'Powder-Update'}: ${pwRange(list.map((x) => x.day))} ${fresh.length ? '' : 'jetzt '}bis ${max} cm`.slice(0, 90),
         body: (`Neuschnee bis ${SH_PW_WDL.format(shPwNoon(e.day))}morgen (24 h): ${pwPlaces(e, thr)}${reg ? ' – ' + reg : ''}.${e.n > 4 ? ` ${e.n} von ${SH_PW.length} Orten ab ${thr} cm.` : ''}${fresh.length ? '' : ` Bisher angekündigt: ${e.was} cm.`}${more}`).slice(0, 320 - tail.length) + tail,
-        tag: 'pw-' + e.day, url: './#/schnee/powder', ttl: 24 * 3600, prio: 1,
+        tag: 'pw-' + e.day, url: './#/planer', ttl: 24 * 3600, prio: 1,
       });
     }
-    if (eve) push(who, { title: `Powder morgen: bis ${Math.round(eve.max)} cm`, body: `Neuschnee bis morgen früh: ${pwPlaces(eve, thr)}${shPwRegions(eve.top, thr) ? ' – ' + shPwRegions(eve.top, thr) : ''}. Bestätigt von der Prognose von heute Nachmittag.`, tag: 'pw-' + eve.day, url: './#/schnee/powder', ttl: 16 * 3600, prio: 1 });
+    if (eve) push(who, { title: `Powder morgen: bis ${Math.round(eve.max)} cm`, body: `Neuschnee bis morgen früh: ${pwPlaces(eve, thr)}${shPwRegions(eve.top, thr) ? ' – ' + shPwRegions(eve.top, thr) : ''}. Bestätigt von der Prognose von heute Nachmittag.`, tag: 'pw-' + eve.day, url: './#/planer', ttl: 16 * 3600, prio: 1 });
     if (gone) {
       // die Menge reicht an einzelnen Orten noch, aber nicht mehr an genügend vielen: nicht «kleiner», sondern «vereinzelt»
       const cm = Math.round(gone.max), few = cm >= thr, where = SH_PW[gone.top[0][0]][0];
@@ -858,7 +858,7 @@ async function doPowder() {
         title: few ? 'Powder morgen nur noch vereinzelt' : 'Powder morgen fällt kleiner aus',
         body: few ? `Für ${shPwLabel(gone.day)} erwartet die Prognose nur noch an ${gone.n === 1 ? 'einem Ort' : gone.n + ' Orten'} ${thr} cm oder mehr (${where} ${cm} cm). Angekündigt waren bis ${gone.was} cm.`
           : `Für ${shPwLabel(gone.day)} erwartet die Prognose ${cm >= 1 ? `nur noch bis ${cm} cm (${where})` : 'keinen Neuschnee mehr'} – angekündigt waren ${gone.was} cm.`,
-        tag: 'pw-' + gone.day, url: './#/schnee/powder', ttl: 16 * 3600,
+        tag: 'pw-' + gone.day, url: './#/planer', ttl: 16 * 3600,
       });
     }
   }
