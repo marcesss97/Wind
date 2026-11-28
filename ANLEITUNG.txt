@@ -20,6 +20,8 @@ Neu in Version 15.9
     Höhenprofil, Schlüsselstellen, GRM-Grafik, Zeitplan, GPX), Vor Ort (Einzelhang mit Standort, Alarmzeichen,
     3×3-Filter) und Wissen (nach Merkblatt «Achtung Lawinen!» SLF/KAT 2022). Kartenebene «Risiko nach GRM».
     Der Knopf oben rechts öffnet den Planer auch als eigene Seite. Planungshilfe – ersetzt die eigene Beurteilung nicht.
+  - Die Kachel «Skitour planen» ist durch «Tourenplaner» ersetzt; auch «Schnee & Lawinen → Skitouren» führt jetzt dorthin.
+    Das Tourenwerkzeug in der Karte (Wandern, Schneeschuh usw.) bleibt unverändert.
 
 Neu in Version 15.8 / 15.7
   Ersetzen auf GitHub: index.html.

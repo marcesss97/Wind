@@ -17339,7 +17339,7 @@ pako/dist/pako.esm.mjs:
     snBot(`<b class="sn-t">Skitourenguru</b>
       ${here}${zoom}
       <a class="btn primary" href="${SG_URL}" target="_blank" rel="noopener">${IC.ext}Tagesbewertung öffnen</a>
-      <button class="btn" data-nav="karte/skitour">${IC.ski}Eigene Skitour planen</button>
+      <button class="btn" data-nav="planer">${IC.ski}Im Tourenplaner planen</button>
       <div class="legend-f"><span>Karte: ${sg ? `<a href="${SG_URL}" target="_blank" rel="noopener">Skitourenguru</a> · ${esc(d.chip)}` : 'SAC / swisstopo · Skitourenrouten'}</span></div>`, true);
     setStamp(BULL.n && BULL.until ? `Bulletin bis ${wd(BULL.until)} ${hm(BULL.until)}` : 'Skitourenguru');
   }
@@ -20784,7 +20784,6 @@ ${wpts}
     { k: 'peak', th: 'karten', ic: 'pano', nav: 'peak', t: 'Panorama', s: 'Gipfel · Kamera', map: null },
     { k: 'schnee', th: 'winter', ic: 'snowflake', nav: 'schnee', t: 'Schnee & Lawinen', s: 'SLF · Bulletin · Powder', map: 'grau' },
     { k: 'wallis', th: 'winter', ic: 'mtn', nav: 'wallis', t: 'Walliser Alpen', s: 'Nullgrad · Schneefallgrenze', map: null },
-    { k: 'skitour', th: 'winter', ic: 'ski', nav: 'karte/skitour', t: 'Skitour planen', s: 'Route · Lawinen-Check', map: 'farbe' },
     { k: 'planer', th: 'winter', ic: 'aval', nav: 'planer', t: 'Tourenplaner', s: 'Tagesrisiko · Vor Ort', map: 'farbe' },
     { k: 'xc', th: 'fliegen', ic: 'xc', nav: 'xc', t: 'XC Therm', s: 'ICON-D2', map: null },
     { k: 'meld', th: 'meld', ic: 'alert', nav: 'meldungen/alert', t: 'Meldungen', s: 'Alertswiss · Unwetter · Nordlicht', map: 'grau' },
@@ -20856,7 +20855,7 @@ ${wpts}
     for (const d of TILES) {
       const vw = d.nav.split('/')[0], cfg = V[vw];
       out.push({ nav: d.nav, vw, t: d.t, s: d.s, ic: d.ic, th: d.th, top: true });
-      if (cfg && cfg.segs && d.k !== 'skitour') for (const sg of cfg.segs) out.push({ nav: `${vw}/${sg.k}`, vw, seg: sg.k, t: sg.label, s: d.t, ic: sg.ic, th: d.th });
+      if (cfg && cfg.segs) for (const sg of cfg.segs) out.push({ nav: `${vw}/${sg.k}`, vw, seg: sg.k, t: sg.label, s: d.t, ic: sg.ic, th: d.th });
     }
     out.push({ nav: 'orte', vw: 'orte', t: 'Orte', s: 'Suchen und «Meine Orte» verwalten', ic: 'pin', th: 'wetter', top: true, extra: true });
     return out;
@@ -20943,14 +20942,6 @@ ${wpts}
     $('#tf-karte').innerHTML = '<b>Wanderwege, SAC, Hangneigung</b><span>Tourenplanung, Luftfahrt, Erdbeben</span>';
     // Schnee & Lawinen (SLF), Meldungen (Alertswiss, Nordlicht, Erdbeben)
     schneeTile();
-    // Skitour planen: Winterkarte; in der Fusszeile der Entwurf, falls es einen gibt
-    $('#tm-skitour').innerHTML = miniMap('ch.swisstopo.pixelkarte-farbe-winter', 'jpeg');
-    {
-      const d = (TOUR.t && TOUR.t.pts.length > 1 ? TOUR.t : null) || store.get('tourDraft', null);
-      const ski = d && Array.isArray(d.pts) && d.pts.length > 1 && ACTS[d.act] && ACTS[d.act].aval;
-      $('#tf-skitour').innerHTML = ski ? `<b>${esc(d.name || 'Entwurf weiterplanen')}</b><span>${esc(statLine(d.stats) || 'Lawinen-Check, Zeitplan')}</span>`
-        : '<b>Hangneigung, Schlüsselstellen</b><span>Reduktionsmethode, Bulletin, Zeitplan</span>';
-    }
     // Tourenplaner: Winterkarte; Fusszeile beschreibt die Werkzeuge
     $('#tm-planer').innerHTML = miniMap('ch.swisstopo.pixelkarte-farbe-winter', 'jpeg');
     $('#tf-planer').innerHTML = '<b>Tagesrisiko der SAC-Skirouten</b><span>Grafische Reduktionsmethode, Einzelhang, 3×3</span>';
@@ -23381,7 +23372,7 @@ ${wpts}
       if (want !== rest) history.replaceState(null, '', `#/${vw}/${want}`);
       store.set('seg.' + vw, seg);
     } else arg = rest;
-    // «karte/skitour» (Kachel, Blatt Schnee): Karte öffnen und den Tourenplaner als Skitour starten
+    // «karte/skitour» (ältere Lesezeichen): Karte öffnen und das Kartenwerkzeug als Skitour starten
     if (vw === 'karte' && rest) { if (rest === 'skitour') S.pendingTour = 'ski'; arg = ''; history.replaceState(null, '', '#/karte'); }
     const fresh = view.hidden;
     S.view = vw; S.seg = seg; S.arg = arg;
