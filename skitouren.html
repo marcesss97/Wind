@@ -70,6 +70,7 @@ button { cursor: pointer; }
 .bm-back { fill: var(--primary-soft); }
 .bm-front { fill: var(--primary); }
 .bm-snow { fill: var(--surface); }
+.embedded .brand { display: none; }
 .brand-name { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
 .tabs { display: flex; align-items: stretch; gap: 4px; }
 .tab {
@@ -649,10 +650,10 @@ const CFG = (() => {
     ],
     overlays: [
       { id: 'slope', name: 'Hangneigung über 30°', url: wmts('ch.swisstopo.hangneigung-ueber_30', 'png'), opacity: 0.55, on: true, minZoom: 12 },
-      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true },
-      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1 },
-      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true },
-      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6 },
+      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true, minZoom: 11 },
+      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1, minZoom: 11 },
+      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true, minZoom: 11 },
+      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6, minZoom: 11 },
     ],
     attribution: 'Karten © swisstopo · Bulletin, Messwerte © SLF (CC BY 4.0) · Wetter Open-Meteo/MeteoSchweiz · Höhenmodell Mapzen Terrarium',
     view: { lat: 46.75, lon: 9.0, zoom: 8 },
@@ -4215,6 +4216,9 @@ const PanelWissen = (() => {
 /* ── 90-main.js ── */
 /* ══════════════════════════ 90 · Start ══════════════════════════ */
 (() => {
+  // Eingebettet (z. B. in Windsack): Die umgebende App zeigt schon eine Kopfzeile, daher ohne eigene Wortmarke
+  if (window.self !== window.top) document.documentElement.classList.add('embedded');
+
   // Farben aus CFG als CSS-Variablen (Gefahrenstufen, Risikozonen): styles.css enthält sie nicht doppelt
   const rootStyle = document.documentElement.style;
   Object.keys(CFG.levels).forEach((l) => rootStyle.setProperty(l === '0' ? '--nolevel' : `--lv${l}`, CFG.levels[l].color));

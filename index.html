@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Windsack">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="15.8 · 17.11.2026">
+<meta name="windsack-version" content="15.9 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1037,6 +1037,7 @@ a { color: var(--accent); }
 .vpage { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-top: 22px; }
 .xcwrap { position: absolute; inset: 22px 0 0 0; display: flex; }
 #xc-frame { flex: 1; width: 100%; border: 0; background: var(--bg); }
+#skt-frame { flex: 1; width: 100%; border: 0; background: #f5f5f5; }
 
 /* ───────────────────────── Karte ───────────────────────── */
 .mapwrap { position: absolute; inset: 0; overflow: hidden; }
@@ -3154,6 +3155,11 @@ details .as-desc { margin-top: 6px; }
       <!-- XC Therm -->
       <div class="xcwrap" id="xcwrap" hidden>
         <iframe id="xc-frame" title="XC Therm ICON-Windkarte" allow="geolocation; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+
+      <!-- Tourenplaner (skitouren.html, gleicher Ordner): Lage, Touren, Planen, Vor Ort, Wissen -->
+      <div class="xcwrap" id="sktwrap" hidden>
+        <iframe id="skt-frame" title="Tourenplaner" allow="geolocation; fullscreen"></iframe>
       </div>
 
       <!-- Kamera-Rundblick: Gipfel im Kamerabild -->
@@ -9837,7 +9843,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '15.8 · 17.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '15.9 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -20779,11 +20785,12 @@ ${wpts}
     { k: 'schnee', th: 'winter', ic: 'snowflake', nav: 'schnee', t: 'Schnee & Lawinen', s: 'SLF · Bulletin · Powder', map: 'grau' },
     { k: 'wallis', th: 'winter', ic: 'mtn', nav: 'wallis', t: 'Walliser Alpen', s: 'Nullgrad · Schneefallgrenze', map: null },
     { k: 'skitour', th: 'winter', ic: 'ski', nav: 'karte/skitour', t: 'Skitour planen', s: 'Route · Lawinen-Check', map: 'farbe' },
+    { k: 'planer', th: 'winter', ic: 'aval', nav: 'planer', t: 'Tourenplaner', s: 'Tagesrisiko · Vor Ort', map: 'farbe' },
     { k: 'xc', th: 'fliegen', ic: 'xc', nav: 'xc', t: 'XC Therm', s: 'ICON-D2', map: null },
     { k: 'meld', th: 'meld', ic: 'alert', nav: 'meldungen/alert', t: 'Meldungen', s: 'Alertswiss · Unwetter · Nordlicht', map: 'grau' },
   ];
   // Thema einer Ansicht (bestimmt deren Farbe)
-  const VIEW_TOPIC = { tag: 'wetter', wind: 'wetter', foehn: 'wetter', anim: 'wetter', cams: 'wetter', ort: 'wetter', orte: 'wetter', modelle: 'wetter', wallis: 'winter', karte: 'karten', peak: 'karten', schnee: 'winter', xc: 'fliegen', meldungen: 'meld' };
+  const VIEW_TOPIC = { tag: 'wetter', wind: 'wetter', foehn: 'wetter', anim: 'wetter', cams: 'wetter', ort: 'wetter', orte: 'wetter', modelle: 'wetter', wallis: 'winter', planer: 'winter', karte: 'karten', peak: 'karten', schnee: 'winter', xc: 'fliegen', meldungen: 'meld' };
   // Eigene Reihenfolge (lange drücken und ziehen, innerhalb eines Themas); neue Blätter erscheinen an ihrer Standardstelle
   function tileOrder() {
     const def = TILES.map((d) => d.k), saved = store.get('tileOrder', null);
@@ -20944,6 +20951,9 @@ ${wpts}
       $('#tf-skitour').innerHTML = ski ? `<b>${esc(d.name || 'Entwurf weiterplanen')}</b><span>${esc(statLine(d.stats) || 'Lawinen-Check, Zeitplan')}</span>`
         : '<b>Hangneigung, Schlüsselstellen</b><span>Reduktionsmethode, Bulletin, Zeitplan</span>';
     }
+    // Tourenplaner: Winterkarte; Fusszeile beschreibt die Werkzeuge
+    $('#tm-planer').innerHTML = miniMap('ch.swisstopo.pixelkarte-farbe-winter', 'jpeg');
+    $('#tf-planer').innerHTML = '<b>Tagesrisiko der SAC-Skirouten</b><span>Grafische Reduktionsmethode, Einzelhang, 3×3</span>';
     meldTile();
     tagTile();
     wallisTile();
@@ -23313,6 +23323,7 @@ ${wpts}
       sub: (seg) => (seg === 'bulletin' ? 'Lawinenbulletin des SLF' : seg === 'lawinen' ? 'Lawinenunfälle der Saison · SLF' : seg === 'touren' ? 'Skitourenguru · SAC-Routen · eigene Tour' : seg === 'powder' ? pwSubTxt() : snSubTxt()),
       mode: (seg) => 'schnee-' + seg, act: 'info',
     },
+    planer: { title: 'Tourenplaner', sub: () => 'Lawinenrisiko nach GRM · Touren · Planen · Vor Ort', frame: 'skt', act: 'ext' },
     meldungen: {
       title: 'Meldungen', segs: [{ k: 'alert', label: 'Alertswiss', ic: 'alert' }, { k: 'unwetter', label: 'Unwetter', ic: 'bolt' }, { k: 'aurora', label: 'Nordlicht', ic: 'aurora' }, { k: 'quake', label: 'Erdbeben', ic: 'quake' }],
       sub: (seg) => (seg === 'aurora' ? 'Polarlichter in der Schweiz · NOAA' : seg === 'quake' ? 'Erdbebendienst SED · 30 Tage' : seg === 'unwetter' ? 'Warnungen MeteoSchweiz · Powderalert' : 'Alarm, Warnung, Information'),
@@ -23388,6 +23399,7 @@ ${wpts}
     const frame = typeof cfg.frame === 'function' ? cfg.frame(seg) : cfg.frame;
     $('#xcwrap').hidden = frame !== 'xc';
     $('#pfwrap').hidden = frame !== 'pf';
+    $('#sktwrap').hidden = frame !== 'skt';
     if (!(vw === 'peak' && seg === 'cam')) arLeave();
     setMapMode(mode);
     view.classList.toggle('full', mode === 'karte'); // Karte: ganzer Bildschirm, ohne Kopfzeile
@@ -23396,6 +23408,7 @@ ${wpts}
     // einzelnen Quellen haben eigene Zwischenspeicher von 1–7 Tagen)
     if (vw === 'cams') { if (!CAMS.loading && (!CAMS.list || Date.now() - (CAMS.at || 0) > 864e5)) ensureCams(); if (seg === 'list') renderCamList(); }
     if (vw === 'xc') ensureXc();
+    if (vw === 'planer') ensureSkt();
     if (vw === 'ort') renderReport(arg);
     if (vw === 'tag') renderTag();
     if (vw === 'orte') renderOrte(true);
@@ -23473,7 +23486,7 @@ ${wpts}
   $('#vh-act').addEventListener('click', () => {
     const k = $('#vh-act').dataset.act;
     if (k === 'info') openInfo(S.view);
-    else if (k === 'ext') { if (S.view === 'peak') pfExtSheet(); else window.open(XC_URL, '_blank', 'noopener'); }
+    else if (k === 'ext') { if (S.view === 'peak') pfExtSheet(); else if (S.view === 'planer') window.open(SKT_URL, '_blank', 'noopener'); else window.open(XC_URL, '_blank', 'noopener'); }
     else if (k === 'bell') openPushSheet();
     else if (k === 'star') reportToggleFav();
     else if (k === 'edit') orteToggleEdit();
@@ -23633,6 +23646,13 @@ ${wpts}
   function ensureXc(force = false) {
     const fr = $('#xc-frame');
     if (!xcLoaded || force) { fr.src = force ? XC_URL + '&_=' + Date.now() : XC_URL; xcLoaded = true; }
+  }
+
+  /* ───── Tourenplaner (eigene Seite neben index.html, wird erst beim ersten Öffnen geladen) ───── */
+  const SKT_URL = 'skitouren.html';
+  let sktLoaded = false;
+  function ensureSkt() {
+    if (!sktLoaded) { $('#skt-frame').src = SKT_URL; sktLoaded = true; }
   }
 
   /* ───── Info-Blätter ───── */
