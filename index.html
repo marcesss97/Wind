@@ -1311,6 +1311,9 @@ a { color: var(--accent); }
 .kl-u dt { color: var(--muted); } .kl-u dd { margin: 0; }
 .kl-u p { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-2); }
 .kl-u .lnk { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 13px; }
+.kl-acts { display: flex; gap: 8px; margin-top: 6px; }
+.kl-acts .btn { flex: 1 1 auto; padding: 7px 10px; font-size: 13.5px; }
+.kl-acts .btn[aria-pressed="true"] { color: var(--accent); }
 .leaflet-control-scale { margin-bottom: calc(var(--safe-b) + 16px) !important; margin-left: calc(var(--safe-l) + 14px) !important; }
 .mapwrap.kinfo-on .leaflet-control-scale, .mapwrap.tour-on .leaflet-control-scale { display: none; }
 
@@ -16439,7 +16442,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 
 /* ── 75-karte.js ── */
   /* ═════════════════════════ Karte à la swisstopo: Hintergründe, Ebenen, Suche, Punktinfo ═════════════════════════ */
-  const K = { layers: new Map(), scale: null, pin: null, outline: null, snow: new Map(), snowAt: {}, info: null, searchSeq: 0, resFor: null };
+  const K = { layers: new Map(), scale: null, pin: null, outline: null, zones: null, snow: new Map(), snowAt: {}, info: null, searchSeq: 0, resFor: null };
   const opOf = (d) => (S.karteOp[d.id] ?? d.op ?? 1);
 
   // Kachel-Ebene (WMTS/PNG); fällt nach wiederholten Fehlern auf den WMS-Dienst zurück
@@ -16922,6 +16925,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
         if (!map.hasLayer(l)) l.addTo(map);
       } else if (l && map.hasLayer(l)) map.removeLayer(l);
     });
+    zonesDraw();
     // Ebene mit Punkt-Infos ausgeschaltet: Umrandung weg
     if (K.outline && !Object.keys(KINFO_LAYERS).some((id) => S.karteOn.has(id))) { map.removeLayer(K.outline); K.outline = null; }
     const names = KLAYERS.filter((d) => S.karteOn.has(d.id)).map((d) => d.short || d.name);
@@ -16938,6 +16942,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     for (const l of K.layers.values()) map.removeLayer(l);
     for (const g of K.snow.values()) map.removeLayer(g);
     if (K.pin) map.removeLayer(K.pin);
+    if (K.zones) { map.removeLayer(K.zones); K.zones = null; }
     kinfoClose();
     tourLeave();
     kviewLeave();
@@ -17102,6 +17107,9 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   const KINFO_LAYERS = {
     'ch.swisstopo.geologie-geocover': {
       title: 'Geologie (GeoCover)',
+      // gleiche Einheit = gleiche Beschreibung, Gestein, Tektonik und Alter (über Kartenblätter hinweg)
+      key: (a) => [a.description_de, a.litho_de, a.tecto_de, a.chrono_de].map((v) => dash(v)).join('|'),
+      label: (a) => dash(a.description_de) || dash(a.litho_de) || 'Geologische Einheit',
       render: (a) => {
         const head = dash(a.description_de) || dash(a.litho_de) || 'Einheit ohne Namen';
         const rows = [['Gestein', dash(a.litho_de)], ['Tektonik', dash(a.tecto_de)], ['Alter', dash(a.chrono_de)]].filter((r) => r[1]);
@@ -17120,18 +17128,57 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     return ((j && j.results) || []).filter((r) => KINFO_LAYERS[r.layerBodId]);
   }
   // Umrandung nur des angetippten Teils: Eine Einheit kommt als MultiPolygon mit vielen verstreuten Flächen
-  function kinfoOutline(results, lat, lon) {
+  // Flächen einer Geometrie; Fläche (Grad², nur zum Vergleichen); Teil, der den Punkt enthält (kleinster zuerst)
+  const polysOf = (g) => (!g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []);
+  const ringArea = (r) => Math.abs(r.reduce((a, [x, y], i) => { const [x2, y2] = r[(i + 1) % r.length]; return a + x * y2 - x2 * y; }, 0)) / 2;
+  const partsAt = (geoms, lat, lon) => geoms.flatMap(polysOf)
+    .filter((p) => p.length && inRing(lon, lat, p[0]) && !p.slice(1).some((h) => inRing(lon, lat, h)))
+    .sort((a, b) => ringArea(a[0]) - ringArea(b[0]));
+  // Gelb hebt sich von den dunklen Grenzlinien der GeoCover-Ebene und der Landeskarte ab
+  function kinfoHighlight(polys) {
     if (K.outline) { map.removeLayer(K.outline); K.outline = null; }
-    const hit = (p) => Array.isArray(p) && p.length && inRing(lon, lat, p[0]) && !p.slice(1).some((h) => inRing(lon, lat, h));
-    // Mehrere Schichten übereinander (z. B. Rutschgebiet über Moräne über Fels): nur die kleinste, oberste Fläche
-    const area = (r) => Math.abs(r.reduce((a, [x, y], i) => { const [x2, y2] = r[(i + 1) % r.length]; return a + x * y2 - x2 * y; }, 0)) / 2;
-    const parts = results.map((r) => r.geometry).filter(Boolean)
-      .flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []))
-      .filter(hit).sort((a, b) => area(a[0]) - area(b[0]));
-    const geo = parts.length ? [{ type: 'Polygon', coordinates: parts[0] }] : [];
-    if (!geo.length) return;
-    // Gelb hebt sich von den dunklen Grenzlinien der GeoCover-Ebene und der Landeskarte ab
-    K.outline = L.geoJSON(geo, { interactive: false, style: { color: '#ffd60a', weight: 4, fillColor: '#ffd60a', fillOpacity: 0.22 } }).addTo(map);
+    if (polys.length) K.outline = L.geoJSON({ type: 'MultiPolygon', coordinates: polys }, { interactive: false, style: { color: '#ffd60a', weight: 4, fillColor: '#ffd60a', fillOpacity: 0.22 } }).addTo(map);
+  }
+  // Mehrere Schichten übereinander (z. B. Rutschgebiet über Moräne über Fels): nur die kleinste, oberste Fläche
+  const kinfoOutline = (results, lat, lon) => kinfoHighlight(partsAt(results.map((r) => r.geometry), lat, lon).slice(0, 1));
+
+  /* Gemerkte Zonen: die angetippte Fläche einer Einheit, gespeichert mit Name (store 'geoZones'), grün auf der Karte,
+     solange die Ebene eingeschaltet ist. Fläche vereinfacht (5 Stellen, höchstens 400 Punkte je Ring). */
+  const zoneId = (r) => `${r.layerBodId}:${r.featureId ?? r.id}`;
+  const slim = (ring) => { const k = Math.ceil(ring.length / 400); return ring.filter((_, i) => i % k === 0 || i === ring.length - 1).map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)]); };
+  const zonesGet = () => { const z = store.get('geoZones', []); return Array.isArray(z) ? z : []; };
+  function zoneToggle(r, lat, lon) {
+    const def = KINFO_LAYERS[r.layerBodId], a = r.attributes || r.properties || {}, id = zoneId(r), z = zonesGet();
+    const i = z.findIndex((x) => x.id === id);
+    if (i >= 0) { z.splice(i, 1); store.set('geoZones', z); zonesDraw(); toast('Zone nicht mehr gemerkt', 1800); return; }
+    const part = partsAt([r.geometry], lat, lon)[0];
+    if (!part) { toast('Fläche nicht gefunden', 2000); return; }
+    z.push({ id, layer: r.layerBodId, key: def.key(a), name: def.label(a), poly: part.map(slim), lat: +lat.toFixed(5), lon: +lon.toFixed(5), at: Date.now() });
+    store.set('geoZones', z);
+    zonesDraw();
+    toast('Zone gemerkt', 1800);
+  }
+  function zonesDraw() {
+    if (K.zones) { map.removeLayer(K.zones); K.zones = null; }
+    if (S.mode !== 'karte') return;
+    const z = zonesGet().filter((x) => S.karteOn.has(x.layer));
+    if (!z.length) return;
+    K.zones = L.geoJSON({ type: 'FeatureCollection', features: z.map((x) => ({ type: 'Feature', properties: { name: x.name }, geometry: { type: 'Polygon', coordinates: x.poly } })) },
+      { interactive: false, style: { color: '#2fd38a', weight: 3, dashArray: '6 4', fillColor: '#2fd38a', fillOpacity: 0.14 } }).addTo(map);
+  }
+  // Alle Flächen derselben Einheit im Kartenausschnitt hervorheben
+  async function zoneSame(r) {
+    const def = KINFO_LAYERS[r.layerBodId], key = def.key(r.attributes || r.properties || {});
+    if (map.getZoom() < 12) { toast('Für gleiche Zonen näher hineinzoomen', 2400); return; }
+    const b = map.getBounds(), ext = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+    const q = new URLSearchParams({ geometryType: 'esriGeometryEnvelope', geometry: ext, sr: '4326', layers: 'all:' + r.layerBodId, tolerance: '0',
+      imageDisplay: '400,400,96', mapExtent: ext, returnGeometry: 'true', geometryFormat: 'geojson', lang: 'de', limit: '500' });
+    try {
+      const j = await getJSON(`${API3}api/MapServer/identify?${q}`, 20000);
+      const same = ((j && j.results) || []).filter((x) => def.key(x.attributes || x.properties || {}) === key);
+      kinfoHighlight(same.flatMap((x) => polysOf(x.geometry)));
+      toast(same.length ? `${same.length} Fläche${same.length > 1 ? 'n' : ''} «${def.label(r.attributes || r.properties || {})}» im Ausschnitt` : 'Keine gleichen Flächen im Ausschnitt', 2600);
+    } catch (e) { toast('Gleiche Zonen nicht verfügbar: ' + errText(e), 3500); }
   }
 
   /* ───── Punktinfo: Koordinaten, Höhe, Bericht ───── */
@@ -17155,7 +17202,10 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
         el.insertAdjacentHTML('beforeend', `<div class="kinfo-lay">${L0.err ? `<div class="msg">Ebenen-Info nicht verfügbar: ${esc(L0.err)}</div>`
           : !L0.res ? '<div class="msg">Ebenen-Info wird geladen …</div>'
           : !L0.res.length ? '<div class="msg">Hier keine Angaben der eingeschalteten Ebene.</div>'
-          : Object.keys(KINFO_LAYERS).map((id) => { const rs = L0.res.filter((r) => r.layerBodId === id); return rs.length ? `<h3 class="sec-t">${esc(KINFO_LAYERS[id].title)}</h3>${rs.map((r) => KINFO_LAYERS[id].render(r.attributes || r.properties || {})).join('')}` : ''; }).join('')}</div>`);
+          : Object.keys(KINFO_LAYERS).map((id) => { const rs = L0.res.filter((r) => r.layerBodId === id); return rs.length ? `<h3 class="sec-t">${esc(KINFO_LAYERS[id].title)}</h3>${rs.map((r) => KINFO_LAYERS[id].render(r.attributes || r.properties || {})
+            + (KINFO_LAYERS[id].key && r.geometry && /Polygon/.test(r.geometry.type) ? `<div class="kl-acts"><button class="btn" data-zfav="${L0.res.indexOf(r)}" aria-pressed="${zonesGet().some((x) => x.id === zoneId(r))}">${IC.star}${zonesGet().some((x) => x.id === zoneId(r)) ? 'Gemerkt' : 'Merken'}</button><button class="btn" data-zsame="${L0.res.indexOf(r)}">${IC.layers}Gleiche Zonen</button></div>` : '')).join('')}` : ''; }).join('')}</div>`);
+        el.querySelectorAll('[data-zfav]').forEach((b) => b.addEventListener('click', () => { zoneToggle(L0.res[+b.dataset.zfav], i.lat, i.lon); draw(); }));
+        el.querySelectorAll('[data-zsame]').forEach((b) => b.addEventListener('click', () => zoneSame(L0.res[+b.dataset.zsame])));
       }
       el.querySelector('[data-x]').addEventListener('click', kinfoClose);
       const tt = el.querySelector('[data-totour]');

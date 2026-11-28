@@ -18,6 +18,9 @@ Neu in Version 16.15
     Schichten an dieser Stelle (von oben nach unten): Einheit, Gestein, Tektonik, Alter, Originalbeschreibung, dazu Links
     zum Stratigraphie-Lexikon (strati.ch) und zu den Erläuterungen des Geologischen Atlas (PDF). Die oberste angetippte
     Fläche wird gelb umrandet. Daten: swisstopo (identify). Weitere Ebenen lassen sich gleich einhängen (KINFO_LAYERS).
+  - Zu jeder Schicht zwei Knöpfe: «Merken» speichert die angetippte Fläche als Zone (grün gestrichelt auf der Karte,
+    solange GeoCover eingeschaltet ist; nochmals tippen entfernt sie). «Gleiche Zonen» hebt alle Flächen derselben
+    Einheit im Kartenausschnitt gelb hervor (ab Zoom 12). Gemerkte Zonen sind Teil der Sicherung.
 
 Neu in Version 16.14
   Ersetzen auf GitHub: index.html.
