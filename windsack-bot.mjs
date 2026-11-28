@@ -420,7 +420,7 @@ const fHour = new Intl.DateTimeFormat('en-GB', { timeZone: SH_TZ, hour: 'numeric
 /* ───── Zustand (im Zweig «data», ohne Abo-Daten) ───── */
 const prevState = readJson(path.join(PREV, 'state.json'), null);
 const first = !prevState;
-const state = Object.assign({ v: 1, runs: 0, seen: {}, quakes: {}, aurora: {}, subs: {}, gone: {}, slfAt: 0, avAt: 0, rsAt: 0, keepAt: 0, pwAt: 0, pwTry: 0, powder: null }, prevState || {});
+const state = Object.assign({ v: 1, runs: 0, seen: {}, quakes: {}, aurora: {}, subs: {}, gone: {}, slfAt: 0, avAt: 0, rsAt: 0, keepAt: 0, pwAt: 0, pwTry: 0, wxAt: 0, wxTry: 0, powder: null }, prevState || {});
 state.runs++;
 const status = { v: 1, at: iso(NOW), run: state.runs, src: {}, subs: [], gone: [], push: { sent: 0, failed: 0 } };
 const src = (k, ok, extra = {}) => { status.src[k] = { ok, at: iso(NOW), ...extra }; };
@@ -630,15 +630,18 @@ async function doQuakes() {
   return true;
 }
 
-/* ───── SLF-Messnetz: alle Stationen, letzte Werte, 24-h-Verlauf, 7 Tage Schnee ───── */
+/* ───── SLF-Messnetz: alle Stationen, letzte Werte, 24-h-Verlauf, 14 Tage Schnee (Tourenfinder) ───── */
 async function doSlf() {
   // höchstens einmal je Viertelstunde (0, 15, 30, 45) neu – der Plan der Aktion hat zu jeder Viertelstunde einen Lauf
   if (Math.floor(NOW / 9e5) === Math.floor(state.slfAt / 9e5) && keep('slf.json')) { keep('slf-ser.json'); src('slf', true, { kept: true }); return; }
   const B = URLS.slf;
   const [st, sp, ms, ds, spm] = await Promise.allSettled([get(B + 'imis/stations'), get(B + 'study-plot/stations'), get(B + 'imis/measurements', { timeout: 120000 }),
-    get(B + 'imis/daily-snow?period_in_days=7'), get(B + 'study-plot/measurements')]);
+    get(B + 'imis/daily-snow?period_in_days=14'), get(B + 'study-plot/measurements')]);
   if (st.status !== 'fulfilled') throw st.reason;
   const ok = (r) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
+  // 14 Tage sind nicht dokumentiert: liefert die Schnittstelle nichts, wie bisher 7 Tage holen
+  let dsRows = ok(ds);
+  if (!dsRows.length) { try { const r7 = await get(B + 'imis/daily-snow?period_in_days=7'); if (Array.isArray(r7)) dsRows = r7; } catch { /* ohne Tageswerte */ } }
   const valid = (arr) => arr.filter((x) => x && x.code && Number.isFinite(+x.lat) && Number.isFinite(+x.lon));
   const out = { v: 1, at: iso(NOW), src: 'SLF (CC BY 4.0)', st: [], sp: [], f: ['t', 'HS', 'TA', 'RH', 'TSS', 'VW', 'VWX', 'DW', 'RSWR'], last: {}, hn: {}, hn24: {}, daily: {}, spm: {} };
   const ele = (x) => (x.elevation != null && Number.isFinite(+x.elevation) ? Math.round(+x.elevation) : null);
@@ -649,12 +652,12 @@ async function doSlf() {
   for (const [code, o] of shSlfHn24(rows)) out.hn24[code] = [sec(o.t), o.HN];
   for (const [code, o] of last) out.last[code] = [sec(o.t), r1(o.HS), r1(o.TA), r1(o.RH), r1(o.TSS), r1(o.VW), r1(o.VWX), o.DW == null ? null : Math.round(o.DW), o.RSWR == null ? null : Math.round(o.RSWR)];
   const daily = {};
-  for (const r of ok(ds)) {
+  for (const r of dsRows) {
     const t = shIso(r && r.measure_date);
     if (!r || !r.station_code || !Number.isFinite(t)) continue;
     (daily[r.station_code] = daily[r.station_code] || []).push([sec(t), r1(r.HS), r1(r.HN_1D)]);
   }
-  for (const [code, a] of Object.entries(daily)) { a.sort((x, y) => x[0] - y[0]); out.daily[code] = a.slice(-8); const l = a[a.length - 1]; if (l) out.hn[code] = [l[0], l[2]]; }
+  for (const [code, a] of Object.entries(daily)) { a.sort((x, y) => x[0] - y[0]); out.daily[code] = a.slice(-15); const l = a[a.length - 1]; if (l) out.hn[code] = [l[0], l[2]]; }
   for (const r of ok(spm)) {
     const t = shIso(r && r.measure_date);
     if (!r || !r.station_code || !Number.isFinite(t)) continue;
@@ -844,10 +847,10 @@ async function doPowder() {
       push(who, {
         title: `${fresh.length ? 'Powder in Sicht' : 'Powder-Update'}: ${pwRange(list.map((x) => x.day))} ${fresh.length ? '' : 'jetzt '}bis ${max} cm`.slice(0, 90),
         body: (`Neuschnee bis ${SH_PW_WDL.format(shPwNoon(e.day))}morgen (24 h): ${pwPlaces(e, thr)}${reg ? ' – ' + reg : ''}.${e.n > 4 ? ` ${e.n} von ${SH_PW.length} Orten ab ${thr} cm.` : ''}${fresh.length ? '' : ` Bisher angekündigt: ${e.was} cm.`}${more}`).slice(0, 320 - tail.length) + tail,
-        tag: 'pw-' + e.day, url: './#/schnee/powder', ttl: 24 * 3600, prio: 1,
+        tag: 'pw-' + e.day, url: './#/planer', ttl: 24 * 3600, prio: 1,
       });
     }
-    if (eve) push(who, { title: `Powder morgen: bis ${Math.round(eve.max)} cm`, body: `Neuschnee bis morgen früh: ${pwPlaces(eve, thr)}${shPwRegions(eve.top, thr) ? ' – ' + shPwRegions(eve.top, thr) : ''}. Bestätigt von der Prognose von heute Nachmittag.`, tag: 'pw-' + eve.day, url: './#/schnee/powder', ttl: 16 * 3600, prio: 1 });
+    if (eve) push(who, { title: `Powder morgen: bis ${Math.round(eve.max)} cm`, body: `Neuschnee bis morgen früh: ${pwPlaces(eve, thr)}${shPwRegions(eve.top, thr) ? ' – ' + shPwRegions(eve.top, thr) : ''}. Bestätigt von der Prognose von heute Nachmittag.`, tag: 'pw-' + eve.day, url: './#/planer', ttl: 16 * 3600, prio: 1 });
     if (gone) {
       // die Menge reicht an einzelnen Orten noch, aber nicht mehr an genügend vielen: nicht «kleiner», sondern «vereinzelt»
       const cm = Math.round(gone.max), few = cm >= thr, where = SH_PW[gone.top[0][0]][0];
@@ -855,7 +858,7 @@ async function doPowder() {
         title: few ? 'Powder morgen nur noch vereinzelt' : 'Powder morgen fällt kleiner aus',
         body: few ? `Für ${shPwLabel(gone.day)} erwartet die Prognose nur noch an ${gone.n === 1 ? 'einem Ort' : gone.n + ' Orten'} ${thr} cm oder mehr (${where} ${cm} cm). Angekündigt waren bis ${gone.was} cm.`
           : `Für ${shPwLabel(gone.day)} erwartet die Prognose ${cm >= 1 ? `nur noch bis ${cm} cm (${where})` : 'keinen Neuschnee mehr'} – angekündigt waren ${gone.was} cm.`,
-        tag: 'pw-' + gone.day, url: './#/schnee/powder', ttl: 16 * 3600,
+        tag: 'pw-' + gone.day, url: './#/planer', ttl: 16 * 3600,
       });
     }
   }
@@ -898,6 +901,35 @@ function wnNorm(w) {
 }
 const fWnT = new Intl.DateTimeFormat('de-CH', { timeZone: SH_TZ, weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const wnWhen = (w) => `${w.f && w.f > NOW ? fWnT.format(w.f).replace(',', '') : 'ab jetzt'}${w.to ? ' bis ' + fWnT.format(w.to).replace(',', '') : ''}`;
+/* ───── Wetterverlauf 14 Tage + 3 Tage Prognose an den Powder-Orten (für den Tourenfinder) ───── */
+// Tageswerte auf der Höhe des Orts: Neuschnee (cm), Temperatur max/min (°C), Wind/Böen max (km/h), Sonnenscheindauer (h)
+const WX_DAILY = ['snowfall_sum', 'temperature_2m_max', 'temperature_2m_min', 'wind_speed_10m_max', 'wind_gusts_10m_max', 'sunshine_duration'];
+async function doWx14() {
+  if (NOW - (state.wxAt || 0) < 170 * 60e3 && keep('wx14.json')) { src('wx14', true, { kept: true }); return; }
+  if (NOW - (state.wxTry || 0) < 28 * 60e3) { keep('wx14.json'); src('wx14', false, { err: 'Abruf pausiert nach Fehler' }); return; }
+  state.wxTry = NOW;
+  const q = `latitude=${SH_PW.map((p) => p[2]).join(',')}&longitude=${SH_PW.map((p) => p[3]).join(',')}&elevation=${SH_PW.map((p) => p[4]).join(',')}`
+    + `&daily=${WX_DAILY.join(',')}&past_days=14&forecast_days=3&timezone=Europe%2FZurich`;
+  let j, model = PW_M1;
+  try { j = await getRetry(`${URLS.om}?${q}&models=${PW_M1}`, { timeout: 45000 }, 2); }
+  catch (e) {
+    if (e.status === 429) throw e;
+    log('Wetterverlauf: MeteoSchweiz-Modell:', e.message, '→ Standardmodell');
+    model = PW_M2;
+    j = await getRetry(`${URLS.om}?${q}`, { timeout: 45000 }, 2);
+  }
+  const arr = Array.isArray(j) ? j : [j];
+  if (arr.length !== SH_PW.length || !arr[0] || !arr[0].daily || !Array.isArray(arr[0].daily.time)) throw new Error((arr[0] && arr[0].reason) || 'unerwartete Antwort');
+  const days = arr[0].daily.time;
+  const col = (o, v) => (o && o.daily && (o.daily[v] || o.daily[`${v}_${model}`])) || [];
+  const out = { v: 1, at: iso(NOW), src: 'Open-Meteo', model: model === PW_M1 ? 'MeteoSchweiz ICON (Open-Meteo)' : 'Standardmodell von Open-Meteo', days, today: days.indexOf(SH_PW_FMT.format(NOW)),
+    pts: SH_PW.map((p) => [p[0], p[2], p[3], p[4]]), f: ['snow', 'tmax', 'tmin', 'wind', 'gust', 'sun'], d: [] };
+  for (const o of arr) out.d.push(WX_DAILY.map((v) => col(o, v).map((x) => (x == null ? null : v === 'sunshine_duration' ? Math.round(x / 360) / 10 : r1(x)))));
+  put('wx14.json', out);
+  state.wxAt = NOW; state.wxTry = 0;
+  src('wx14', true, { days: days.length });
+}
+
 async function doWarnings() {
   if (NOW - (state.wnAt || 0) < 25 * 60e3 && keep('warnings.json')) { src('warnings', true, { kept: true }); return; }
   const list = new Map(WN_PLZ.map((p) => [p[0], p]));
@@ -1011,9 +1043,9 @@ async function keepAlive() {
 }
 
 /* ───── Ablauf ───── */
-const FILES = { warnings: ['warnings.json'], alertswiss: ['alerts.json'], swpc: ['aurora.json'], slf: ['slf.json', 'slf-ser.json'], lawinen: ['lawinen.json'], powder: ['powder.json'], roundshot: ['roundshot.json'] };
+const FILES = { warnings: ['warnings.json'], alertswiss: ['alerts.json'], swpc: ['aurora.json'], slf: ['slf.json', 'slf-ser.json'], lawinen: ['lawinen.json'], powder: ['powder.json'], wx14: ['wx14.json'], roundshot: ['roundshot.json'] };
 const T0 = Date.now();
-for (const [k, fn] of [['alertswiss', doAlerts], ['warnings', doWarnings], ['swpc', doAurora], ['quakes', doQuakes], ['slf', doSlf], ['lawinen', doAval], ['powder', doPowder], ['roundshot', doRoundshot]]) {
+for (const [k, fn] of [['alertswiss', doAlerts], ['warnings', doWarnings], ['swpc', doAurora], ['quakes', doQuakes], ['slf', doSlf], ['lawinen', doAval], ['powder', doPowder], ['wx14', doWx14], ['roundshot', doRoundshot]]) {
   try {
     // Zeitbudget: die Aktion darf höchstens 9 Minuten laufen – lieber den alten Stand behalten als ganz ausfallen
     if (Date.now() - T0 > 6 * 60e3) throw new Error('Zeitbudget aufgebraucht, alter Stand bleibt');

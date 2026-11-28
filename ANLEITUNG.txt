@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.1)
+Inhalt dieses Ordners (Version 16.2)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,27 @@ Inhalt dieses Ordners (Version 16.1)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.2
+  Ersetzen auf GitHub: index.html, skitouren.html UND windsack-bot.mjs.
+  - Tourenfinder (Tourenplaner → Touren): Ausgangsort und Umkreis wählen, Tag (heute/morgen) und Schneevorliebe
+    (Pulver/Firn/egal). Er zeigt die besten Regionen und schlägt SAC-Touren vor – aus Neuschnee der letzten 14 Tage,
+    Wind, Luft- und Oberflächentemperatur, Sonne und Exposition (SLF-Messwerte und MeteoSchweiz-Modell), verrechnet mit
+    dem Lawinenrisiko nach GRM. Neue Kartenebenen: SLF-Messwerte (Schneehöhe, Neuschnee 1–14 Tage, Wind, Temperatur,
+    Oberflächentemperatur), Neuschnee-Prognose und Lawinengelände ATH/CAT des SLF.
+  - Die GitHub-Aktion legt neu wx14.json an (Wetterverlauf 14 Tage an den Powder-Orten) und holt 14 Tage SLF-Neuschnee.
+  - Original-Symbole: Wettersymbole der MeteoSchweiz in ganz Obudir, Lawinenproblem-Icons der EAWS im Tourenplaner
+    (Rechte bei MeteoSchweiz bzw. EAWS, genannt in der Fusszeile; private, nicht kommerzielle Nutzung).
+  - «Schnee & Lawinen» ist im Tourenplaner aufgegangen: Die Kachel gibt es nicht mehr. Lawinenbulletin, SLF-Messwerte,
+    Neuschnee-Prognose (Powder) und Lawinenunfälle sind jetzt Kartenebenen im Tourenplaner (Startseite → Winter →
+    «Tourenplaner»); der Tourenfinder zeigt dazu die Schneequalität. Alles zu Winter und Skitouren läuft auf dieser
+    einen Karte.
+  - Alte Links bleiben gültig: «#/schnee» und alle «#/schnee/…» (Lesezeichen, ältere Mitteilungen) führen in den
+    Tourenplaner. Die Mitteilungen des Powderalerts öffnen ebenfalls den Tourenplaner (windsack-bot.mjs).
+  - Die Kachel «Tourenplaner» zeigt auf der Startseite die Regionen des Lawinenbulletins in den Farben der
+    Lawinengefahr, darunter «Lawinengefahr bis Stufe …» und – wenn in Sicht – den nächsten Powdertag. Im Tagesbericht
+    führt die Zeile zum Lawinenbulletin in den Tourenplaner; die Schneewerte dort bleiben unverändert.
+  - Die Statusanzeige der GitHub-Aktion (Meldungen → Glocke) nennt die neue Datenquelle «Wetterverlauf».
 
 Neu in Version 16.1
   Ersetzen auf GitHub: index.html, sw.js, windsack-bot.mjs, manifest.webmanifest, apple-touch-icon.png, icon-512.png.
@@ -472,7 +493,7 @@ Nachtrag 20.09.2026 (mit echten Daten der Quellen geprüft)
 Hinweise
   - Nordlicht: Mitteilung, wenn in der Schweiz Kp 7 erwartet oder gemessen wird und es dunkel ist
     (Vorhersage für die Nacht und "jetzt"); Faustregel SRF Meteo: ab Kp ~7 am Nordhorizont, meist nur mit Kamera.
-  - "Aktuelle Lawinen" (Beobachtungen) gibt das SLF nicht als offene Daten heraus; «Schnee & Lawinen» zeigt die
+  - "Aktuelle Lawinen" (Beobachtungen) gibt das SLF nicht als offene Daten heraus; der Tourenplaner zeigt die
     Lawinenunfälle der Saison und verlinkt White Risk.
   - Roundshot-Standorte holt die App beim ersten Öffnen der Webcams einmalig bei jeder Kamera (danach gespeichert);
     mit der GitHub-Aktion kommen sie aus dem Datenspiegel.
