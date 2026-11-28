@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.3)
+Inhalt dieses Ordners (Version 16.4)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,22 @@ Inhalt dieses Ordners (Version 16.3)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.4
+  Ersetzen auf GitHub: index.html UND taeschhorn.webp.
+  - Startbild: Täschhorn neu von Südsüdwesten gesehen, Gipfel mittig zwischen Temperatur und Stundenkasten.
+  - Startseite wie bei MeteoSchweiz: Die Orte liegen als Stapel übereinander (vorne der gewählte, dahinter die nächsten
+    zwei). Seitlich wischen blättert (links: nächster Ort, rechts: zurück), die Punkte darunter wählen direkt.
+  - Ziehen nach unten am Seitenanfang fächert den Stapel auf; der Berg im Hintergrund wandert mit, Texte und
+    Stundenkasten bleiben stehen. Weit gezogen und losgelassen, lädt die Startseite neu. Beim Scrollen bewegt sich
+    der Berg langsamer als der Inhalt.
+  - Himmel nach Tageszeit am gewählten Ort (Sonnenstand): Tag blau, Dämmerung mit Abendrot, Nacht dunkel mit
+    funkelnden Sternen (ab und zu eine Sternschnuppe). Bei bedecktem Himmel grau und ohne Sterne; nachts ist der Berg
+    abgedunkelt.
+  - Nachts bei klarem oder leicht bewölktem Himmel zeigt das Symbol den Mond als echte Aufnahme (NASA LRO, gemeinfrei),
+    beleuchtet nach der aktuellen Mondphase; die Nachtseite bleibt im Erdschein schwach sichtbar.
+  - Das Logo oben links ist weg. Einstellungen und Info (Darstellung, Mitteilungen, Version) öffnet neu das
+    Zahnrad oben rechts.
 
 Neu in Version 16.3
   Ersetzen auf GitHub: index.html.
