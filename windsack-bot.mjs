@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 
 /* ── gemeinsam mit der App (src/js/09-shared.js) ── */
 /* ═════════════════════════ Gemeinsame Auswertung (App und GitHub-Aktion) ═════════════════════════
@@ -1042,6 +1043,163 @@ async function doRoundshot() {
   src('roundshot', true, { n: out.length, fresh });
 }
 
+/* ───── ICON-CH1 (MeteoSchweiz, offene Daten): Niederschlag und Schneeanteil für die Animationen ─────
+   Je neuem Modelllauf (alle 3 Stunden) die Stunden 1…33 des Kontrolllaufs: Gesamtniederschlag (TOT_PREC) und Schnee
+   (SNOW_GSP), beide aufsummiert ab Laufbeginn → Stundenmenge = Differenz. Das Modellgitter (≈ 1 km, ungeordnet) wird
+   auf das Radarraster der App umgelegt (Web-Mercator über dem Radarverbund, 700 Punkte breit; nächster Gitterpunkt).
+   Je Stunde eine Datei icon1/hNN.bin (zlib): erst W·H Bytes Niederschlag (logarithmisch, 0 = trocken), dann W·H Bytes
+   Schneeanteil (0…255). Ohne neuen Lauf bleibt der alte Stand. */
+const IC1 = { dir: 'icon1', coll: 'ch.meteoschweiz.ogd-forecasting-icon-ch1', hours: 33, base: 0.05, max: 150 };
+const RB = (() => {
+  const lat0 = 43.58, lat1 = 49.5, lon0 = 2.66, lon1 = 12.5, W = 700;
+  const merc = (l) => Math.log(Math.tan(Math.PI / 4 + (l * Math.PI) / 360));
+  const m0 = merc(lat1), m1 = merc(lat0);
+  return { lat0, lat1, lon0, lon1, W, m0, m1, H: Math.round((W * (m0 - m1)) / (((lon1 - lon0) * Math.PI) / 180)) };
+})();
+// GRIB2, einfache Packung (Vorlage 5.0), ohne Bitmap: alle Meldungen einer Datei → [{ cat, num, v: Float32Array }]
+function gribRead(buf) {
+  const out = [], sg = (o) => { const v = buf.readUInt16BE(o); return v & 0x8000 ? -(v & 0x7fff) : v; };
+  let i = 0;
+  while ((i = buf.indexOf('GRIB', i)) >= 0) {
+    const L = Number(buf.readBigUInt64BE(i + 8));
+    let p = i + 16, cat = -1, num = -1, n = 0, R = 0, E = 0, D = 0, bits = 0, tpl = -1, data = -1;
+    while (p < i + L - 4) {
+      const sl = buf.readUInt32BE(p), sec = buf[p + 4];
+      if (sec === 4) { cat = buf[p + 9]; num = buf[p + 10]; }
+      if (sec === 5) { n = buf.readUInt32BE(p + 5); tpl = buf.readUInt16BE(p + 9); R = buf.readFloatBE(p + 11); E = sg(p + 15); D = sg(p + 17); bits = buf[p + 19]; }
+      if (sec === 6 && buf[p + 5] !== 255) throw new Error('GRIB mit Bitmap wird nicht unterstützt');
+      if (sec === 7) data = p + 5;
+      p += sl;
+    }
+    if (tpl !== 0) throw new Error('GRIB-Packung ' + tpl + ' wird nicht unterstützt');
+    const v = new Float32Array(n), fE = 2 ** E, fD = 10 ** -D;
+    if (!bits) v.fill(R * fD);
+    else if (bits === 16) for (let k = 0; k < n; k++) v[k] = (R + buf.readUInt16BE(data + 2 * k) * fE) * fD;
+    else {
+      let bp = data * 8;
+      for (let k = 0; k < n; k++) {
+        let x = 0;
+        for (let b = 0; b < bits; b++, bp++) x = x * 2 + ((buf[bp >> 3] >> (7 - (bp & 7))) & 1);
+        v[k] = (R + x * fE) * fD;
+      }
+    }
+    out.push({ cat, num, v });
+    i += L;
+  }
+  return out;
+}
+async function ic1Get(url) {
+  for (let k = 0; k < 3; k++) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': UA } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return Buffer.from(await r.arrayBuffer());
+    } catch (e) { if (k === 2) throw e; await new Promise((res) => setTimeout(res, 1500)); }
+  }
+}
+// Neuester vollständiger Lauf: Adressen der Stunden 0…33 für eine Grösse (Kontrolllauf)
+async function ic1Items(ref, variable) {
+  const r = await fetch('https://data.geo.admin.ch/api/stac/v1/search', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA },
+    body: JSON.stringify({ collections: [IC1.coll], 'forecast:reference_datetime': iso(ref), 'forecast:variable': variable, 'forecast:perturbed': false, limit: 100 }),
+  });
+  if (!r.ok) throw new Error('STAC HTTP ' + r.status);
+  const j = await r.json(), byH = new Map();
+  for (const f of j.features || []) {
+    const m = /P(\d+)DT(\d+)H/.exec(f.properties['forecast:horizon'] || '');
+    const a = Object.values(f.assets || {})[0];
+    if (m && a) byH.set(+m[1] * 24 + +m[2], a.href);
+  }
+  return byH;
+}
+// Rasterpunkt → nächster Modellpunkt (einmal aus den Gitterkonstanten, dann aus dem Spiegel)
+async function ic1Map() {
+  const prevMap = path.join(PREV, IC1.dir, 'map.bin');
+  if (fs.existsSync(prevMap)) {
+    const b = zlib.inflateSync(fs.readFileSync(prevMap));
+    if (b.length === RB.W * RB.H * 4) return { idx: new Int32Array(b.buffer, b.byteOffset, RB.W * RB.H), raw: fs.readFileSync(prevMap) };
+  }
+  const c = await (await fetch(`https://data.geo.admin.ch/api/stac/v1/collections/${IC1.coll}`, { headers: { 'user-agent': UA } })).json();
+  const href = Object.entries(c.assets || {}).find(([k]) => /^horizontal_constants/.test(k))?.[1]?.href;
+  if (!href) throw new Error('Gitterkonstanten fehlen');
+  const msgs = gribRead(await ic1Get(href));
+  const lat = msgs.find((m) => m.cat === 191 && m.num === 1)?.v, lon = msgs.find((m) => m.cat === 191 && m.num === 2)?.v;
+  if (!lat || !lon) throw new Error('Breite/Länge der Gitterpunkte fehlen');
+  // Eimer zu 0.02°: Punkte je Eimer (Zählsortierung), dann je Rasterpunkt die 3 × 3 Nachbareimer absuchen
+  const B = 0.02, la0 = 41.5, lo0 = -1.5, nb = Math.ceil(10 / B), mb = Math.ceil(20 / B), n = lat.length;
+  const key = (a, o) => { const r = Math.floor((a - la0) / B), q = Math.floor((o - lo0) / B); return r < 0 || q < 0 || r >= nb || q >= mb ? -1 : r * mb + q; };
+  const cnt = new Int32Array(nb * mb + 1);
+  for (let i = 0; i < n; i++) { const k = key(lat[i], lon[i]); if (k >= 0) cnt[k + 1]++; }
+  for (let k = 0; k < nb * mb; k++) cnt[k + 1] += cnt[k];
+  const fill = cnt.slice(), ord = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const k = key(lat[i], lon[i]); if (k >= 0) ord[fill[k]++] = i; }
+  const idx = new Int32Array(RB.W * RB.H).fill(-1);
+  for (let y = 0; y < RB.H; y++) {
+    const m = RB.m0 + ((y + 0.5) / RB.H) * (RB.m1 - RB.m0), a = ((2 * Math.atan(Math.exp(m)) - Math.PI / 2) * 180) / Math.PI, cs = Math.cos((a * Math.PI) / 180);
+    const r = Math.floor((a - la0) / B);
+    for (let x = 0; x < RB.W; x++) {
+      const o = RB.lon0 + ((x + 0.5) / RB.W) * (RB.lon1 - RB.lon0), q = Math.floor((o - lo0) / B);
+      let best = -1, bd = 1e9;
+      for (let rr = r - 1; rr <= r + 1; rr++) for (let qq = q - 1; qq <= q + 1; qq++) {
+        if (rr < 0 || qq < 0 || rr >= nb || qq >= mb) continue;
+        const k = rr * mb + qq;
+        for (let s = cnt[k]; s < cnt[k + 1]; s++) { const i = ord[s], dy = lat[i] - a, dx = (lon[i] - o) * cs, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+      }
+      idx[y * RB.W + x] = bd < 0.0004 ? best : -1; // weiter als ≈ 2 km von jedem Modellpunkt: ausserhalb des Modells
+    }
+  }
+  return { idx, raw: zlib.deflateSync(Buffer.from(idx.buffer)) };
+}
+function ic1Keep() {
+  const d = path.join(PREV, IC1.dir);
+  if (!fs.existsSync(d)) return false;
+  fs.mkdirSync(path.join(OUT, IC1.dir), { recursive: true });
+  for (const f of fs.readdirSync(d)) fs.copyFileSync(path.join(d, f), path.join(OUT, IC1.dir, f));
+  return true;
+}
+async function doIcon1() {
+  try { await ic1Run(); } catch (e) { ic1Keep(); throw e; } // Fehler: alter Stand bleibt
+}
+async function ic1Run() {
+  const prevIdx = readJson(path.join(PREV, IC1.dir, 'index.json'), null);
+  const keepAll = ic1Keep;
+  // Läufe alle 3 Stunden (00, 03 … UTC), verfügbar rund 2 Stunden später: den neuesten vollständigen suchen
+  let ref = Math.floor(NOW / (3 * 36e5)) * 3 * 36e5, tp = null;
+  for (let k = 0; k < 4; k++, ref -= 3 * 36e5) {
+    if (prevIdx && prevIdx.ref >= ref) { keepAll(); src('icon1', true, { run: prevIdx.run, kept: true }); return; }
+    const m = await ic1Items(ref, 'TOT_PREC');
+    if ([...Array(IC1.hours + 1).keys()].every((h) => m.has(h))) { tp = m; break; }
+  }
+  if (!tp) { if (keepAll()) { src('icon1', true, { run: prevIdx && prevIdx.run, kept: true }); return; } throw new Error('kein vollständiger ICON-CH1-Lauf'); }
+  const sn = await ic1Items(ref, 'SNOW_GSP');
+  const map = await ic1Map(), idx = map.idx, N = RB.W * RB.H;
+  fs.mkdirSync(path.join(OUT, IC1.dir), { recursive: true });
+  fs.writeFileSync(path.join(OUT, IC1.dir, 'map.bin'), map.raw);
+  const K = Math.log2(1 + IC1.max / IC1.base);
+  const enc = (mm) => (mm < 0.02 ? 0 : Math.max(1, Math.min(255, Math.round((255 * Math.log2(1 + mm / IC1.base)) / K))));
+  const field = async (url) => (url ? gribRead(await ic1Get(url))[0].v : null);
+  let pT = await field(tp.get(0)), pS = sn.has(0) ? await field(sn.get(0)) : null;
+  const hours = [];
+  for (let h = 1; h <= IC1.hours; h++) {
+    const [T, Sn] = await Promise.all([field(tp.get(h)), field(sn.get(h))]);
+    const out = Buffer.alloc(2 * N);
+    let wet = 0;
+    for (let p = 0; p < N; p++) {
+      const i = idx[p];
+      if (i < 0) { out[N + p] = 0; continue; }
+      const mm = Math.max(0, T[i] - (pT ? pT[i] : 0)), b = enc(mm);
+      out[p] = b;
+      if (b) { wet++; const s = Sn ? Math.max(0, Sn[i] - (pS ? pS[i] : 0)) : 0; out[N + p] = Math.min(255, Math.round((255 * s) / Math.max(mm, 1e-6))); }
+    }
+    const f = `h${String(h).padStart(2, '0')}.bin`;
+    fs.writeFileSync(path.join(OUT, IC1.dir, f), zlib.deflateSync(out, { level: 9 }));
+    hours.push({ h, t: ref + h * 36e5, f, wet });
+    pT = T; pS = Sn;
+  }
+  put(IC1.dir + '/index.json', { v: 1, at: iso(NOW), run: iso(ref), ref, W: RB.W, H: RB.H, box: [RB.lat0, RB.lat1, RB.lon0, RB.lon1], base: IC1.base, max: IC1.max, hours });
+  src('icon1', true, { run: iso(ref), n: hours.length });
+}
+
 /* ───── Geplante Läufe wach halten (GitHub pausiert sie nach 60 Tagen ohne Aktivität) ───── */
 async function keepAlive() {
   if (!ENV.GITHUB_TOKEN || NOW - (state.keepAt || 0) < 6 * 864e5) return;
@@ -1054,7 +1212,7 @@ async function keepAlive() {
 /* ───── Ablauf ───── */
 const FILES = { warnings: ['warnings.json'], alertswiss: ['alerts.json'], swpc: ['aurora.json'], slf: ['slf.json', 'slf-ser.json'], lawinen: ['lawinen.json'], powder: ['powder.json'], wx14: ['wx14.json'], roundshot: ['roundshot.json'] };
 const T0 = Date.now();
-for (const [k, fn] of [['alertswiss', doAlerts], ['warnings', doWarnings], ['swpc', doAurora], ['quakes', doQuakes], ['slf', doSlf], ['lawinen', doAval], ['powder', doPowder], ['wx14', doWx14], ['roundshot', doRoundshot]]) {
+for (const [k, fn] of [['alertswiss', doAlerts], ['warnings', doWarnings], ['swpc', doAurora], ['quakes', doQuakes], ['slf', doSlf], ['lawinen', doAval], ['powder', doPowder], ['wx14', doWx14], ['roundshot', doRoundshot], ['icon1', doIcon1]]) {
   try {
     // Zeitbudget: die Aktion darf höchstens 9 Minuten laufen – lieber den alten Stand behalten als ganz ausfallen
     if (Date.now() - T0 > 6 * 60e3) throw new Error('Zeitbudget aufgebraucht, alter Stand bleibt');
