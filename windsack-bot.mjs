@@ -1071,7 +1071,7 @@ for (const h of Object.keys(state.subs)) if (!SUBS.some((s) => s.hash === h)) de
 // Senden (höchstens 6 Mitteilungen je Gerät und Lauf, sonst 5 und eine Zusammenfassung)
 for (const s of SUBS) {
   let list = (queue.get(s.hash) || []).map((m, i) => ({ m, i })).sort((a, b) => (b.m.prio || 0) - (a.m.prio || 0) || a.i - b.i).map((x) => x.m);
-  if (list.length > 6) list = [...list.slice(0, 5), { title: 'Windsack', body: `… und ${list.length - 5} weitere Meldungen – in der App unter Meldungen.`, tag: 'more', url: './#/meldungen/alert' }];
+  if (list.length > 6) list = [...list.slice(0, 5), { title: 'Obudir', body: `… und ${list.length - 5} weitere Meldungen – in der App unter Meldungen.`, tag: 'more', url: './#/meldungen/alert' }];
   for (const msg of list) {
     if (ENV.WS_TEST) log('Mitteilung:', msg.title, '|', msg.body);
     try { await sendPush(s, msg); status.push.sent++; delete state.gone[s.hash]; } catch (e) {

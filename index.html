@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Windsack</title>
+<title>Obudir</title>
 <meta name="description" content="Wind, Föhn, Niederschlag, Webcams und Karten der Schweiz für Gleitschirmpiloten – MeteoSchweiz-Messwerte und -Lokalprognosen, swisstopo-Karten.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Windsack">
+<meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.1 · 28.11.2026">
+<meta name="windsack-version" content="16.2 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
   document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light'); } catch (e) { /* bleibt dunkel */ } })();</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAADwUlEQVR42tWT3U9TdxjHf3/BgFKYxlFaCvW0hVqgllIKBWlpy4vaIjCQl/AiCkscDBSNXqgEQ1ATTcyWbGZBcVtEFzURuajZMFtmsk2TjQQvFl8uvDDGEGNgd+S73zlup5xzaH+FxDRr8gn0PM/v+3zOc05JekEAiYSk5/uRSEia1YdEQtK2VSGRkDSLB4mEqC2VSCREnbcDsUijTeNfXEVd52dg9W4Eos6tQCw2Wz346dFjHD/7FVi9G4Gkmt1gMXUzjCNj5xFP73ohqaYysLg+ex8PHzzA8x4Nwi16nG+rFISCXYMwl4cQT0Y0SKqxFCzeCfyCt/1bBJ6erMPqzw+fuDC3V48vd3MYqvegcd8w8j0NUPNDGNlEZXSBxbRM4NVYjUTg0YBTrP01tke8vrT8N270lmEytBXHfHkIFNsU2UTFOcFienZOIrA0HpAIzA+XReQmQpLaHwftYu23Dq0im6i2FoOFXGBZJrAwUh6ROxeU1oYi23m5P0ORTVIMDrCQC7yRCfw5VCrWXss2MD/gEGvP6EsszyYpOUVgIRd4MSp9B34/GBnyZNU7wH8e9heItZ9btYpsKrAdLKZnf5QIPD7x7lewsrKCV68XcbPXhXCzDtfq9TjX5sXExUsYOXUGPYPHUO12wZlvBZdbiA8NymySkm0Di29uh3HtyhW0OHPhs1lgtxUhx+6Fig+J43wsSLK+ECwmb9xFbWu/8L+vuR/xnIkXkpxVABaT12dQu7cPXYdG8ezlIg6fvqjoSTeXIp4sOSRZZwULXiDYMwRn06eYujMHf/dR6Bw1Qk1F16gvq4e5uhsae/Wa51X6AoyMfw5TSY2iRpJ028Di8vezaD80IQxZjcZRC87bJrmmLd5J7yxyVpVdCG/7IH5deIrDZy9hk8UtySZJWgtWk2EPQFeyGynUmv+uyrHhW3rXHSNnFALRyHKFhLtTcw5RsDDYJ/w1Bbrxkc0nziNJmXkQoF8yHXViiLGqA1uslTBUtuC7mfvrEuDJqWiCyd8Zta4rCVJJuoEPNGYkaXLphV1Rm2MJGKvaFY8hXgw7mukGhOHBmI1rCRh9HcgqDdFH5kfGdr+QwdGtRcvgvK300QT/3UyXeJ1kuxskjaZAJ7LLG4Q3WkcPcJ5WiQC/Vr17Dx0aEAZLoDL8GV7uvyxDxcfCo5X2BgR5jm6PRIZ3CXaaompF8NXb99AyMApeVmNfY/AaIlrnLnE7sRAE+LtUWkaYuhVGw4Ej7MEbgGidO5lNJy98jfLG3vcj8D5C/1cC/wBj4x1kdQuaGQAAAABJRU5ErkJggg==">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
@@ -683,7 +683,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 </style>
-<style>/* ───────────────────────── Windsack · Tokens ─────────────────────────
+<style>/* ───────────────────────── Obudir · Tokens ─────────────────────────
    Warmer, heller Grund; jedes Thema hat eine Farbe (Wetter blau, Karten grün, Winter eisviolett, Fliegen orange,
    Meldungen rot) in drei Stufen: kräftig (Flächen, Symbole), dunkler (Schrift, Knöpfe), zart (Hintergründe). */
 :root {
@@ -743,7 +743,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
 }
-/* Dunkles Design: Standard. «Hell» oder «Wie iPhone» im Info-Blatt der Startseite (Windsack-Logo). */
+/* Dunkles Design: Standard. «Hell» oder «Wie iPhone» im Info-Blatt der Startseite (Obudir-Logo). */
 :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #04070d; --surface: #0e1826; --surface-2: #182536; --glass: rgba(10, 17, 28, 0.72);
@@ -838,10 +838,11 @@ a { color: var(--accent); }
    lesbar bleibt (oben und unten dunkler). */
 .sky-photo {
   position: absolute; inset: 0; pointer-events: none;
-  background: url("matterhorn.jpg") no-repeat;
-  /* Gipfel des Matterhorns: im Foto bei 1184 × 324 px (bei 1000 px Höhe) → auf dem Telefon bei 63 % Breite, 112 px von oben */
+  background: url("taeschhorn.webp") no-repeat;
+  /* Täschhorn (3D aus swissALTI3D mit Höhenlinien, Hintergrund durchsichtig): Gipfel im Bild bei 798 × 196 px
+     (bei 1000 px Höhe) → auf dem Telefon bei 63 % Breite, 156 px von oben */
   background-size: auto 1000px;
-  background-position: calc(63vw - 1184px) -212px;
+  background-position: calc(63vw - 798px) -40px;
 }
 .sky-photo::after {
   content: ""; position: absolute; inset: 0;
@@ -2574,8 +2575,8 @@ details .as-desc { margin-top: 6px; }
 .sky { background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 36%, var(--sky-3) 72%, var(--sky-4) 100%); padding-bottom: 20px; }
 .sky::after { display: none; }
 :root[data-theme="dark"] .sky::after { display: none; }
-.sky-photo, :root[data-theme="dark"] .sky-photo { filter: grayscale(1) contrast(0.9); opacity: 0.22; mix-blend-mode: luminosity; }
-.sky-photo::after { display: none; }
+.sky-photo, :root[data-theme="dark"] .sky-photo { filter: none; opacity: 0.8; mix-blend-mode: normal; }
+.sky-photo::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 55%, var(--sky-4) 100%); }
 .sky .now, .sky-top, .all-locs { text-shadow: none; }
 .sky-logo span:last-child { display: none; }
 .sky-logo .logo svg { width: 38px; height: 28px; }
@@ -2648,18 +2649,18 @@ details .as-desc { margin-top: 6px; }
   <section class="scr home" id="home" aria-label="Übersicht">
     <div class="home-scroll" id="home-scroll">
       <div class="sky" id="sky">
-        <!-- Foto: Sonnenaufgang über Monte Rosa, Matterhorn und Dent Blanche (matterhorn.jpg neben index.html) -->
+        <!-- Bild: Täschhorn und Dom in 3D mit Höhenlinien (taeschhorn.webp neben index.html) -->
         <div class="sky-photo" aria-hidden="true"></div>
         <div class="sky-in">
           <div class="sky-top">
-            <button class="sky-logo" id="btn-about" aria-label="Über Windsack"><span class="logo" data-logo></span><span>Windsack</span></button>
+            <button class="sky-logo" id="btn-about" aria-label="Über Obudir"><span class="logo" data-logo></span><span>Obudir</span></button>
             <span class="sky-status" id="home-status" aria-live="polite"></span>
             <button class="sky-btn" id="btn-refresh" aria-label="Jetzt aktualisieren" data-ic="refresh"></button>
             <button class="sky-btn" id="btn-search" aria-label="Orte suchen" data-ic="search"></button>
           </div>
           <button class="now" id="now">
             <span class="now-t">
-              <span class="now-name" id="now-name">Windsack</span>
+              <span class="now-name" id="now-name">Obudir</span>
               <span class="now-text" id="now-text">&nbsp;</span>
               <span class="now-temp" id="now-temp"></span>
             </span>
@@ -2925,7 +2926,7 @@ details .as-desc { margin-top: 6px; }
 </div>
 <div id="safe-probe" aria-hidden="true"></div>
 
-<noscript><p style="padding:20px">Windsack braucht JavaScript.</p></noscript>
+<noscript><p style="padding:20px">Obudir braucht JavaScript.</p></noscript>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -9571,7 +9572,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.1 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.2 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -9955,11 +9956,12 @@ pako/dist/pako.esm.mjs:
     report: svgI('<rect x="5" y="4" width="14" height="17" rx="2" fill="currentColor" fill-opacity="0.2"/><path d="M9 4.6V3.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.1M8.6 10h6.8M8.6 13.5h6.8M8.6 17h4.2"/>'),
     radar: svgI('<circle cx="12" cy="12" r="9.3" fill="currentColor" fill-opacity="0.2"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.6 5.4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="15.5" r="1" fill="currentColor" stroke="none"/>'),
   };
-  // Windsack-Logo (Schlauch in Rot/Weiss)
-  const LOGO = '<svg viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="1" width="2.4" height="20" rx="1.2" fill="currentColor" opacity=".7"/>'
-    + '<path d="M4 3 L9 3.8 L9 12.2 L4 13 Z" fill="#f26a1b"/><path d="M9 3.8 L14 4.6 L14 11.4 L9 12.2 Z" fill="#fff"/>'
-    + '<path d="M14 4.6 L19 5.4 L19 10.6 L14 11.4 Z" fill="#f26a1b"/><path d="M19 5.4 L24 6.2 L24 9.8 L19 10.6 Z" fill="#fff"/>'
-    + '<path d="M24 6.2 L28.5 7 L28.5 9 L24 9.8 Z" fill="#f26a1b"/></svg>';
+  // Obudir-Logo: Täschhorn mit Höhenlinien, darüber der Windstrom (wie das App-Symbol)
+  const LOGO = '<svg viewBox="0 0 30 22" aria-hidden="true">'
+    + '<path d="M2 20.5 L10 9.5 L12.6 7 L14.5 4.2 L15.6 6 L14.6 20.5 Z" fill="#b9cbe0"/>'
+    + '<path d="M14.5 4.2 L15.6 6 L18.4 8.6 L21 11.8 L28 20.5 L14.6 20.5 Z" fill="#ffd9bd"/>'
+    + '<path d="M7.3 13.2 L14.9 13.2 M22.4 13.6 L15 13.6 M4.8 16.8 L25.3 16.8 M11 9 L18.1 9" stroke="#2c4a6b" stroke-width=".8" opacity=".55"/>'
+    + '<path d="M1 9.5 C6 9, 9.5 3.4, 14.5 2.2 C18.5 1.4, 21 3.8, 23.5 5.2 C25.3 6.2, 27.3 6, 29 5.2" fill="none" stroke="#f26a1b" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /* ── 08-mirror.js ── */
   /* ═════════════════════════ Datenspiegel (GitHub-Aktion → Zweig «data») ═════════════════════════
@@ -15269,7 +15271,7 @@ pako/dist/pako.esm.mjs:
   function openWindyKey() {
     const cur = store.get('windyKey', '');
     const inner = openSheet(`<h2 class="sheet-t">Mehr Webcams mit Windy</h2>
-      <p class="note">Windy führt das grösste Webcam-Verzeichnis, allein in der Schweiz über 1000 Kameras. Mit einem <b>kostenlosen Schlüssel</b> lädt Windsack sie in Karte und Liste – mit aktuellem Vorschaubild.</p>
+      <p class="note">Windy führt das grösste Webcam-Verzeichnis, allein in der Schweiz über 1000 Kameras. Mit einem <b>kostenlosen Schlüssel</b> lädt Obudir sie in Karte und Liste – mit aktuellem Vorschaubild.</p>
       <ol class="steps"><li><a href="https://api.windy.com/keys" target="_blank" rel="noopener">api.windy.com/keys</a> öffnen und anmelden (Google, Apple oder E-Mail).</li>
         <li>Einen Schlüssel für die <b>Webcams API</b> erstellen (Gratis-Stufe genügt).</li>
         <li>Schlüssel kopieren und hier einfügen.</li></ol>
@@ -15359,7 +15361,7 @@ pako/dist/pako.esm.mjs:
       promo.hidden = !!store.get('windyKey', '') && !bad;
       if (!promo.hidden) promo.innerHTML = (bad
         ? '<div class="promo-t"><b>Windy-Schlüssel funktioniert nicht</b><span>Windy hat den gespeicherten Schlüssel abgelehnt. Prüfe, ob er für die «Webcams API» erstellt wurde.</span></div>'
-        : '<div class="promo-t"><b>Über 1000 weitere Webcams</b><span>Mit einem kostenlosen Windy-Schlüssel zeigt Windsack das ganze Windy-Verzeichnis – mit aktuellem Vorschaubild.</span></div>')
+        : '<div class="promo-t"><b>Über 1000 weitere Webcams</b><span>Mit einem kostenlosen Windy-Schlüssel zeigt Obudir das ganze Windy-Verzeichnis – mit aktuellem Vorschaubild.</span></div>')
         + `<div class="promo-a"><button class="btn primary" data-windy-key>${bad ? 'Schlüssel prüfen' : 'Schlüssel eingeben'}</button><a class="btn" href="${esc(windyUrl())}" target="_blank" rel="noopener">windy.com ↗</a></div>`;
     }
     if (!CAMS.list) { host.innerHTML = `<div class="msg">${CAMS.loading ? 'Webcams werden geladen …' : 'Noch keine Webcams geladen.'}</div>`; return; }
@@ -17277,7 +17279,7 @@ pako/dist/pako.esm.mjs:
     let wpts = t.pts.map((p, i) => `  <wpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${wpE(p)}<name>${esc(wpLabel(i, n))}</name></wpt>`).join('\n');
     const trk = line.map((p, i) => `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${ele[i] != null ? `<ele>${ele[i].toFixed(1)}</ele>` : ''}</trkpt>`).join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Windsack" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+<gpx version="1.1" creator="Obudir" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
   <metadata><name>${esc(name)}</name><desc>${esc(statLine(t.stats))}</desc><time>${new Date().toISOString()}</time></metadata>
 ${wpts}
   <trk><name>${esc(name)}</name><type>${esc(actOf(t).gpx)}</type><trkseg>
@@ -17467,7 +17469,7 @@ ${wpts}
   function pfExtSheet() {
     const p = PF.p || pfTarget('');
     openSheet(`<h2 class="sheet-t">PeakFinder</h2>
-      <p class="note">Rundblick mit den Namen aller sichtbaren Gipfel für <b>${esc(p.name || 'diesen Punkt')}</b>${PF.off ? ` aus ${PF.off} m über Grund` : ''}. Gipfel im Kamerabild zeigt Windsack unter «Kamera»; die Apps von swisstopo und PeakFinder können das ebenfalls.</p>
+      <p class="note">Rundblick mit den Namen aller sichtbaren Gipfel für <b>${esc(p.name || 'diesen Punkt')}</b>${PF.off ? ` aus ${PF.off} m über Grund` : ''}. Gipfel im Kamerabild zeigt Obudir unter «Kamera»; die Apps von swisstopo und PeakFinder können das ebenfalls.</p>
       <a class="btn primary" href="${esc(pfApp(p, PF.off))}">${IC.pano}In der PeakFinder-App öffnen</a>
       <a class="btn" href="https://apps.apple.com/ch/app/swisstopo/id1505986543" target="_blank" rel="noopener">${IC.ext}swisstopo-App (gratis, Panorama-Modus)</a>
       <a class="btn" href="${esc(pfWeb(p, PF.off))}" target="_blank" rel="noopener">${IC.ext}Auf peakfinder.com öffnen</a>
@@ -18175,7 +18177,7 @@ ${wpts}
     const e = ents[homeSel];
     const nameEl = $('#now-name'), textEl = $('#now-text'), tempEl = $('#now-temp'), icEl = $('#now-icon');
     if (!e) {
-      nameEl.textContent = 'Windsack';
+      nameEl.textContent = 'Obudir';
       textEl.textContent = 'Wind, Föhn und Wetter für Gleitschirmpiloten';
       tempEl.textContent = ''; icEl.innerHTML = '';
       $('#now').dataset.nav = 'orte';
@@ -18612,7 +18614,7 @@ ${wpts}
     <path d="M78 117 L96 132 L118 117" fill="none" stroke="#33495c" stroke-width="0.9"/>
     <circle cx="96" cy="133" r="2.6" fill="#33495c"/></svg>`;
   function renderFoot() {
-    $('#home-foot').innerHTML = 'Daten: MeteoSchweiz · swisstopo · SLF · SED · Alertswiss · NOAA · EUMETSAT · Open-Meteo · winds.mobi · BRouter · OpenStreetMap · Natural Earth · Roundshot · Wikidata · PeakFinder<br>Wettersymbole © MeteoSchweiz · Lawinen-Icons im Tourenplaner © EAWS – private, nicht kommerzielle Nutzung<br>Die Anzeigen ersetzen nicht die eigene Beurteilung vor Ort.<br>Windsack Version ' + esc(APP_VERSION);
+    $('#home-foot').innerHTML = 'Daten: MeteoSchweiz · swisstopo · SLF · SED · Alertswiss · NOAA · EUMETSAT · Open-Meteo · winds.mobi · BRouter · OpenStreetMap · Natural Earth · Roundshot · Wikidata · PeakFinder<br>Wettersymbole © MeteoSchweiz · Lawinen-Icons im Tourenplaner © EAWS – private, nicht kommerzielle Nutzung<br>Die Anzeigen ersetzen nicht die eigene Beurteilung vor Ort.<br>Obudir Version ' + esc(APP_VERSION);
   }
 
   /* ───── Aufbau und Aktualisierung ───── */
@@ -19904,13 +19906,13 @@ ${wpts}
     const p = S.me || { lat: 46.8, lon: 8.2 };
     $('#ar-start').innerHTML = `<div class="ar-hero">${IC.camera}</div>
       <h2>Gipfel im Kamerabild</h2>
-      <p>Richte das iPhone auf die Berge – Windsack beschriftet die sichtbaren Gipfel und zeichnet Horizont und Grate ein. Dafür fragt die App nach Kamera, Bewegung & Ausrichtung und Standort.</p>
+      <p>Richte das iPhone auf die Berge – Obudir beschriftet die sichtbaren Gipfel und zeichnet Horizont und Grate ein. Dafür fragt die App nach Kamera, Bewegung & Ausrichtung und Standort.</p>
       <button class="btn primary" id="ar-go">${IC.camera}Kamera starten</button>
       <button class="btn" id="ar-nocam">${IC.pano}Ohne Kamera: Rundblick ab Standort</button>
       <div class="ar-alt"><b>Oder in einer App</b>
         <a class="btn" href="https://apps.apple.com/ch/app/swisstopo/id1505986543" target="_blank" rel="noopener">${IC.ext}swisstopo-App (gratis) · Panorama-Modus mit Kamera</a>
         <a class="btn" href="${esc(`peakfinder://?lat=${p.lat.toFixed(5)}&lng=${p.lon.toFixed(5)}`)}">${IC.ext}PeakFinder-App</a></div>
-      <p class="note">Gipfel: OpenStreetMap · Gelände: Terrain Tiles (AWS Open Data) und swisstopo. Der Kompass im iPhone ist auf etwa ±5–10° genau: Wische das Bild zurecht, bis die Linie auf dem Grat liegt – Windsack merkt sich die Korrektur. Doppeltippen setzt sie zurück.</p>`;
+      <p class="note">Gipfel: OpenStreetMap · Gelände: Terrain Tiles (AWS Open Data) und swisstopo. Der Kompass im iPhone ist auf etwa ±5–10° genau: Wische das Bild zurecht, bis die Linie auf dem Grat liegt – Obudir merkt sich die Korrektur. Doppeltippen setzt sie zurück.</p>`;
     $('#ar-start').hidden = false;
     $('#ar-ui').hidden = true;
   }
@@ -20495,7 +20497,7 @@ ${wpts}
     }
     const ng = alertsNoGeo().length;
     if (ng) L0.push('', `Alertswiss: ${ng} ${ng === 1 ? 'Meldung' : 'Meldungen'} ohne Gebietsangabe – bitte auf www.alertswiss.ch prüfen`);
-    L0.push('', 'Quellen: SLF, MeteoSchweiz, Open-Meteo, Alertswiss · aus Windsack');
+    L0.push('', 'Quellen: SLF, MeteoSchweiz, Open-Meteo, Alertswiss · aus Obudir');
     return L0.join('\n');
   }
   async function tagShare() {
@@ -20576,7 +20578,7 @@ ${wpts}
 
 /* ── 87-push.js ── */
   /* ═════════════════════════ Mitteilungen (Web-Push) ═════════════════════════
-     Windsack hat keinen eigenen Server. Die GitHub-Aktion im eigenen Repository prüft alle 10 Minuten Alertswiss,
+     Obudir hat keinen eigenen Server. Die GitHub-Aktion im eigenen Repository prüft alle 10 Minuten Alertswiss,
      Weltraumwetter (NOAA), auf Wunsch Erdbeben und alle 3 Stunden die Neuschnee-Prognose (Powderalert) und schickt
      Mitteilungen per Web-Push direkt an dieses Gerät.
      Ablauf: Erlaubnis → Schlüsselpaar (VAPID) auf dem Gerät erzeugen → Abo beim Push-Dienst von Apple/Google →
@@ -20632,9 +20634,9 @@ ${wpts}
     } catch { return null; }
   }
   async function pushSubscribe() {
-    if (!pushSupported()) throw new Error(isIos() && !isStandalone() ? 'Auf dem iPhone gehen Mitteilungen nur, wenn Windsack vom Home-Bildschirm aus gestartet wird.' : 'Dieser Browser kann keine Web-Mitteilungen empfangen.');
+    if (!pushSupported()) throw new Error(isIos() && !isStandalone() ? 'Auf dem iPhone gehen Mitteilungen nur, wenn Obudir vom Home-Bildschirm aus gestartet wird.' : 'Dieser Browser kann keine Web-Mitteilungen empfangen.');
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Mitteilungen sind für Windsack gesperrt – in den iPhone-Einstellungen unter Mitteilungen → Windsack erlauben.' : 'Keine Erlaubnis erteilt.');
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Mitteilungen sind für Obudir gesperrt – in den iPhone-Einstellungen unter Mitteilungen → Obudir erlauben.' : 'Keine Erlaubnis erteilt.');
     const reg = await swReg();
     await navigator.serviceWorker.ready;
     const k = await vapidKeys();
@@ -20686,7 +20688,7 @@ ${wpts}
     const p = pushPrefs(), repo = ghRepo();
     const sup = pushSupported(), ios = isIos(), sa = isStandalone();
     const inner = openSheet(`<h2 class="sheet-t">Mitteilungen</h2>
-      <p class="note">Windsack meldet sich auch bei geschlossener App. Verschickt werden die Mitteilungen von einer kostenlosen <b>GitHub-Aktion</b> in deinem Repository – sie füllt auch den Datenspiegel für Alertswiss, Nordlicht, SLF-Stationen, Lawinen und den Powder-Ausblick.</p>
+      <p class="note">Obudir meldet sich auch bei geschlossener App. Verschickt werden die Mitteilungen von einer kostenlosen <b>GitHub-Aktion</b> in deinem Repository – sie füllt auch den Datenspiegel für Alertswiss, Nordlicht, SLF-Stationen, Lawinen und den Powder-Ausblick.</p>
       <div class="ps-status" id="ps-status"><div class="msg">Status wird geprüft …</div></div>
       <div class="ps-acts" id="ps-acts"></div>
       <div class="sec-t">Was soll gemeldet werden?</div>
@@ -20717,7 +20719,7 @@ ${wpts}
         <p class="note">Ändert sich die Auswahl oben, einfach den neuen Code ins Secret kopieren (bestehenden Wert ersetzen). Das Secret sieht nur die Aktion; im Datenspiegel landen keine Abo-Daten.</p>
         <div class="keyrow"><input type="text" id="ps-repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(repo)}" aria-label="GitHub-Repository"><button class="btn" id="ps-repo-save">Repository</button></div>
       </details>
-      <p class="note">${ios ? 'iPhone: ab iOS 16.4, nur wenn Windsack vom Home-Bildschirm gestartet wird (Safari → Teilen → Zum Home-Bildschirm). ' : ''}Die Aktion prüft alle 10 Minuten; GitHub startet geplante Läufe teils einige Minuten später.</p>`, { cls: 'info push', label: 'Mitteilungen' });
+      <p class="note">${ios ? 'iPhone: ab iOS 16.4, nur wenn Obudir vom Home-Bildschirm gestartet wird (Safari → Teilen → Zum Home-Bildschirm). ' : ''}Die Aktion prüft alle 10 Minuten; GitHub startet geplante Läufe teils einige Minuten später.</p>`, { cls: 'info push', label: 'Mitteilungen' });
 
     // Code im Voraus bereitlegen: Safari kopiert nur direkt im Tipp, ohne vorheriges Warten
     let codeCache = '';
@@ -20731,8 +20733,8 @@ ${wpts}
       const hash = sub ? await endpointHash(sub.endpoint) : null;
       const rows = [];
       const row = (ok, t, s) => rows.push(`<div class="ps-s ${ok === true ? 'ok' : ok === false ? 'no' : 'mid'}"><i>${ok === true ? '✓' : ok === false ? '✕' : '•'}</i><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span></div>`);
-      if (!sup) row(false, ios && !sa ? 'Vom Home-Bildschirm starten' : 'Nicht unterstützt', ios && !sa ? 'Safari → Teilen → «Zum Home-Bildschirm», dann Windsack dort öffnen.' : 'Dieser Browser empfängt keine Web-Mitteilungen.');
-      else row(perm === 'granted' ? true : perm === 'denied' ? false : null, perm === 'granted' ? 'Mitteilungen erlaubt' : perm === 'denied' ? 'Mitteilungen gesperrt' : 'Noch nicht erlaubt', perm === 'denied' ? 'In den iPhone-Einstellungen → Mitteilungen → Windsack erlauben.' : '');
+      if (!sup) row(false, ios && !sa ? 'Vom Home-Bildschirm starten' : 'Nicht unterstützt', ios && !sa ? 'Safari → Teilen → «Zum Home-Bildschirm», dann Obudir dort öffnen.' : 'Dieser Browser empfängt keine Web-Mitteilungen.');
+      else row(perm === 'granted' ? true : perm === 'denied' ? false : null, perm === 'granted' ? 'Mitteilungen erlaubt' : perm === 'denied' ? 'Mitteilungen gesperrt' : 'Noch nicht erlaubt', perm === 'denied' ? 'In den iPhone-Einstellungen → Mitteilungen → Obudir erlauben.' : '');
       if (sup) row(!!sub, sub ? 'Dieses Gerät ist angemeldet' : 'Dieses Gerät ist nicht angemeldet', sub ? 'Push-Dienst: ' + (hostOf(sub.endpoint) || '–') : '');
       const age = mirrorAge(st);
       const SRC_N = { alertswiss: 'Alertswiss', warnings: 'Unwetter', swpc: 'Nordlicht', quakes: 'Erdbeben', slf: 'SLF', lawinen: 'Lawinen', powder: 'Powder', roundshot: 'Roundshot', wx14: 'Wetterverlauf' };
@@ -20809,7 +20811,7 @@ ${wpts}
           if (k === 'off') { await pushOff(); toast('Mitteilungen auf diesem Gerät ausgeschaltet. Den Code im Secret kannst du löschen.', 4000); }
           if (k === 'test') {
             const reg = await swReg();
-            await reg.showNotification('Windsack', { body: 'So sieht eine Mitteilung aus. Die echten schickt die GitHub-Aktion.', tag: 'test', icon: 'apple-touch-icon.png', data: { url: './#/meldungen/alert' } });
+            await reg.showNotification('Obudir', { body: 'So sieht eine Mitteilung aus. Die echten schickt die GitHub-Aktion.', tag: 'test', icon: 'apple-touch-icon.png', data: { url: './#/meldungen/alert' } });
           }
         } catch (err) { toast(err && err.message ? err.message : 'Fehler', 6000); }
         finally { PUSH.busy = false; b.disabled = false; }
@@ -20895,7 +20897,7 @@ ${wpts}
       UPD.ver = v;
       if (manual) UPD.later = { v: '', until: 0 };
       updShow();
-    } else if (manual) toast(v ? `Windsack ist aktuell (Version ${APP_VERSION}).` : 'Der Server ist gerade nicht erreichbar – später nochmals versuchen.', 3200);
+    } else if (manual) toast(v ? `Obudir ist aktuell (Version ${APP_VERSION}).` : 'Der Server ist gerade nicht erreichbar – später nochmals versuchen.', 3200);
   }
   function updShow() {
     if (!UPD.ver || (UPD.later.v === UPD.ver && Date.now() < UPD.later.until)) return;
@@ -21374,7 +21376,7 @@ ${wpts}
   if (!ZUGANG_ON) zugangForget();
   function openAbout() {
     const cur = store.get('theme2', 'auto');
-    const inner = openSheet(`<h2 class="sheet-t">Windsack</h2>
+    const inner = openSheet(`<h2 class="sheet-t">Obudir</h2>
       <div class="opt"><b>Darstellung</b>
         <div class="segs txt" role="radiogroup" aria-label="Darstellung">${THEMES.map(([k, l]) => `<button class="seg" role="radio" data-theme-opt="${k}" aria-checked="${k === cur}"><span>${l}</span></button>`).join('')}</div></div>
       <p class="note">Wind, Föhn, Niederschlag, Webcams, Karten, Schnee und Skitouren-Planung für die Schweiz. Alle Daten kommen direkt aus offenen Quellen und werden laufend aktualisiert.</p>
@@ -21385,7 +21387,7 @@ ${wpts}
         <button class="btn" data-lock>${IC.lock}App auf diesem Gerät sperren</button></div>` : ''}
       <p class="note">Die Anzeigen ersetzen keine eigene Beurteilung vor Ort.</p>
       <p class="note">Version ${esc(APP_VERSION)}</p>
-      <button class="btn" data-upd-check>${IC.refresh}Nach neuer Version suchen</button>`, { cls: 'info', label: 'Über Windsack' });
+      <button class="btn" data-upd-check>${IC.refresh}Nach neuer Version suchen</button>`, { cls: 'info', label: 'Über Obudir' });
     inner.querySelectorAll('[data-theme-opt]').forEach((b) => b.addEventListener('click', () => {
       store.set('theme2', b.dataset.themeOpt);
       inner.querySelectorAll('[data-theme-opt]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
