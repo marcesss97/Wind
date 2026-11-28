@@ -1,13 +1,15 @@
-// Windsack-Relais · Cloudflare Worker (kostenlos) · Version 1
+// Obudir-Relais (früher Windsack-Relais) · Cloudflare Worker (kostenlos) · Version 2
 //
-// Holt Live-Flugdaten (ADS-B) bei adsb.fi, adsb.lol oder airplanes.live und reicht sie an Windsack weiter.
-// Grund: Diese Freiwilligen-Netze geben ihre Daten frei, erlauben aber keinen Abruf direkt aus einer
-// Web-App (keine CORS-Freigabe). Das Relais gilt nur für die eigene Windsack-Adresse (APP), speichert nichts
-// und hält Antworten 5 Sekunden zwischen, damit die Netze nicht öfter als nötig abgefragt werden.
+// 1) /adsb – Live-Flugdaten (ADS-B) bei adsb.fi, adsb.lol oder airplanes.live für die App (diese Netze erlauben keinen
+//    Abruf direkt aus einer Web-App). Speichert nichts, hält Antworten 5 Sekunden zwischen.
+// 2) /push – Anmeldung für Mitteilungen ohne Secret-Kopieren: Die App meldet ihren Code (ws1.…) hier an; die GitHub-Aktion
+//    holt die Liste mit einem geheimen Schlüssel ab. Gespeichert im KV-Speicher SUBS (Cloudflare), höchstens MAX_SUBS Geräte.
+//      POST   /push            {code}        nur von der App-Adresse (APP); legt das Gerät an oder ersetzt es
+//      DELETE /push?h=<hash>                 nur von der App-Adresse; Gerät abmelden
+//      GET    /push/list       Authorization: Bearer <PUSH_TOKEN>  → {codes:[…]}   (GitHub-Aktion)
+//      POST   /push/gone       Authorization: Bearer <PUSH_TOKEN>  {hashes:[…]}   abgelaufene Abos entfernen
 //
-// Einrichten (einmalig): dash.cloudflare.com → Workers & Pages → Create application → «Start with Hello World!» → Deploy
-// → «Edit code» → Beispielcode ganz durch diesen Code ersetzen → Deploy → Adresse (…workers.dev) in Windsack
-// eintragen (Flugverkehr → Relais einrichten).
+// Einrichten (einmalig): siehe ANLEITUNG.txt, Abschnitt «Mitteilungen automatisch anmelden».
 
 const APP = ['https://marcesss97.github.io'];
 
@@ -21,7 +23,8 @@ function kopf(req) {
   const o = req.headers.get('Origin');
   return {
     'Access-Control-Allow-Origin': o && APP.includes(o) ? o : APP[0],
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Expose-Headers': 'X-Quelle',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
@@ -31,12 +34,76 @@ function kopf(req) {
 const antwort = (req, obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { ...kopf(req), 'Content-Type': 'application/json; charset=utf-8' } });
 
+/* ───── Mitteilungen: Geräte-Codes ───── */
+const MAX_SUBS = 25;
+const b64uJson = (t) => { const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, (c) => c.charCodeAt(0)))); };
+// Gleiche Prüfung wie die GitHub-Aktion (parseSubs): Abo mit https-Adresse und Schlüsseln, VAPID-Schlüsselpaar
+function pruefeCode(code) {
+  const m = /^ws1\.([A-Za-z0-9_-]{100,6000})$/.exec(String(code || '').trim());
+  if (!m) return null;
+  try {
+    const o = b64uJson(m[1]), s = o && o.sub;
+    if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth) return null;
+    if (!/^[A-Za-z0-9_-]{80,100}$/.test(o.pub || '') || !/^[A-Za-z0-9_-]{40,50}$/.test(o.priv || '')) return null;
+    return { endpoint: s.endpoint, name: String(o.n || '').slice(0, 60) };
+  } catch { return null; }
+}
+// Kurzname des Abos wie in der App und der GitHub-Aktion: SHA-256 der Push-Adresse, 12 Hex-Zeichen
+async function hashVon(endpoint) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)));
+  return [...h].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const vonApp = (req) => APP.includes(req.headers.get('Origin') || '');
+const mitSchluessel = (req, env) => !!env.PUSH_TOKEN && req.headers.get('Authorization') === `Bearer ${env.PUSH_TOKEN}`;
+
+async function push(req, env, url) {
+  if (!env.SUBS) return antwort(req, { error: 'Speicher SUBS nicht eingerichtet' }, 503);
+  if (url.pathname === '/push/list' && req.method === 'GET') {
+    if (!mitSchluessel(req, env)) return antwort(req, { error: 'Nicht berechtigt' }, 401);
+    const codes = [];
+    let cursor;
+    do {
+      const l = await env.SUBS.list({ prefix: 's:', cursor });
+      for (const k of l.keys) { const c = await env.SUBS.get(k.name); if (c) codes.push(c); }
+      cursor = l.list_complete ? null : l.cursor;
+    } while (cursor);
+    return antwort(req, { codes });
+  }
+  if (url.pathname === '/push/gone' && req.method === 'POST') {
+    if (!mitSchluessel(req, env)) return antwort(req, { error: 'Nicht berechtigt' }, 401);
+    const j = await req.json().catch(() => null), hs = Array.isArray(j && j.hashes) ? j.hashes.filter((h) => /^[0-9a-f]{12}$/.test(h)).slice(0, 50) : [];
+    for (const h of hs) await env.SUBS.delete('s:' + h);
+    return antwort(req, { ok: true, removed: hs.length });
+  }
+  if (url.pathname !== '/push') return antwort(req, { error: 'Unbekannter Pfad' }, 404);
+  if (!vonApp(req)) return antwort(req, { error: 'Nur aus der App' }, 403);
+  if (req.method === 'POST') {
+    const j = await req.json().catch(() => null), ok = pruefeCode(j && j.code);
+    if (!ok) return antwort(req, { error: 'Ungültiger Code' }, 400);
+    const h = await hashVon(ok.endpoint), key = 's:' + h;
+    if (!(await env.SUBS.get(key))) {
+      const l = await env.SUBS.list({ prefix: 's:', limit: MAX_SUBS });
+      if (l.keys.length >= MAX_SUBS) return antwort(req, { error: `Höchstens ${MAX_SUBS} Geräte` }, 429);
+    }
+    await env.SUBS.put(key, String(j.code).trim(), { metadata: { n: ok.name, at: Date.now() } });
+    return antwort(req, { ok: true, hash: h });
+  }
+  if (req.method === 'DELETE') {
+    const h = url.searchParams.get('h') || '';
+    if (!/^[0-9a-f]{12}$/.test(h)) return antwort(req, { error: 'Ungültig' }, 400);
+    await env.SUBS.delete('s:' + h);
+    return antwort(req, { ok: true });
+  }
+  return antwort(req, { error: 'Methode nicht erlaubt' }, 405);
+}
+
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf(req) });
-    if (req.method !== 'GET') return antwort(req, { error: 'Nur GET' }, 405);
     const url = new URL(req.url);
-    if (url.pathname === '/') return antwort(req, { app: 'windsack-relais', v: 1, quellen: QUELLEN.map((q) => q[0]) });
+    if (url.pathname === '/push' || url.pathname.startsWith('/push/')) return push(req, env, url);
+    if (req.method !== 'GET') return antwort(req, { error: 'Nur GET' }, 405);
+    if (url.pathname === '/') return antwort(req, { app: 'obudir-relais', v: 2, quellen: QUELLEN.map((q) => q[0]), push: !!env.SUBS });
     if (url.pathname !== '/adsb') return antwort(req, { error: 'Unbekannter Pfad' }, 404);
 
     // Umkreis-Abfrage: Mittelpunkt (Grad) und Radius (Seemeilen, 1–250)
