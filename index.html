@@ -19551,7 +19551,8 @@ ${wpts}
     const temp = meas ?? (nw ? nw.temp : null);
     tempEl.textContent = temp != null ? `${Math.round(temp)}°C` : '';
     const mood = skyMood(t, nw);
-    if (nw && nw.wc != null && mood.tod !== 'day' && [0, 1, 2].includes(nw.wc) && (mood.tod === 'night' || nw.day === 0)) moonIcon(icEl, nw);
+    // Mond: nachts bei klarem oder leicht bewölktem Himmel – und solange die Prognose noch lädt
+    if (mood.tod === 'night' && (!nw || nw.wc == null || [0, 1, 2].includes(nw.wc)) || mood.tod === 'dusk' && nw && nw.day === 0 && [0, 1, 2].includes(nw.wc)) moonIcon(icEl, nw);
     else icEl.innerHTML = nw && nw.wc != null ? wxSvg(wmoToMs(nw.wc, nw.day)) : '';
     $('#now').setAttribute('aria-label', `${e.name}: ${textEl.textContent}${temp != null ? ', ' + Math.round(temp) + ' Grad' : ''}. Bericht öffnen`);
     $('#now').dataset.nav = entryRoute(e);
