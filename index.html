@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.5 · 28.11.2026">
+<meta name="windsack-version" content="16.6 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2613,6 +2613,18 @@ details .as-desc { margin-top: 6px; }
 .locs.deck.pulling .loc, .sky.pulling .sky-photo { transition: none; }
 .locs-dots i { cursor: pointer; }
 #btn-about { margin-left: auto; }
+/* «Alle Orte anzeigen»: der Stapel klappt zur Liste untereinander auf (wie MeteoSchweiz), unten schwebt «Weniger Orte anzeigen» */
+.locs.deck.all-open { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
+.locs.deck.all-open .loc { transform: none; opacity: 1; pointer-events: auto; animation: loc-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.locs.deck.all-open .loc:first-child { animation: none; }
+@keyframes loc-in { from { opacity: 0; transform: translateY(-18px) scale(0.97); } }
+.locs.deck.all-open + .locs-dots { display: none; }
+.locs-less { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 18px); z-index: 30; transform: translate(-50%, 0); display: inline-flex; align-items: center; gap: 10px;
+  border: 0; border-radius: 28px; padding: 13px 24px 13px 20px; background: #2c4157; color: #fff; font: 650 17px/1.1 var(--font-ui); white-space: nowrap;
+  box-shadow: 0 6px 22px rgba(10, 20, 35, 0.35); transition: opacity 0.25s, transform 0.25s; }
+.locs-less svg { width: 22px; height: 22px; transform: rotate(180deg); }
+.locs-less[hidden] { display: inline-flex; opacity: 0; pointer-events: none; transform: translate(-50%, 20px); }
+@media (prefers-reduced-motion: reduce) { .locs.deck.all-open .loc { animation: none; } }
 .sky-photo { transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), filter 1.2s; will-change: transform; }
 .sky { transition: background 1.2s; }
 #sky[data-tod="night"] .sky-photo { filter: brightness(0.5) saturate(0.55); }
@@ -2697,7 +2709,8 @@ details .as-desc { margin-top: 6px; }
           <div class="hours" id="now-hours"></div>
           <div class="locs" id="locs" aria-label="Meine Orte"></div>
           <div class="locs-dots" id="locs-dots" aria-hidden="true"></div>
-          <button class="all-locs" id="btn-all-locs">Alle Orte anzeigen<span data-ic="chevD"></span></button>
+          <button class="all-locs" id="btn-all-locs"><span class="t">Alle Orte anzeigen</span><span data-ic="chevD"></span></button>
+          <button class="locs-less" id="btn-less-locs" hidden><span data-ic="chevD"></span>Weniger Orte anzeigen</button>
         </div>
       </div>
       <div class="home-body">
@@ -9600,7 +9613,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.5 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.6 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -17426,7 +17439,7 @@ ${wpts}
       try { x = qs ? JSON.parse(decodeURIComponent(qs)) : {}; } catch { /* ohne Zusatz */ }
       return { lat, lon, name: String(x.n || '').slice(0, 80), ele: num(x.a) };
     }
-    const ents = homeEntries(), e = ents[clamp(S.homeIdx || 0, 0, Math.max(0, ents.length - 1))];
+    const ents = homeTop(), e = ents[clamp(S.homeIdx || 0, 0, Math.max(0, ents.length - 1))];
     if (e) { const t = entryTarget(e); if (t && Number.isFinite(t.lat)) return { lat: t.lat, lon: t.lon, name: e.name, ele: num(t.alt ?? e.alt) }; }
     if (S.me) return { lat: S.me.lat, lon: S.me.lon, name: 'Mein Standort', ele: null };
     return { lat: 46.5475, lon: 7.9851, name: 'Jungfraujoch', ele: 3466 };
@@ -18154,6 +18167,33 @@ ${wpts}
     }
     return L0;
   }
+  /* Startseite: höchstens 5 Orte. Gezählt wird jeder geöffnete Bericht (Gewicht halbiert sich nach 30 Tagen).
+     Bei 5 und mehr Favoriten: die 5 meistgenutzten davon (in der eigenen Reihenfolge); bei weniger Favoriten füllen die
+     am häufigsten angeschauten übrigen Orte auf. Der Standort zählt mit. Tagesbericht & Co. nutzen weiter alle Orte. */
+  const HOME_MAX = 5;
+  const useScore = (o) => (o ? o.n * 0.5 ** ((Date.now() - (o.at || 0)) / (30 * 864e5)) : 0);
+  function useNote(e) {
+    if (!e || e.k === 'me' || e.id == null) return;
+    const m = store.get('use', {}), k = favKey(e), o = m[k] || { n: 0 };
+    o.n += 1; o.at = Date.now();
+    o.e = { k: e.k, id: e.id, name: e.name, lat: e.lat, lon: e.lon, alt: e.alt ?? null, ext: !!e.ext };
+    m[k] = o;
+    const keys = Object.keys(m);
+    if (keys.length > 60) keys.sort((a, b) => useScore(m[a]) - useScore(m[b])).slice(0, keys.length - 60).forEach((x) => { delete m[x]; });
+    store.set('use', m);
+  }
+  function homeTop() {
+    const all = homeEntries(), me = all.filter((e) => e.k === 'me'), favs = all.filter((e) => e.k !== 'me');
+    const m = store.get('use', {}), max = Math.max(0, HOME_MAX - me.length);
+    if (favs.length >= max) {
+      return me.concat(favs.map((e, i) => ({ e, i, s: useScore(m[favKey(e)]) }))
+        .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, max).sort((a, b) => a.i - b.i).map((x) => x.e));
+    }
+    const extra = Object.entries(m)
+      .filter(([k, o]) => !FAV.has(k) && o && o.e && Number.isFinite(o.e.lat) && Number.isFinite(o.e.lon))
+      .sort((a, b) => useScore(b[1]) - useScore(a[1])).slice(0, max - favs.length).map(([, o]) => ({ ...o.e, auto: true }));
+    return me.concat(favs, extra);
+  }
   // Datengrundlage eines Eintrags (für Prognose und Messwerte)
   function entryTarget(e) {
     if (e.k === 's') {
@@ -18521,7 +18561,7 @@ ${wpts}
      und der Stundenkasten bleiben stehen. Weit genug gezogen, lädt die Startseite neu. */
   const DECK = { gap: 10, spread: 0, drag: null, moved: 0 };
   function deckLayout() {
-    const host = $('#locs'), cards = [...host.querySelectorAll('.loc[data-i]')], n = cards.length;
+    const host = $('#locs'), cards = [...host.querySelectorAll('.loc[data-i]')], n = cards.length, list = host.classList.contains('all-open');
     const gap = DECK.gap + DECK.spread, m = Math.min(2, n - 1);
     host.style.setProperty('--deck-gap', gap + 'px');
     host.style.setProperty('--deck-ext', (m * gap) + 'px');
@@ -18529,15 +18569,19 @@ ${wpts}
       const k = (+c.dataset.i - homeSel + n) % n;
       c.style.setProperty('--k', String(Math.min(k, 3)));
       c.style.zIndex = String(n - k);
-      c.classList.toggle('back', k > 0);
-      c.classList.toggle('gone', k > 2);
-      c.setAttribute('aria-hidden', k > 0 ? 'true' : 'false');
-      c.tabIndex = k > 0 ? -1 : 0;
+      c.classList.toggle('back', k > 0 && !list);
+      c.classList.toggle('gone', k > 2 && !list);
+      c.setAttribute('aria-hidden', k > 0 && !list ? 'true' : 'false');
+      c.tabIndex = k > 0 && !list ? -1 : 0;
     });
+    const btn = $('#btn-all-locs');
+    btn.hidden = n < 2 && !list;
+    btn.querySelector('.t').textContent = list ? 'Orte bearbeiten' : 'Alle Orte anzeigen';
+    btn.classList.toggle('edit', list);
     $('#locs-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === homeSel));
   }
   function deckSelect(i) {
-    const ents = homeEntries(), n = ents.length;
+    const ents = homeTop(), n = ents.length;
     if (!n) return;
     homeSel = ((i % n) + n) % n; S.homeIdx = homeSel; store.set('homeIdx', homeSel);
     renderSky(ents);
@@ -18546,7 +18590,7 @@ ${wpts}
   $('#locs-dots').addEventListener('click', (ev) => { const d = ev.target.closest('i[data-i]'); if (d) deckSelect(+d.dataset.i); });
   $('#locs').addEventListener('pointerdown', (ev) => {
     const card = ev.target.closest('.loc[data-i]');
-    if (!card || card.classList.contains('back') || $('#locs').querySelectorAll('.loc[data-i]').length < 2) return;
+    if (!card || card.classList.contains('back') || $('#locs').classList.contains('all-open') || $('#locs').querySelectorAll('.loc[data-i]').length < 2) return;
     DECK.drag = { card, id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, dx: 0, on: false };
     DECK.moved = 0;
   });
@@ -18602,7 +18646,7 @@ ${wpts}
     const hs = $('#home-scroll');
     hs.addEventListener('scroll', () => { if (!PULL.on) skyShift(); }, { passive: true });
     hs.addEventListener('touchstart', (ev) => {
-      PULL.ok = hs.scrollTop <= 0 && ev.touches.length === 1;
+      PULL.ok = hs.scrollTop <= 0 && ev.touches.length === 1 && !$('#locs').classList.contains('all-open');
       PULL.on = false;
       if (PULL.ok) { PULL.y0 = ev.touches[0].clientY; PULL.x0 = ev.touches[0].clientX; }
     }, { passive: true });
@@ -18630,7 +18674,7 @@ ${wpts}
     hs.addEventListener('touchend', end);
     hs.addEventListener('touchcancel', end);
   }
-  setInterval(() => { if (!S.view && !document.hidden) renderSky(homeEntries()); }, 5 * 60e3);
+  setInterval(() => { if (!S.view && !document.hidden) renderSky(homeTop()); }, 5 * 60e3);
 
   /* ───── Kacheln mit Mini-Karten ───── */
   const Z7 = 7;
@@ -18924,7 +18968,7 @@ ${wpts}
   /* ───── Aufbau und Aktualisierung ───── */
   function renderHome() {
     if (S.view) return;
-    const ents = homeEntries();
+    const ents = homeTop();
     homeSel = clamp(S.homeIdx || 0, 0, Math.max(0, ents.length - 1));
     renderSky(ents);
     renderLocs(ents);
@@ -18938,7 +18982,7 @@ ${wpts}
     try {
       await lfMeta().catch(() => null);
       const lf = lfLoad(force).catch(() => null);
-      const ents = homeEntries();
+      const ents = homeTop();
       if (force) for (const e of ents) HF.delete(entryTarget(e).id);
       await Promise.allSettled([lf, hourlyFor(ents.map(entryTarget))]);
       saveHF();
@@ -18953,7 +18997,21 @@ ${wpts}
   BUS.on('cams', rerenderHome);
   BUS.on('fc', rerenderHome);
   favListeners.add(() => { homeLoad(); if (!S.view) renderHome(); });
-  $('#btn-all-locs').addEventListener('click', () => navigate('orte'));
+  // «Alle Orte anzeigen» klappt die Liste auf; dann heisst der Knopf «Orte bearbeiten» (Verwaltung)
+  function locsList(on) {
+    $('#locs').classList.toggle('all-open', on);
+    deckLayout();
+    lessBtnSync();
+    if (!on) $('#home-scroll').scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  }
+  function lessBtnSync() {
+    const on = $('#locs').classList.contains('all-open') && !S.view;
+    const r = $('#locs').getBoundingClientRect();
+    $('#btn-less-locs').hidden = !(on && r.bottom > 120 && r.top < window.innerHeight - 60);
+  }
+  $('#btn-all-locs').addEventListener('click', () => { if ($('#locs').classList.contains('all-open')) navigate('orte'); else locsList(true); });
+  $('#btn-less-locs').addEventListener('click', () => locsList(false));
+  $('#home-scroll').addEventListener('scroll', () => { if ($('#locs').classList.contains('all-open')) lessBtnSync(); }, { passive: true });
   $('#btn-search').addEventListener('click', () => { navigate('orte'); focusLater($('#orte-q'), 350); });
   window.addEventListener('resize', debounce(() => { if (!S.view) renderHome(); }, 200));
 
@@ -19133,6 +19191,7 @@ ${wpts}
     if (seq !== repSeq || S.view !== 'ort') return;
     if (!e) { body.innerHTML = '<div class="msg err">Dieser Ort ist nicht (mehr) verfügbar.</div>'; $('#vh-title').textContent = 'Bericht'; return; }
     repEntry = e;
+    useNote(e);
     const t = entryTarget(e);
     $('#vh-title').textContent = e.name;
     $('#vh-sub').textContent = entrySub(e, t);
@@ -21409,6 +21468,7 @@ ${wpts}
     barColor();
     home.hidden = false;
     renderHome();
+    lessBtnSync();
     if (!view.hidden) {
       view.classList.remove('enter');
       view.classList.add('leave');
@@ -21418,6 +21478,7 @@ ${wpts}
     }
   }
   function showView(animate) {
+    $('#btn-less-locs').hidden = true;
     if (!view.hidden && !view.classList.contains('leave')) return;
     view.hidden = false;
     view.classList.remove('leave');
@@ -21914,7 +21975,7 @@ ${wpts}
     if (S.mode === 'anim') animTick();
     updCheck(); // höchstens alle 30 Minuten
     if (!S.view) {
-      if (!LFS.text || Date.now() - LFS.runAt > 50 * 60e3 || homeEntries().some((e) => { const h = HF.get(entryTarget(e).id); return !h || Date.now() - h.at > 60 * 60e3; })) homeLoad();
+      if (!LFS.text || Date.now() - LFS.runAt > 50 * 60e3 || homeTop().some((e) => { const h = HF.get(entryTarget(e).id); return !h || Date.now() - h.at > 60 * 60e3; })) homeLoad();
       else renderHome();
       if (!R.latest || Date.now() - R.listAt > 8 * 60e3) radarRefresh();
     }
