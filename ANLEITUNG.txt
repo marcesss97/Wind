@@ -1,14 +1,31 @@
 WINDSACK – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 15.8)
+Inhalt dieses Ordners (Version 15.9)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
+  skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
   windsack-bot.mjs         Skript der GitHub-Aktion (gehört neben index.html)
   .github/workflows/windsack.yml   die GitHub-Aktion (einmalig anlegen, siehe unten)
   windsack-workflow.yml    dieselbe Datei, sichtbar (der Ordner .github ist auf dem iPhone versteckt)
   matterhorn.jpg           Foto im Himmel der Startseite (gehört neben index.html, seit Version 11.5)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (unverändert)
+
+Neu in Version 15.9
+  Ersetzen auf GitHub: index.html. NEU hochladen (neben index.html): skitouren.html.
+  - Tourenplaner (Startseite → Winter → «Tourenplaner»): Lawinenrisiko nach der grafischen Reduktionsmethode (GRM) aus
+    dem aktuellen Bulletin und der Hangneigungskarte von swisstopo, im Stil von White Risk. Fünf Reiter:
+    Lage (Bulletin, Messstationen, Wetter, Webcams, Unfälle am gewählten Punkt), Touren (alle SAC-Skirouten im
+    Kartenausschnitt mit Tagesrisiko 0–3 grün/orange/rot und Schlüsselstellen), Planen (Route übernehmen oder zeichnen,
+    Höhenprofil, Schlüsselstellen, GRM-Grafik, Zeitplan, GPX), Vor Ort (Einzelhang mit Standort, Alarmzeichen,
+    3×3-Filter) und Wissen (nach Merkblatt «Achtung Lawinen!» SLF/KAT 2022). Kartenebene «Risiko nach GRM».
+    Der Knopf oben rechts öffnet den Planer auch als eigene Seite. Planungshilfe – ersetzt die eigene Beurteilung nicht.
+  - Die Kachel «Skitour planen» ist durch «Tourenplaner» ersetzt.
+  - Der alte Skitouren-Planer ist entfernt: In der Karte gibt es im Tourenwerkzeug die Aktivität «Skitour» und den
+    Lawinen-Check (Hangneigungsband, Schlüsselstellen, Zeitplan) nicht mehr, ebenso den Reiter «Schnee & Lawinen →
+    Skitouren». Skitouren plant man im Tourenplaner; das alte Lesezeichen «#/karte/skitour» führt dorthin.
+    Schneeschuh bleibt im Tourenwerkzeug der Karte, aber ohne Lawinen-Check; Wandern, Velo und Mountainbike sind
+    unverändert. Gespeicherte Touren der Aktivität «Skitour» öffnen sich als «Schneeschuh».
 
 Neu in Version 15.8 / 15.7
   Ersetzen auf GitHub: index.html.
