@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.9 · 28.11.2026">
+<meta name="windsack-version" content="16.10 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -839,7 +839,7 @@ a { color: var(--accent); }
 .sky-photo {
   position: absolute; inset: 0; pointer-events: none;
   background: url("taeschhorn.webp") no-repeat;
-  /* Täschhorn von Südsüdwesten (3D aus swissALTI3D mit Höhenlinien, Hintergrund durchsichtig): Gipfel im Bild bei
+  /* Täschhorn von Südsüdwesten (3D aus swissALTI3D, ohne Höhenlinien, Hintergrund durchsichtig): Gipfel im Bild bei
      798 × 273 px (bei 1000 px Höhe) → auf dem Telefon in der Mitte, 180 px von oben (zwischen Temperatur und Stundenkasten) */
   background-size: auto 1000px;
   background-position: calc(50vw - 798px) -93px;
@@ -2828,7 +2828,7 @@ details .as-desc { margin-top: 6px; }
     </header>
     <div class="home-scroll" id="home-scroll">
       <div class="sky" id="sky">
-        <!-- Bild: Täschhorn und Dom in 3D mit Höhenlinien (taeschhorn.webp neben index.html) -->
+        <!-- Bild: Täschhorn und Dom in 3D (taeschhorn.webp neben index.html) -->
         <canvas class="sky-stars" id="sky-stars" aria-hidden="true"></canvas>
         <div class="sky-photo" aria-hidden="true"></div>
         <div class="sky-in">
@@ -9763,7 +9763,7 @@ pako/dist/pako.esm.mjs:
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.9 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.10 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
