@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.12 · 28.11.2026">
+<meta name="windsack-version" content="16.13 · 28.11.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -9766,7 +9766,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.12 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.13 · 28.11.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -13700,7 +13700,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   // Niederschlagstyp: gleiche Stufen wie Regen (9 Klassen). Schnee = aufgehellte Regenfarben (Graublau, Flieder, Hellgrün …),
   // Schneeregen = Regenfarben mit Blaugrün gemischt; dazu ein Muster aus Flocken bzw. Flocken und Tropfen (66-anim.js)
   const SNOW_COLORS = [[186, 197, 205, 255], [133, 154, 255, 255], [134, 194, 167, 255], [150, 238, 150, 255], [248, 248, 150, 255], [255, 222, 140, 255], [255, 184, 132, 255], [250, 142, 132, 255], [214, 140, 236, 255]];
-  const MIX_COLORS = [[100, 170, 198, 255], [40, 124, 236, 255], [44, 158, 122, 255], [68, 214, 112, 255], [224, 234, 92, 255], [240, 196, 82, 255], [240, 150, 72, 255], [234, 96, 72, 255], [180, 80, 214, 255]];
+  const MIX_COLORS = [[122, 186, 222, 255], [40, 124, 236, 255], [44, 158, 122, 255], [68, 214, 112, 255], [224, 234, 92, 255], [240, 196, 82, 255], [240, 150, 72, 255], [234, 96, 72, 255], [180, 80, 214, 255]];
 
   /* ───── Felder zeichnen (auf das Raster): Temperatur und Bewölkung ─────
      Niederschlag und Niederschlagswahrscheinlichkeit sind Farbflächen mit festen Stufen → drawBands (unten). */
@@ -14907,19 +14907,56 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   const RAD_PAL = [flatPal(RADAR_COLORS.map((c) => c[1])), flatPal(MIX_COLORS), flatPal(SNOW_COLORS)];
   const PROB_PAL = [flatPal(PROB_COLORS.map((c) => c[1]))];
   const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  // Muster für Schnee (Flocken) und Schneeregen (Flocke und Tropfen im Wechsel): je Bildpunkt 4 Bit Deckkraft
+  /* Muster für Schnee und Schneeregen wie in der MeteoSchweiz-App: Schneekristalle (sechs Arme mit Verästelungen) in
+     zwei Grössen, bei Schneeregen dazu grosse und kleine Tropfen, unregelmässig verteilt. Eine Kachel von 92 Punkten
+     wiederholt sich nahtlos. Je Bildpunkt 4 Bit Deckkraft: links Schnee, rechts Schneeregen. */
   const FLAKES = new Map();
+  const FLAKE_LAYOUT = {
+    // [x, y, Art] in Bruchteilen der Kachel; Art: F = grosse Flocke, f = kleine Flocke, D = grosser Tropfen, d = kleiner
+    snow: [[0.17, 0.2, 'F'], [0.66, 0.58, 'F'], [0.45, 0.1, 'f'], [0.88, 0.3, 'f'], [0.3, 0.52, 'f'], [0.1, 0.78, 'f'], [0.58, 0.9, 'f'], [0.86, 0.82, 'f'], [0.42, 0.34, 'f']],
+    mix: [[0.17, 0.2, 'F'], [0.68, 0.6, 'F'], [0.47, 0.1, 'f'], [0.9, 0.36, 'f'], [0.3, 0.56, 'f'], [0.1, 0.84, 'f'], [0.6, 0.92, 'f'],
+      [0.86, 0.1, 'D'], [0.42, 0.38, 'D'], [0.2, 0.62, 'd'], [0.64, 0.3, 'd'], [0.92, 0.78, 'd'], [0.38, 0.8, 'd'], [0.04, 0.44, 'd']],
+  };
   function flakePattern(dpr) {
-    const n = Math.round(40 * dpr);
+    const n = Math.round(92 * dpr);
     if (FLAKES.has(n)) return FLAKES.get(n);
     const cv = document.createElement('canvas');
     cv.width = n * 2; cv.height = n;
     const g = cv.getContext('2d', { willReadFrequently: true });
-    g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 1.35 * dpr;
-    const flake = (x, y) => { const r = 5.4 * dpr; g.beginPath(); for (const a of [90, 30, 150]) { const dx = Math.cos((a * Math.PI) / 180) * r, dy = Math.sin((a * Math.PI) / 180) * r; g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); } g.stroke(); };
-    const drop = (x, y) => { const r = 2.9 * dpr; g.beginPath(); g.moveTo(x, y - 2 * r); g.bezierCurveTo(x + 1.4 * r, y - 0.1 * r, x + r, y + r, x, y + r); g.bezierCurveTo(x - r, y + r, x - 1.4 * r, y - 0.1 * r, x, y - 2 * r); g.fill(); };
-    flake(n * 0.25, n * 0.25); flake(n * 0.75, n * 0.75); // links: Schnee
-    flake(n + n * 0.25, n * 0.25); drop(n + n * 0.75, n * 0.75); // rechts: Schneeregen
+    g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+    // Schneekristall: sechs Arme, bei der grossen Flocke je zwei Ästchen
+    const flake = (x, y, big) => {
+      const r = (big ? 7.6 : 3.1) * dpr;
+      g.lineWidth = (big ? 1.5 : 1.25) * dpr;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 + Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+        g.moveTo(x, y); g.lineTo(x + ca * r, y + sa * r);
+        if (big) for (const [p, l] of [[0.5, 0.3], [0.78, 0.22]]) {
+          const bx = x + ca * r * p, by = y + sa * r * p;
+          for (const s2 of [-1, 1]) { const b = a + s2 * 0.8; g.moveTo(bx, by); g.lineTo(bx + Math.cos(b) * r * l, by + Math.sin(b) * r * l); }
+        }
+      }
+      g.stroke();
+    };
+    // Tropfen: Spitze oben rechts, unten rund
+    const drop = (x, y, big) => {
+      const r = (big ? 3.6 : 2.0) * dpr;
+      g.save(); g.translate(x, y); g.rotate(0.45);
+      g.beginPath(); g.moveTo(0, -2.1 * r);
+      g.bezierCurveTo(1.25 * r, -0.4 * r, 1.05 * r, r, 0, r); g.bezierCurveTo(-1.05 * r, r, -1.25 * r, -0.4 * r, 0, -2.1 * r);
+      g.fill(); g.restore();
+    };
+    const tile = (ox, list) => {
+      g.save(); g.beginPath(); g.rect(ox, 0, n, n); g.clip();
+      // nahtlos: jedes Zeichen auch um eine Kachel versetzt (am Rand angeschnittene erscheinen gegenüber)
+      for (const [fx, fy, k] of list) for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
+        const x = ox + fx * n + dx, y = fy * n + dy;
+        if (k === 'F' || k === 'f') flake(x, y, k === 'F'); else drop(x, y, k === 'D');
+      }
+      g.restore();
+    };
+    tile(0, FLAKE_LAYOUT.snow); tile(n, FLAKE_LAYOUT.mix);
     const d = g.getImageData(0, 0, n * 2, n).data, a = new Uint8Array(n * n);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) a[y * n + x] = (d[(y * 2 * n + x) * 4 + 3] >> 4) | ((d[(y * 2 * n + n + x) * 4 + 3] >> 4) << 4);
     const res = { a, n };
