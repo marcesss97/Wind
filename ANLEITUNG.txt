@@ -13,6 +13,14 @@ Inhalt dieses Ordners (Version 16.1)
 
 Neu in Version 16.1
   Ersetzen auf GitHub: index.html, skitouren.html UND windsack-bot.mjs.
+  - Tourenfinder (Tourenplaner → Touren): Ausgangsort und Umkreis wählen, Tag (heute/morgen) und Schneevorliebe
+    (Pulver/Firn/egal). Er zeigt die besten Regionen und schlägt SAC-Touren vor – aus Neuschnee der letzten 14 Tage,
+    Wind, Luft- und Oberflächentemperatur, Sonne und Exposition (SLF-Messwerte und MeteoSchweiz-Modell), verrechnet mit
+    dem Lawinenrisiko nach GRM. Neue Kartenebenen: SLF-Messwerte (Schneehöhe, Neuschnee 1–14 Tage, Wind, Temperatur,
+    Oberflächentemperatur), Neuschnee-Prognose und Lawinengelände ATH/CAT des SLF.
+  - Die GitHub-Aktion legt neu wx14.json an (Wetterverlauf 14 Tage an den Powder-Orten) und holt 14 Tage SLF-Neuschnee.
+  - Original-Symbole: Wettersymbole der MeteoSchweiz in ganz Windsack, Lawinenproblem-Icons der EAWS im Tourenplaner
+    (Rechte bei MeteoSchweiz bzw. EAWS, genannt in der Fusszeile; private, nicht kommerzielle Nutzung).
   - «Schnee & Lawinen» ist im Tourenplaner aufgegangen: Die Kachel gibt es nicht mehr. Lawinenbulletin, SLF-Messwerte,
     Neuschnee-Prognose (Powder) und Lawinenunfälle sind jetzt Kartenebenen im Tourenplaner (Startseite → Winter →
     «Tourenplaner»); der Tourenfinder zeigt dazu die Schneequalität. Alles zu Winter und Skitouren läuft auf dieser
