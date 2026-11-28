@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.4)
+Inhalt dieses Ordners (Version 16.5)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,29 @@ Inhalt dieses Ordners (Version 16.4)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.5
+  Ersetzen auf GitHub: index.html, windsack-bot.mjs, windsack-relais.js, wrangler.toml und .github/workflows/windsack.yml
+  (Inhalt wie windsack-workflow.yml).
+  - Mitteilungen automatisch anmelden (Obudir-Relais): Das Gerät meldet sich beim eigenen Cloudflare-Worker selbst an, die
+    GitHub-Aktion holt die Liste dort ab. Kein Code mehr ins Secret kopieren – auch nicht nach einer Neuinstallation
+    oder geänderter Auswahl. Das Secret WINDSACK_PUSH funktioniert weiterhin zusätzlich.
+    Einrichten (einmalig):
+      1. Cloudflare → Storage & Databases → KV → «Create namespace», Name z. B. obudir-push. Die ID in wrangler.toml
+         beim Eintrag [[kv_namespaces]] (binding = "SUBS") einsetzen.
+      2. Cloudflare → Workers & Pages → Worker «wind» → Settings → Variables and Secrets → «Add» → Typ Secret,
+         Name PUSH_TOKEN, Wert: eine lange Zufallszeichenfolge (z. B. aus einem Passwortgenerator).
+      3. GitHub → Repository → Settings → Secrets and variables → Actions: Secret OBUDIR_PUSH_TOKEN (derselbe Wert)
+         und Secret OBUDIR_RELAY (Adresse des Workers, z. B. https://wind.<konto>.workers.dev).
+      4. Obudir → Meldungen → Glocke → «Einrichten» aufklappen → Relais-Adresse eintragen → «Relais». Danach
+         Mitteilungen ein- (bzw. aus- und wieder ein-)schalten.
+    Prüfen: Die Adresse des Workers im Browser zeigt «push: true», sobald der Speicher verbunden ist.
+  - Sicherung und Wiederherstellung (Zahnrad oben rechts → Abschnitt «Sicherung»): «Sicherung erstellen» speichert «Meine Orte»,
+    Einstellungen und gespeicherte Touren (auch die des Tourenplaners) in der Datei obudir-sicherung-JJJJ-MM-TT.json; auf dem
+    iPhone «In Dateien sichern» (iCloud Drive). «Sicherung laden» stellt alles wieder her. Wichtig vor dem Löschen des
+    Home-Bildschirm-Symbols (jede Web-App hat dort ihren eigenen Speicher). Nach 30 Tagen ohne Sicherung weist das Info-Blatt darauf hin.
+    Mitteilungen müssen nach dem Laden neu eingeschaltet werden (das Abo gehört zum Symbol); die Auswahl, was gemeldet wird,
+    und die Schlüssel für die GitHub-Aktion bleiben erhalten.
 
 Neu in Version 16.4
   Ersetzen auf GitHub: index.html UND taeschhorn.webp.

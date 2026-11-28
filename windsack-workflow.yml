@@ -35,6 +35,8 @@ jobs:
       - name: Daten holen, Mitteilungen senden
         env:
           WINDSACK_PUSH: ${{ secrets.WINDSACK_PUSH }}
+          OBUDIR_RELAY: ${{ secrets.OBUDIR_RELAY || vars.OBUDIR_RELAY }}
+          OBUDIR_PUSH_TOKEN: ${{ secrets.OBUDIR_PUSH_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
