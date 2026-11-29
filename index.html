@@ -14736,7 +14736,15 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       return (arr[o] * (1 - fx) + arr[o + 1] * fx) * (1 - fy) + (arr[o + W] * (1 - fx) + arr[o + W + 1] * fx) * fy;
     };
     let wet = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    // Bereich: nasse Fläche beider Stunden an ihrer verschobenen Lage, mit Rand für die schwachen Ausläufer
+    const M = 8, box = [W, H, -1, -1];
+    for (const [bb, dy, dx, use] of [[A.bb, -ay, -ax, w < 1], [B.bb, -by, -bx, w > 0]]) {
+      if (!bb || !use) continue;
+      box[0] = Math.min(box[0], bb[0] + dx - M); box[1] = Math.min(box[1], bb[1] + dy - M);
+      box[2] = Math.max(box[2], bb[2] + dx + M); box[3] = Math.max(box[3], bb[3] + dy + M);
+    }
+    const bx0 = Math.max(0, Math.floor(box[0])), by0 = Math.max(0, Math.floor(box[1])), bx1 = Math.min(W - 1, Math.ceil(box[2])), by1 = Math.min(H - 1, Math.ceil(box[3]));
+    for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
       const a = w < 1 ? samp(A.lv, y + ay, x + ax) : 0, b = w > 0 ? samp(B.lv, y + by, x + bx) : 0;
       const v = a * (1 - w) + b * w;
       if (v < 0.5) continue;
@@ -14751,10 +14759,10 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
        ½ → 1.5 °C (Schneeregen), 0 → 5 °C (Regen); dazwischen fliessend. */
     const tq = new Uint8Array(N).fill(254);
     let cold = false;
-    for (let i = 0; i < N; i++) if (g[i]) { const f = sn[i] / 255; tq[i] = Math.round(clamp(TQ(5 - 7 * f), 0, 254)); if (f > 0.2) cold = true; }
+    for (let y = by0; y <= by1; y++) for (let i = y * W + bx0, e = y * W + bx1; i <= e; i++) if (g[i]) { const f = sn[i] / 255; tq[i] = Math.round(clamp(TQ(5 - 7 * f), 0, 254)); if (f > 0.2) cold = true; }
     const r = { g, tq, cold, wet, bb: wet ? [x0, y0, x1, y1] : null };
     IC1.grids.set(t, r);
-    if (IC1.grids.size > 8) IC1.grids.delete(IC1.grids.keys().next().value);
+    if (IC1.grids.size > 6) IC1.grids.delete(IC1.grids.keys().next().value);
     return r;
   }
   // Stunden um die Zeitpunkte ab Bild i vorladen (die nächsten paar Stunden)
@@ -14762,6 +14770,13 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     const H = IC1.idx ? IC1.idx.hours : [];
     let n = 0;
     for (const h of H) { if (ic1Mid(h) < t - 36e5) continue; if (!IC1.hours.has(h.f)) ic1Hour(h).catch(() => null); if (++n >= 4) break; }
+  }
+  // Während des Abspielens: die nächsten zwei Prognosebilder schon rechnen (zwischen zwei Bildern ist Zeit dafür)
+  function ic1Ahead(i) {
+    const run = () => {
+      for (const j of [i + 1, i + 2]) { const f = AN.frames[j]; if (f && f.src === 'icon' && ic1Ready(f.t) && !IC1.grids.has(f.t)) { ic1Grid(f.t); return; } }
+    };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 60 }); else setTimeout(run, 0);
   }
   async function showIcon(fr, token) {
     const pr = ic1Pair(fr.t);
@@ -14780,6 +14795,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     show(AN.rLayer, !!(G && G.wet));
     animNote(!G ? 'Prognosebild fehlt' : G.wet ? '' : 'Kein Niederschlag erwartet');
     ic1Prefetch(fr.t);
+    ic1Ahead(AN.frames.indexOf(fr));
   }
 
   function buildFrames() {
@@ -14895,10 +14911,10 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     RUL.set({
       frames: F, idx: startIdx(F), rows: animRows(F), legend: animLegend(),
       playFrom: Math.max(0, F.findIndex((f) => f.t >= F[startIdx(F)].t - 3 * 36e5)),
-      // Abspielen. Niederschlag (Radar und Prognose): jedes Bild einzeln, also 5-Minuten-Sprünge, je 240 ms.
-      // Übrige Reiter: Messbilder einzeln, Modellschritte in 10-Minuten-Sprüngen, je 120 ms.
-      speed: AN.tab === 'precip' ? 240 : 120, stride: (i) => (AN.tab !== 'precip' && F[i] && F[i].kind !== 'obs' ? 2 : 1),
-      onChange: animShow, ready: frameReady,
+      // Abspielen wie in der MeteoSchweiz-App: Niederschlag (Radar und Prognose) jedes 5-Minuten-Bild, je 110 ms.
+      // Übrige Reiter: Messbilder einzeln, Modellschritte in 10-Minuten-Sprüngen, je 110 ms.
+      speed: 110, stride: (i) => (AN.tab !== 'precip' && F[i] && F[i].kind !== 'obs' ? 2 : 1),
+      onChange: animShow, ready: frameReady, onStop: () => { if (S.mode === 'anim' && AN.cur && AN.rLayer && map.hasLayer(AN.rLayer)) paintBands(); },
     }, { keep });
     placeFabs();
   }
@@ -15024,7 +15040,8 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     const pad = 0.1, x0 = -sz.x * pad, y0 = -sz.y * pad, w = sz.x * (1 + 2 * pad), h = sz.y * (1 + 2 * pad);
     // Auflösung: bis 1.5 Gerätepunkte je Punkt, aber höchstens rund 1.4 Mio. Bildpunkte (grosse Bildschirme: gröber,
     // damit ein Bild der Animation nicht länger rechnet, als es gezeigt wird); in Schritten von 0.05
-    const dpr = Math.max(0.5, Math.floor(Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(1.4e6 / (w * h))) * 20) / 20);
+    const px0 = RUL.playing ? 0.75e6 : 1.4e6;
+    const dpr = Math.max(0.5, Math.floor(Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(px0 / (w * h))) * 20) / 20);
     const cw = Math.round(w * dpr), ch = Math.round(h * dpr), cv = AN.rcv;
     if (cv.width !== cw || cv.height !== ch || !AN.rimg) { cv.width = cw; cv.height = ch; AN.rimg = AN.rctx.createImageData(cw, ch); }
     const img = AN.rimg, px = img.data;
@@ -16296,8 +16313,10 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 
     // Abspielen: vom aktuellen Punkt bis zum Ende, dann wieder ab dem Startpunkt
     function stop() {
+      const was = playing;
       playing = false; clearTimeout(timer);
       play.innerHTML = IC.play; play.setAttribute('aria-label', 'Animation abspielen');
+      if (was && cfg && cfg.onStop) cfg.onStop(); // angehalten: Bild wieder in voller Schärfe
     }
     function start() {
       if (!cfg || n() < 2) return;
