@@ -14,6 +14,11 @@ Inhalt dieses Ordners (Version 16.15)
 
 Neu in Version 16.15
   Ersetzen auf GitHub: index.html.
+  - Animationen flüssiger: 110 ms je Bild statt 240 ms (wie die MeteoSchweiz-App). Beim Abspielen wird gröber gezeichnet,
+    angehalten wieder fein; die ICON-Prognose rechnet nur noch im nassen Bereich und die nächsten Bilder im Voraus.
+
+Neu in Version 16.15
+  Ersetzen auf GitHub: index.html.
   - Karte → Ebene «GeoCover – geologische Vektordaten»: Ein Tipp auf die Karte zeigt in der Punktinfo die geologischen
     Schichten an dieser Stelle (von oben nach unten): Einheit, Gestein, Tektonik, Alter, Originalbeschreibung, dazu Links
     zum Stratigraphie-Lexikon (strati.ch) und zu den Erläuterungen des Geologischen Atlas (PDF). Die oberste angetippte
