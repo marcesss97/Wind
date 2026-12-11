@@ -1,0 +1,95 @@
+/* ══════════ Panels «Vor Ort» und «Wissen» (nur Ergänzungen; Tokens und Komponenten aus styles.css) ══════════ */
+
+/* Aufklappbare Karte (details/summary im Stil der Cards) */
+.fold { overflow: hidden; padding: 0; }
+.fold > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
+.fold-title { display: block; font-size: 16px; line-height: 24px; font-weight: 600; }
+.fold-sub { display: block; font-size: 14px; line-height: 20px; color: var(--text-muted); }
+.fold > summary > .ic { color: var(--text-muted); transform: rotate(180deg); transition: transform .15s; }
+.fold[open] > summary > .ic { transform: none; }
+.fold[open] > summary { border-bottom: 1px solid var(--border); }
+.fold-body { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.more > summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; }
+.more[open] > summary { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .fold > summary > .ic { transition: none; } }
+
+/* Hinweisfeld */
+.callout { display: flex; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); font-size: 14px; line-height: 20px; }
+.callout .ic { margin-top: 2px; color: var(--text-muted); }
+.callout p + p { margin-top: 8px; }
+.callout-title { font-weight: 600; }
+.callout.info { background: var(--primary-tint); border-color: var(--primary-soft); }
+.callout.info .ic { color: var(--primary); }
+.callout.warn { background: var(--warn-bg); border-color: var(--warning); }
+.callout.warn .ic { color: var(--warning); }
+.callout.err { background: var(--err-bg); border-color: var(--error); }
+.callout.err .ic { color: var(--error); }
+.callout.err .callout-title { color: var(--error); }
+
+/* Gefahrenstufen- und Problem-Karten im Wissen */
+.fold .danger-word { font-size: 22px; line-height: 28px; }
+.vo-dsub { font-size: 14px; line-height: 20px; font-weight: 600; }
+.vo-dbody, .vo-pbody { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.vo-pbody { padding-top: 0; }
+.vo-gap { margin-top: 4px; }
+.vo-zoneitem { display: flex; gap: 8px; align-items: flex-start; }
+.vo-zoneitem .dot { margin-top: 7px; flex: none; }
+.vo-zoneitem .prose { font-size: 14px; line-height: 20px; }
+.fold .prose { hyphens: manual; }
+.vo-q { color: var(--text-subtle); }
+.vo-q ul { font-size: 14px; line-height: 20px; }
+
+/* Standort / Hang */
+.vo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.vo-pick .btn { flex: 1 1 200px; }
+.vo-pick .card-sub { flex: 1 1 140px; }
+.vo-line { display: flex; gap: 12px; align-items: flex-start; }
+.vo-lv { display: inline-flex; flex: none; border-radius: var(--r-ctl); background: var(--lc); }
+.vo-hint { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.vo-hint .btn-link { min-height: 32px; font-size: 12px; line-height: 16px; vertical-align: baseline; }
+.vo-hint .badge { margin-right: 4px; }
+
+/* Ergebnis: Karte mit Zonenfarbe wie die Gefahrenstufen-Karte */
+.z-0 { --zc: var(--risk0); --zt: #000; }
+.z-1 { --zc: var(--risk1); --zt: #000; }
+.z-2 { --zc: var(--risk2); --zt: #fff; }
+.vo-result { border: 2px solid var(--zc); border-radius: var(--r-card); overflow: hidden; background: var(--surface); }
+.vo-head { padding: 12px 16px; background: var(--zc); color: var(--zt); }
+.vo-kicker { font-size: 12px; line-height: 16px; font-weight: 600; }
+.vo-zone { font-size: 26px; line-height: 32px; font-weight: 600; }
+.vo-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.vo-lead { font-size: 18px; line-height: 26px; font-weight: 600; }
+.vo-facts td:last-child { white-space: normal; }
+.vo-areas tr.on td { font-weight: 600; background: var(--primary-tint); }
+.vo-areas tr.on td:first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); padding-left: 8px; }
+
+/* Eingaben */
+.vo-aspect { display: flex; align-items: center; gap: 16px; }
+.vo-rose .ic-rose { width: 144px; height: 144px; }
+.rose-pick .rose-sector { cursor: pointer; }
+.rose-pick .rose-sector:hover:not(.on) { fill: var(--primary-tint); }
+.rose-pick .rose-sector:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rose-pick .rose-label { pointer-events: none; }
+.vo-seg { display: flex; }
+.vo-seg + .vo-seg { margin-top: 8px; }
+.vo-seg button { flex: 1; height: 44px; padding: 0 4px; }
+.vo-seg button:disabled { opacity: .45; cursor: not-allowed; }
+.vo-note { font: inherit; font-size: 14px; height: auto; padding: 8px 12px; resize: vertical; line-height: 20px; }
+
+/* Checklisten */
+.vo-opt { display: flex; align-items: center; gap: 12px; flex: 1; min-height: 24px; cursor: pointer; font-size: 16px; line-height: 24px; }
+.vo-opt input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.vo-opt.alarm input { accent-color: var(--error); }
+.vo-opt input:checked + span { font-weight: 600; }
+.vo-cell { display: flex; flex-direction: column; gap: 8px; }
+.vo-cell + .vo-cell { padding-top: 16px; border-top: 1px solid var(--border); }
+.vo-cell .vo-opt { min-height: 40px; }
+.vo-bar { height: 8px; border-radius: 4px; background: var(--surface-active); overflow: hidden; }
+.vo-bar i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s; }
+
+@media (max-width: 760px) {
+  .vo-zone { font-size: 22px; line-height: 28px; }
+  .vo-rose .ic-rose { width: 120px; height: 120px; }
+}

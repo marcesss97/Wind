@@ -1,0 +1,315 @@
+/* ══════════════════════════ 00 · Konfiguration ══════════════════════════
+   Alle Adressen, Konstanten und Farben an einer Stelle. Sonst keine Literale im Code. */
+const CFG = (() => {
+  const DATA_REPO = 'marcesss97/Wind'; // Datenspiegel der Windsack-GitHub-Aktion (Zweig «data», mit CORS)
+  // Lawinengelände des SLF (ATH: Anriss, Auslauf, Folgen · CAT: Anriss- und Auslaufzonen); Kachelordnung z/y/x
+  const slfTiles = (id) => `https://map.slf.ch/public/mapcache/wmts/1.0.0/${id}/default/GoogleMapsCompatible/{z}/{y}/{x}.png`;
+  const wmts = (layer, ext) => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
+  const ZONE_WORDS = ['grün', 'orange', 'rot'];   // Risikozonen als Farbwort (Reihenfolge risk)
+  const PULVER_ASPECTS = ['NW', 'N', 'NE', 'E'];   // Expositionen des Presets «Pulver sicher» und Vorgabe beim Einschalten der Zeile
+  return Object.freeze({
+    version: '1.0',
+    url: {
+      bulletin: 'https://aws.slf.ch/api/bulletin/caaml/de/geojson',
+      mirror: (f) => `https://raw.githubusercontent.com/${DATA_REPO}/data/${f}?t=${Math.floor(Date.now() / 3e5)}`,
+      stationsDirect: 'https://measurement-api.slf.ch/public/api/imis/stations',
+      stationPage: (code) => `https://whiterisk.ch/de/conditions/measurements/station/IMIS/${encodeURIComponent(code)}`,
+      identify: 'https://api3.geo.admin.ch/rest/services/api/MapServer/identify',
+      search: 'https://api3.geo.admin.ch/rest/services/api/SearchServer',
+      profile: 'https://api3.geo.admin.ch/rest/services/profile.json',
+      forecast: 'https://api.open-meteo.com/v1/forecast',
+      slopeTile: (z, x, y) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.hangneigung-ueber_30/default/current/3857/${z}/${x}/${y}.png`,
+      demTile: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,
+      slfBulletinPage: 'https://whiterisk.ch/de/conditions',
+      osrmTable: 'https://router.project-osrm.org/table/v1/driving/',   // Autofahrzeit (OpenStreetMap, öffentlicher Dienst)
+      ptConnections: 'https://transport.opendata.ch/v1/connections',       // ÖV-Reisezeit (Schweiz)
+    },
+    // Kartenebenen (swisstopo WMTS, Web-Mercator)
+    base: [
+      { id: 'winter', name: 'Winterkarte', url: wmts('ch.swisstopo.pixelkarte-farbe-winter', 'jpeg') },
+      { id: 'lk', name: 'Landeskarte', url: wmts('ch.swisstopo.pixelkarte-farbe', 'jpeg') },
+      { id: 'foto', name: 'Luftbild', url: wmts('ch.swisstopo.swissimage', 'jpeg') },
+    ],
+    overlays: [
+      { id: 'slope', name: 'Hangneigung über 30°', url: wmts('ch.swisstopo.hangneigung-ueber_30', 'png'), opacity: 0.55, on: true, minZoom: 12 },
+      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true, minZoom: 11 },
+      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1, minZoom: 11 },
+      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true, minZoom: 11 },
+      { id: 'ath', name: 'Lawinengelände ATH (SLF)', url: slfTiles('ch.slf.terrainclassification-hom'), opacity: 0.7, minZoom: 11 },
+      { id: 'cat', name: 'Lawinengelände CAT (SLF)', url: slfTiles('ch.slf.terrainclassification-hybr'), opacity: 0.7, minZoom: 11 },
+      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6, minZoom: 11 },
+    ],
+    attribution: 'Karten © swisstopo · Bulletin, Messwerte © SLF (CC BY 4.0) · Wetter Open-Meteo/MeteoSchweiz · Höhenmodell Mapzen Terrarium · Lawinen-Icons © EAWS',
+    view: { lat: 46.75, lon: 9.0, zoom: 8 },
+
+    // Gefahrenstufen (EAWS-Farben, wie im SLF-Bulletin)
+    levels: {
+      0: { key: 'no_rating', name: 'Keine Angabe', color: '#c8c8c8' },
+      1: { key: 'low', name: 'gering', color: '#ccff66' },
+      2: { key: 'moderate', name: 'mässig', color: '#ffff00' },
+      3: { key: 'considerable', name: 'erheblich', color: '#ff9900' },
+      4: { key: 'high', name: 'gross', color: '#ff0000' },
+      5: { key: 'very_high', name: 'sehr gross', color: '#640000' },
+    },
+    subLabel: { minus: '−', neutral: '=', plus: '+' },
+    problems: {
+      new_snow: 'Neuschnee',
+      wind_slab: 'Triebschnee',
+      persistent_weak_layers: 'Altschnee',
+      wet_snow: 'Nassschnee',
+      gliding_snow: 'Gleitschnee',
+      no_distinct_avalanche_problem: 'Kein ausgeprägtes Lawinenproblem',
+      favourable_situation: 'Günstige Situation',
+    },
+    // Lawinenprobleme, die die GRM nicht steuert (Gleitschnee hängt nicht an der Steilheit nach GRM)
+    grmIgnore: ['gliding_snow'],
+
+    // Hangneigungskarte swisstopo: Farbe → Klasse (Mitte in Grad)
+    slopeClasses: [
+      { rgb: [242, 229, 10], cls: 1, mid: 32.5, name: '30–35°' },
+      { rgb: [244, 111, 36], cls: 2, mid: 37.5, name: '35–40°' },
+      { rgb: [222, 5, 91], cls: 3, mid: 42.5, name: '40–45°' },
+      { rgb: [200, 137, 187], cls: 4, mid: 47.5, name: '45–50°' },
+      { rgb: [75, 75, 75], cls: 5, mid: 52.5, name: 'über 50°' },
+    ],
+    slopeZoom: 15,   // Zoomstufe für Neigungsklassen (≈ 3 m/Pixel)
+    demZoom: 13,     // Zoomstufe für Höhe/Exposition (Terrarium)
+    treeline: 2000,  // «Waldgrenze» im Bulletin → Meter
+
+    /* Grafische Reduktionsmethode (GRM) nach Merkblatt «Achtung Lawinen!» (SLF/KAT 2022, S. 1).
+       Die Grafik hat diagonale Übergänge; Grenzen aus der Grafik abgelesen (±0.5°), linear in g:
+         grün → orange ab  orange.a − orange.b · g   (gering 39°, mässig 34°, erheblich 29°)
+         orange → rot  ab  red.a − red.b · g         (mässig 41°, erheblich 36°, gross 31.5°)
+       g = Gefahrenstufe ± ⅓ (Unterstufe −/+). Ausserhalb der Kernzone: eine Stufe tiefer (Merkblatt).
+       Massgebende Neigung: steilste Stelle (ca. 20 × 20 m) im Hangbereich – gering/mässig: Bereich der Spur,
+       erheblich: ganzer Hang, gross: ganzer Hang inkl. Auslauf. Umkreise unten sind eine Näherung dafür. */
+    grm: {
+      orange: { a: 43.8, b: 4.9 },
+      red: { a: 50.3, b: 4.7 },
+      outsideCore: 1,
+      radiusM: [
+        { gMax: 2.5, m: 10 },   // Bereich der Spur (Fenster auf der Spur, ±10 m Linienungenauigkeit)
+        { gMax: 3.5, m: 40 },   // ganzer Hang (Näherung)
+        { gMax: 9, m: 80 },    // ganzer Hang inkl. Auslauf (Näherung)
+      ],
+      windowM: 20,       // steilste Stelle ca. 20 × 20 m: Mittelwert der Neigung im Fenster (nicht Einzelpixel)
+      routeWindowM: 250, // Routenwert = Mittel über die riskantesten 250 m (Schmudlach & Köhler, ISSW 2016)
+      source: 'GRM nach SLF/KAT-Merkblatt «Achtung Lawinen!» 2022 (Grenzen aus der Grafik abgelesen)',
+    },
+    risk: [
+      { max: 1, name: 'geringes Risiko', color: '#3aa35b' },
+      { max: 2, name: 'erhöhtes Risiko', color: '#f08c00' },
+      { max: 3, name: 'hohes Risiko', color: '#d42020' },
+    ],
+    aspects8: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+    /* Bezeichnungen (eine Quelle): Himmelsrichtung ausgeschrieben (Reihenfolge aspects8; «Nordhang» = dir + 'hang') und Risikozone als Farbwort (Reihenfolge risk) */
+    labels: { dir: ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'], zone: ZONE_WORDS },
+    aspectDe: { N: 'N', NE: 'NO', E: 'O', SE: 'SO', S: 'S', SW: 'SW', W: 'W', NW: 'NW' },
+
+    /* Gehzeit (im Tool einstellbar). Aufstieg: Zeit für Höhe und Zeit für Strecke, der grössere Wert plus
+       die Hälfte des kleineren (DAV, Tourenplanung Winter). Abfahrt: etwa ein Drittel der Aufstiegszeit (DAV). */
+    /* Verhältnisse (Schneequalität) – eigene Planungshilfe, Schwellen als Faustregeln:
+       Neuschnee zählt mit Gewicht decay^Tage (ältere Tage weniger); ab freshEff cm «frisch».
+       Wind seit dem Schneefall: Böen ab stormGust oder Mittelwind ab stormWind km/h → verfrachtet/windgepresst.
+       Wärme: Tage mit Höchsttemperatur über warmT °C → feucht/verharscht (Sonnenhänge zuerst).
+       Firn: in 2 von 3 Tagen Nacht unter refreezeT, Tag über firnT °C und mind. firnSunH h Sonne.
+       Nass: Nächte über noRefreezeT °C (kein Wiedergefrieren). Oberfläche gemessen über wetTss °C → feucht.
+       Sonnenharsch: ab sunCrustH Stunden Sonne seit dem Schneefall an Sonnenhängen.
+       Temperaturen des Modells auf die Zielhöhe umgerechnet mit lapse °C je 100 m. */
+    cond: {
+      days: 14, decay: 0.85, snowDay: 5, freshEff: 8,
+      stormGust: 70, stormWind: 45, breezeGust: 50,
+      warmT: 1, hotT: 4, refreezeT: -1, firnT: 2, firnSunH: 4, noRefreezeT: 0,
+      wetTss: -0.5, coldTss: -5, thinHs: 30, sunCrustH: 8, powderEff: 25,
+      lapse: 0.65, stationKm: 20, stationDz: 600, wxMaxKm: 40, regionElev: 2300,
+      sunnyFrom: 90, sunnyTo: 270,
+      types: { pulver: 'Pulverschnee', firn: 'Firn', wind: 'Windgepresst', feucht: 'Feucht / verharscht', nass: 'Nassschnee', alt: 'Altschnee', wenig: 'Wenig Schnee' },
+      short: { pulver: 'Pulver', firn: 'Firn', wind: 'Wind', feucht: 'Feucht', nass: 'Nass', alt: 'Altschnee', wenig: 'Wenig Schnee' },   // Kurzform für enge Zeilen (Startliste)
+      /* Gesamtpunktzahl einer Tour («Empfehlung») = Schneequalität × Risikofaktor:
+           Punkte = score (0–100, Conditions, nach Schneevorliebe) × risk[Zone der Route]
+         Zone = Routenrisiko nach GRM (CFG.risk): grün 1, orange 0.55, rot 0.15. Der Filter «Max. Risiko» schliesst Zonen ganz aus.
+         Reihenfolge der Auswertung (Warteschlange): Eignung der Region (0–100) minus distPenalty × (Distanz / Umkreis),
+         d. h. zuerst Routen aus den besten Regionen, bei gleicher Eignung die nächsten. */
+      rank: { risk: [1, 0.55, 0.15], distPenalty: 40 },
+    },
+    /* Tourensuche (Finder, Search): Standardumkreis, Anzahl Routen, Parallelität */
+    finder: {
+      kmDefault: 30,          // Umkreis, wenn der gespeicherte Auftrag keinen hat
+      maxRoutes: 150,         // so viele Routen werden zuerst ausgewertet (aussichtsreichste zuerst)
+      moreRoutes: 100,        // so viele kommen mit «Weitere auswerten» dazu
+      parallel: 3,            // gleichzeitige Auswertungen (Tour.analyze)
+    },
+    /* Winter-Ebenen der Karte: Neuschnee-Summen (Tage; die Stationsdaten reichen 8 Tage zurück) und Zoomstufen der Marker */
+    winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11 },
+    time: { upHmH: 400, flatKmH: 4, downFactor: 1 / 3 },
+
+    /* Anreise (Modul Travel). Auto: eine Tabellenabfrage OSRM für viele Ziele (höchstens carBatch je Abruf).
+       ÖV: Verbindung je Ziel, Abfahrt am gewählten Tag ab ptDepart, nur für die besten ptTop Treffer, ptParallel gleichzeitig. */
+    travel: { carBatch: 90, ptTop: 15, ptParallel: 2, ptDepart: '06:00', cacheH: 12 },
+
+    /* Parameter der Tourensuche (Modul Filter). Jeder Parameter ist «Grenze» (hard: Tour fällt weg) oder «Vorliebe»
+       (Abzug penalty × Erfüllungsgrad an der Gesamtpunktzahl). null = Parameter aus.
+       slope: Klasse nach steilster Stelle der Route (Spurbereich, Risk-Schlüsselstellen): flach < 30°, moderat 30–35°, steil ≥ 35°.
+       Lee: Expositionen gegenüber der Windrichtung seit dem Schneefall (± 67.5°), zählt ab leeWind km/h. */
+    filter: {
+      slopeClasses: [{ k: 'flach', max: 30 }, { k: 'moderat', max: 35 }, { k: 'steil', max: 90 }],
+      leeWind: 20, leeSpread: 67.5,
+      penalty: { asc: 0.25, upTime: 0.2, travel: 0.3, aspects: 0.3, slope: 0.2, newSnow: 0.3, tSnow: 0.2, tAfter: 0.25, wind: 0.25, lee: 0.25, level: 0.5, risk: 0.5 },
+      defaults: {
+        asc: { v: [0, 2000], hard: false }, upTime: { v: null, hard: false }, travel: { v: { mode: 'car', maxMin: 150 }, hard: true },
+        aspects: { v: null, hard: false }, lee: { v: true, hard: false }, slope: { v: null, hard: false },
+        newSnow: { v: { days: 3, min: 0 }, hard: false }, tSnow: { v: null, hard: false }, tAfter: { v: null, hard: false },
+        wind: { v: null, hard: false }, level: { v: 3, hard: true }, risk: { v: 1, hard: true }, pref: 'egal',
+      },
+      presets: {
+        pulver: { label: 'Pulver sicher', pref: 'pulver', aspects: { v: PULVER_ASPECTS, hard: false }, newSnow: { v: { days: 3, min: 15 }, hard: false },
+          tSnow: { v: -2, hard: false }, tAfter: { v: 1, hard: false }, wind: { v: 40, hard: false }, lee: { v: true, hard: false },
+          slope: { v: 'moderat', hard: false }, level: { v: 3, hard: true }, risk: { v: 1, hard: true } },
+        firn: { label: 'Firn', pref: 'firn', aspects: { v: ['E', 'SE', 'S', 'SW', 'W'], hard: false }, newSnow: { v: { days: 3, min: 0 }, hard: false },
+          lee: { v: false, hard: false }, level: { v: 3, hard: true }, risk: { v: 1, hard: true } },
+        kurz: { label: 'Kurz & nah', asc: { v: [300, 900], hard: true }, upTime: { v: 150, hard: true }, travel: { v: { mode: 'car', maxMin: 75 }, hard: true },
+          level: { v: 3, hard: true }, risk: { v: 1, hard: true } },
+      },
+    },
+
+    /* Routenoptimierung (Modul Router): günstigste Aufstiegsspur über ein Geländeraster (A*).
+       Kosten je Schritt in Minuten: Gehzeit (DAV wie CFG.time) × Steilheitsfaktor der Spur + Risiko (GRM-Wert r am Zielfeld).
+       Raster cellM m, Rand marginM um Start/Ziel, höchstens maxCells Felder. Spursteigung (Höhe/Strecke) über trackMax
+       kostet Spitzkehren (Faktor 1 + kink × Überschuss²); Gelände über blockDeg ist gesperrt.
+       Risiko: Zuschlag riskMin × max(0, r − riskFree)² Minuten je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. */
+    router: { cellM: 20, marginM: 1200, maxCells: 260000, trackMax: 0.42, kink: 30, blockDeg: 45, steepDeg: 40, steepMin: 6,
+      riskFree: 0.6, riskMin: 25, redMin: 60, downMin: 0.03, yieldEvery: 15000, simplifyM: 6,
+      blockM: 200,          // Kantenlänge der Blöcke, für die die Bulletin-Region einmal bestimmt wird (m)
+      maxSpanM: 15000,      // grösster Abstand zweier aufeinanderfolgender Punkte (m)
+      maxUnder30: 29.9,     // DEM-Neigung ohne Klasse der Hangneigungskarte (wie Terrain)
+      flatDeg: 0.5,         // darunter ist die Exposition unbestimmt (wie Terrain)
+      footSamples: 6,       // höchstens so viele Neigungspixel je Richtung im Fussabdruck einer Zelle
+      steepK: 10,           // Steilheitszuschlag: Kosten × (1 + K·max(0, Neigung − steepDeg)/10)²
+      protectM: 60 },       // Umkreis um Start/Ziel/Wegpunkte, in dem Zellen ≥ blockDeg nicht gesperrt sind (Gipfelaufbau)
+
+    gpx: { creator: 'Skitourenplaner', minSpacingM: 10 },   // GPX-Export/-Import (U.gpx): Programmname, Punkte dichter als so viele m werden beim Lesen ausgelassen
+
+    /* Ortsbezeichnungen der Ortssuche (Places.parseLabel): Kantonskürzel und Objektart am Anfang («Hauptgipfel Schwarzhorn (GR) - Davos»: wird entfernt) */
+    places: {
+      cantons: { AG: 'Aargau', AI: 'Appenzell I. Rh.', AR: 'Appenzell A. Rh.', BE: 'Bern', BL: 'Basel-Landschaft', BS: 'Basel-Stadt', FR: 'Freiburg', GE: 'Genf', GL: 'Glarus', GR: 'Graubünden',
+        JU: 'Jura', LU: 'Luzern', NE: 'Neuenburg', NW: 'Nidwalden', OW: 'Obwalden', SG: 'St. Gallen', SH: 'Schaffhausen', SO: 'Solothurn', SZ: 'Schwyz', TG: 'Thurgau', TI: 'Tessin',
+        UR: 'Uri', VD: 'Waadt', VS: 'Wallis', ZG: 'Zug', ZH: 'Zürich' },
+      typeWords: ['Hauptgipfel', 'Alpiner Gipfel', 'Gipfel', 'Strassenpass', 'Pass', 'Ort', 'Gebiet', 'Berg'],
+    },
+
+    /* Ansicht «Route planen» (ViewRoute): Takte, Masse (px), Linienstärken, Schwellen der Erklärung */
+    route: {
+      solveDelayMs: 350,                 // Änderungen (Wegpunkt setzen/ziehen/entfernen) zusammenfassen, dann rechnen
+      pressMs: 600, pressSlopPx: 8,      // langes Drücken auf einen Wegpunkt: Dauer, erlaubte Bewegung
+      cruxPx: 36, maxCruxMarkers: 12,    // Karte: Schlüsselstellen näher als so viele Pixel werden mit Zahl zusammengefasst
+      zTop: 1500,                        // Start/Ziel/Wegpunkte über den Schlüsselstellen
+      hitPx: 44,                         // Berührfläche der Karten-Marker
+      maxCrux: 5, cruxSpacingM: 500,     // Schlüsselstellen (Orange/Rot) in Karte und Liste: höchstens so viele, mindestens so weit auseinander
+      fitMaxZoom: 15, flyZoom: 15,
+      lineW: { opt: 4.5, sac: 3.5, prov: 2.5 }, casingExtra: 4,   // Linienstärken (px), Farben in CSS
+      maxFind: 5, findDelayMs: 250, findMin: 2,                    // Ortssuche: Treffer, Verzögerung, Mindestlänge
+      eq: { distM: 50, upM: 10, min: 3, deg: 1, share: 0.01, r: 0.05 },   // Unterschiede darunter gelten als «gleich»
+      warnLevel: 4,                      // ab dieser Gefahrenstufe Hinweis bei Rot-Anteil
+      shareGain: 0.03,                   // so viel weniger Rot/Orange (Anteil) ist eine Erwähnung wert
+      views: [{ v: 'opt', label: 'Optimiert' }, { v: 'sac', label: 'SAC' }, { v: 'both', label: 'Beide' }],
+    },
+
+    /* Suche (Modul Search): Ziel-Umkreis (nur Gipfel/Orte; Regionen suchen über ihre Fläche), Ausgangsort der Anreise, Takte, Speicherschlüssel */
+    search: {
+      goalM: 500,
+      homeDefault: { lat: 47.5596, lon: 7.5886, label: 'Basel' },
+      emitMs: 150,          // 'search:update' höchstens so oft
+      reevalMs: 40,         // Filteränderungen zusammenfassen
+      store: { req: 'search', home: 'search.home', recent: 'search.recent' },
+    },
+
+    /* Sheet (Modul Sheet): Masse und Verhalten des Bottom-Sheets; Seitenpanel ab wideMin */
+    sheet: {
+      peekH: 188, halfRatio: 0.5, halfMinExtra: 72, topGap: 12, wideMin: 900, wideW: 400, wideGap: 12,
+      dur: 320, ease: 'cubic-bezier(.2,.8,.2,1)',
+      dragStart: 6,         // px, ab denen eine Bewegung als Ziehen gilt
+      flick: 0.5,           // px/ms: ab dieser Geschwindigkeit rastet das Sheet in Wischrichtung ein
+      flickWindowMs: 100,   // Zeitfenster der Geschwindigkeitsmessung
+      project: 180,         // ms: so weit wird die Bewegung beim Loslassen vorausgerechnet
+      rubber: 0.25,         // Widerstand jenseits der Endpunkte
+      rubberMax: 60,        // px, höchstens so weit jenseits des unteren Endpunkts
+      suppressMs: 60,       // nach dem Ziehen kein Klick
+      wheelGap: 450,        // ms zwischen zwei Mausrad-Schritten
+      wheelMin: 4,          // Mausrad: kleinere Bewegungen zählen nicht
+      detents: ['peek', 'half', 'full'],
+      titles: { peek: 'Ansicht vergrössern', half: 'Ansicht vergrössern', full: 'Ansicht verkleinern' },
+    },
+
+    /* Ansichten des Sheets */
+    views: {
+      start: {
+        show: 3,                                                    // Touren in der Kurzliste
+        scoreSteps: [[85, 's5'], [75, 's4'], [65, 's3'], [50, 's2']],   // ab Punktzahl → Klasse der Kachel (sonst s1), Farben --score-N
+        days: [{ k: 0, chip: 'Heute', head: 'Für heute' }, { k: 1, chip: 'Morgen', head: 'Für morgen' }, { k: 2, chip: 'Übermorgen', head: 'Für übermorgen' }],
+        defaultDay: 1,
+        prefs: ['egal', 'pulver', 'firn'],
+        prefChip: { egal: 'Schnee egal', pulver: 'Pulver', firn: 'Firn' },
+        source: { draw: 'Gezeichnet', gpx: 'GPX-Import', sac: 'SAC-Route' },
+        modeLabel: { car: 'Auto', pt: 'ÖV' },
+      },
+      wohin: {
+        kmMin: 5, kmMax: 150, kmStep: 5,                            // Umkreis-Regler
+        debounceMs: 250, recentMax: 4, minQ: 2, maxPlaces: 4, maxRegions: 2,
+        modes: [{ v: 'radius', label: 'Umkreis um Ort' }, { v: 'goal', label: 'Ziel direkt' }],
+        days: [{ v: 0, label: 'Heute' }, { v: 1, label: 'Morgen' }, { v: 2, label: 'Übermorgen' }],
+        kind: { gipfel: ['Gipfel', 'peak'], ort: ['Ort', 'place'], pass: ['Pass', 'peak'], sonst: ['Ziel', 'pin'], region: ['Region', null], standort: ['Standort', 'navigate'] },
+      },
+      filter: {
+        range: { asc: [0, 2500, 50], upTime: [60, 480, 15], travel: [15, 300, 15], newSnow: [0, 60, 5], tSnow: [-20, 0, 1], tAfter: [-10, 10, 1], wind: [10, 100, 5] },   // [min, max, Schritt]
+        // Wert, wenn eine Zeile eingeschaltet wird und CFG.filter.defaults keinen hat
+        onDefault: { asc: [0, 2000], upTime: 240, travel: { mode: 'car', maxMin: 120 }, aspects: PULVER_ASPECTS, slope: 'moderat', newSnow: { days: 3, min: 20 }, tSnow: -3, tAfter: 2, wind: 40, level: 3, risk: 1 },
+        groups: [
+          { title: 'Tour und Anreise', keys: ['asc', 'upTime', 'travel'] },
+          { title: 'Gelände', keys: ['aspects', 'slope'] },
+          { title: 'Schnee und Wetter', keys: ['newSnow', 'tSnow', 'tAfter', 'wind'] },
+          { title: 'Lawinen', keys: ['level', 'risk'] },
+        ],
+        levels: [1, 2, 3, 4],
+        snowDays: [1, 3, 7],
+        risks: [{ v: 0, label: ZONE_WORDS[0] }, { v: 1, label: ZONE_WORDS[1] }],
+      },
+      treffer: {
+        sorts: [{ k: 'rec', label: 'Empfehlung' }, { k: 'travel', label: 'Anreise' }, { k: 'asc', label: 'Aufstieg' }, { k: 'snow', label: 'Neuschnee' }],
+        store: 'treffer.sort',       // gewählte Sortierung (U.store)
+        skeleton: 3,                 // Platzhalter-Karten, solange noch keine Tour bewertet ist
+        snowDays: 3,                 // Zeitraum der Neuschnee-Marke auf der Karte (Tage, Schlüssel hn<N> der Metriken)
+        fitMax: 13,                  // höchste Zoomstufe beim Anpassen des Kartenausschnitts
+      },
+      detail: {
+        nearKm: 15,                  // Umkreis um den Gipfel für Webcams, Unfälle, Messstationen
+        stations: 4, webcams: 4, accidents: 5,
+        startDefault: '07:00',
+        startTimes: { from: '04:00', to: '12:00', stepMin: 15 },   // Auswahl der Startzeit (24 Stunden, unabhängig von der Spracheinstellung des Geräts)
+        dayLabels: ['Heute', 'Morgen', 'Übermorgen'],
+        maxSaved: 50,
+        sunsetWarnMin: 60,           // Reserve zwischen Rückkehr und Sonnenuntergang, darunter Warnung
+        cruxZoom: 16,
+        cruxList: 6,                // Schlüsselstellen in der Liste, bevor «Alle anzeigen» nötig ist
+        cruxPins: 6,                // gewichtigste Schlüsselstellen als Marker auf der Karte
+        fitMax: 15,
+        shareFallback: 'In die Zwischenablage kopiert',
+      },
+    },
+
+    /* Farbskalen der Messwerte (wie White Risk). Zuordnung: Anzahl Grenzen ≤ Wert = Farbindex;
+       gibt es gleich viele Farben wie Grenzen, gilt «ab Grenze» (Index − 1, mindestens 0). */
+    scales: {
+      /* Eignung (Tourenfinder, 0–100): ruhige Blauabstufung aus den Tokens, bewusst nicht die Gefahrenstufen-/Risikofarben */
+      fit: { unit: 'Punkte', stops: [0, 20, 40, 60, 80], colors: ['#e5e5e5', '#c4e1f3', '#91c9e8', '#4a93bd', '#1b5c85'] },
+      snow: { unit: 'cm', stops: [0, 20, 50, 80, 120, 200, 300, 400], colors: ['#cdffcd', '#99f0b2', '#53bd9f', '#3296b4', '#0670b0', '#054f8c', '#610431', '#4d020f'] },
+      newSnow: { unit: 'cm', stops: [1, 10, 20, 30, 40, 60, 80, 100], colors: ['#cdffcd', '#99f0b2', '#53bd9f', '#3296b4', '#0670b0', '#054f8c', '#610431', '#4d020f'] },
+      wind: { unit: 'km/h', stops: [0, 20, 40, 60, 100], colors: ['#33cb33', '#fd8905', '#fb0003', '#8b008b', '#000000'] },
+      temp: { unit: '°C', stops: [-20, -10, -5, -1, 1, 5, 10], colors: ['#222dd6', '#4967e0', '#70a1ea', '#b7d0ed', '#fffff0', '#ffccc4', '#ff9999', '#ea5d64'] },
+      get tss() { return this.temp; }, // Oberflächentemperatur der Schneedecke: dieselbe Skala wie die Lufttemperatur
+      none: '#777777',
+    },
+    msToKmh: 3.6,    // SLF-Stationen liefern Wind in m/s (IMIS), die Oberfläche zeigt km/h
+    bulletinFill: { over: 0.3, under: 0.12, region: 0.28 },   // Deckkraft: Bulletin-Flächen in der Übersicht bzw. nah herangezoomt (ab grmLayerMinZoom, auch unter Eignungsflächen); Eignungsflächen (Treffer) in der Übersicht
+    grmLayerMinZoom: 12, // Kartenebene «Risiko nach GRM» erst ab dieser Zoomstufe
+  });
+})();

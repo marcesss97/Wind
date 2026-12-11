@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skitourenplaner</title>
+<meta name="theme-color" content="#ffffff">
+<script>
+/* Thema vor dem ersten Bild setzen (kein Aufblitzen): eingebettet wie die umgebende App, sonst wie das Gerät. Beobachten: 90-main. */
+(function () { var r = document.documentElement, t = null; try { t = window.parent !== window ? window.parent.document.documentElement.dataset.theme : null; } catch (e) { t = null; }
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; r.setAttribute('data-theme', t); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+/*@@CSS@@*/
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <section class="stage" aria-label="Karte">
+    <div id="map" class="map"></div>
+
+    <div class="float-tl">
+      <button id="bulletin-chip" class="chip-bulletin lv-0" type="button" hidden aria-label="Lawinenbulletin, Lage öffnen">
+        <span class="cb-lv" aria-hidden="true">–</span>
+        <span class="cb-text"><b class="cb-name"></b><span class="cb-sub"></span></span>
+      </button>
+      <div id="winter" class="winter-card" hidden>
+        <div class="legend-head">
+          <div class="legend-text">
+            <div id="winter-title" class="legend-title"></div>
+            <div id="winter-sub" class="legend-sub"></div>
+          </div>
+          <button id="winter-toggle" class="legend-toggle btn-icon btn-bare" type="button" aria-label="Skala ein- oder ausblenden" aria-expanded="true"><span data-icon="chevron"></span></button>
+        </div>
+        <div id="winter-tabs" class="wt-tabs" role="group" aria-label="Messgrösse"></div>
+        <div class="wt-body">
+          <div id="winter-scale"></div>
+          <div id="winter-chips" class="row-wrap wt-chips" role="group"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="float-tr">
+      <div class="fgroup" role="group" aria-label="Karte">
+        <button id="layers-btn" class="fbtn" type="button" aria-label="Ebenen" aria-expanded="false" aria-controls="layers-card"><span data-ui="layers"></span></button>
+        <button id="btn-locate" class="fbtn fbtn-acc" type="button" aria-label="Mein Standort"><span data-ui="navigate"></span></button>
+        <button id="btn-full" class="fbtn" type="button" aria-label="Vollbild" aria-pressed="false"><span data-ui="expand"></span></button>
+      </div>
+      <div class="fgroup zoom-group" role="group" aria-label="Zoom">
+        <button id="btn-zoom-in" class="fbtn" type="button" aria-label="Hineinzoomen"><span data-ui="plus"></span></button>
+        <button id="btn-zoom-out" class="fbtn" type="button" aria-label="Herauszoomen"><span data-ui="minus"></span></button>
+      </div>
+      <div id="layers-card" class="layers-card" hidden>
+        <div class="ios-title">Grundkarte</div>
+        <div id="layers-base" class="ios-group" role="radiogroup" aria-label="Grundkarte"></div>
+        <div class="ios-title">Schnee und Wetter</div>
+        <div id="layers-winter" class="ios-group" role="radiogroup" aria-label="Schnee und Wetter"></div>
+        <div class="ios-title">Ebenen</div>
+        <div id="layers-over" class="ios-group"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="attrib" class="attrib"></div>
+
+  <div class="sheet" id="sheet" role="region" aria-label="Tourenplaner">
+    <button class="sh-grab" id="sheet-grab" type="button" aria-label="Ansicht vergrössern"><span class="grabber"></span></button>
+    <div class="sh-stack" id="sheet-stack"></div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</div>
+<script type="module">
+/*@@JS@@*/
+</script>
+</body>
+</html>
