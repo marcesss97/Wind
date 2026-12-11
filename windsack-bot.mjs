@@ -912,8 +912,8 @@ function wnNorm(w) {
 const fWnT = new Intl.DateTimeFormat('de-CH', { timeZone: SH_TZ, weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const wnWhen = (w) => `${w.f && w.f > NOW ? fWnT.format(w.f).replace(',', '') : 'ab jetzt'}${w.to ? ' bis ' + fWnT.format(w.to).replace(',', '') : ''}`;
 /* ───── Wetterverlauf 14 Tage + 3 Tage Prognose an den Powder-Orten (für den Tourenfinder) ───── */
-// Tageswerte auf der Höhe des Orts: Neuschnee (cm), Temperatur max/min (°C), Wind/Böen max (km/h), Sonnenscheindauer (h)
-const WX_DAILY = ['snowfall_sum', 'temperature_2m_max', 'temperature_2m_min', 'wind_speed_10m_max', 'wind_gusts_10m_max', 'sunshine_duration'];
+// Tageswerte auf der Höhe des Orts: Neuschnee (cm), Temperatur max/min (°C), Wind/Böen max (km/h), Sonnenscheindauer (h), dominante Windrichtung (°)
+const WX_DAILY = ['snowfall_sum', 'temperature_2m_max', 'temperature_2m_min', 'wind_speed_10m_max', 'wind_gusts_10m_max', 'sunshine_duration', 'wind_direction_10m_dominant'];
 async function doWx14() {
   if (NOW - (state.wxAt || 0) < 170 * 60e3 && keep('wx14.json')) { src('wx14', true, { kept: true }); return; }
   if (NOW - (state.wxTry || 0) < 28 * 60e3) { keep('wx14.json'); src('wx14', false, { err: 'Abruf pausiert nach Fehler' }); return; }
@@ -933,8 +933,8 @@ async function doWx14() {
   const days = arr[0].daily.time;
   const col = (o, v) => (o && o.daily && (o.daily[v] || o.daily[`${v}_${model}`])) || [];
   const out = { v: 1, at: iso(NOW), src: 'Open-Meteo', model: model === PW_M1 ? 'MeteoSchweiz ICON (Open-Meteo)' : 'Standardmodell von Open-Meteo', days, today: days.indexOf(SH_PW_FMT.format(NOW)),
-    pts: SH_PW.map((p) => [p[0], p[2], p[3], p[4]]), f: ['snow', 'tmax', 'tmin', 'wind', 'gust', 'sun'], d: [] };
-  for (const o of arr) out.d.push(WX_DAILY.map((v) => col(o, v).map((x) => (x == null ? null : v === 'sunshine_duration' ? Math.round(x / 360) / 10 : r1(x)))));
+    pts: SH_PW.map((p) => [p[0], p[2], p[3], p[4]]), f: ['snow', 'tmax', 'tmin', 'wind', 'gust', 'sun', 'wdir'], d: [] };
+  for (const o of arr) out.d.push(WX_DAILY.map((v) => col(o, v).map((x) => (x == null ? null : v === 'sunshine_duration' ? Math.round(x / 360) / 10 : v === 'wind_direction_10m_dominant' ? Math.round(x) : r1(x)))));
   put('wx14.json', out);
   state.wxAt = NOW; state.wxTry = 0;
   src('wx14', true, { days: days.length });
