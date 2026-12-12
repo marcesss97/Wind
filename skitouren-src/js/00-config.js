@@ -133,7 +133,7 @@ const CFG = (() => {
        die Hälfte des kleineren (DAV, Tourenplanung Winter). Abfahrt: etwa ein Drittel der Aufstiegszeit (DAV). */
     /* Verhältnisse (Schneequalität) – eigene Planungshilfe, Schwellen als Faustregeln:
        Neuschnee zählt mit Gewicht decay^Tage (ältere Tage weniger); ab freshEff cm «frisch».
-       Wind seit dem Schneefall: Böen ab stormGust oder Mittelwind ab stormWind km/h → verfrachtet/windgepresst.
+       Wind auf dem Neuschnee (cond.wind): jeder Schneetag mit dem stärksten Wind an diesem Tag und danach → teils verblasen bzw. windgepresst.
        Wärme: Tage mit Höchsttemperatur über warmT °C → feucht/verharscht (Sonnenhänge zuerst).
        Firn: in 2 von 3 Tagen Nacht unter refreezeT, Tag über firnT °C und mind. firnSunH h Sonne.
        Nass: Nächte über noRefreezeT °C (kein Wiedergefrieren). Oberfläche gemessen über wetTss °C → feucht.
@@ -141,7 +141,10 @@ const CFG = (() => {
        Temperaturen des Modells auf die Zielhöhe umgerechnet mit lapse °C je 100 m. */
     cond: {
       days: 14, decay: 0.85, snowDay: 5, freshEff: 8,
-      stormGust: 70, stormWind: 45, breezeGust: 50,
+      /* Wind auf dem Neuschnee: Stärke 0 ab gustFrom / windFrom, 1 ab gustFull / windFull km/h (Böe bzw. Mittel, auf Zielhöhe:
+         + elevPer1000 je 1000 m über dem Modellort, höchstens × elevMax). Abzug maxPenalty × Anteil verblasenen Neuschnees;
+         ab typeAt gilt der Schnee als «Windgepresst». */
+      wind: { gustFrom: 40, gustFull: 90, windFrom: 25, windFull: 55, elevPer1000: 0.3, elevMax: 1.4, maxPenalty: 45, typeAt: 0.5 },
       warmT: 1, hotT: 4, refreezeT: -1, firnT: 2, firnSunH: 4, noRefreezeT: 0,
       wetTss: -0.5, coldTss: -5, thinHs: 30, sunCrustH: 8, powderEff: 25,
       lapse: 0.65, stationKm: 20, stationDz: 600, wxMaxKm: 40, regionElev: 2300,
@@ -164,7 +167,7 @@ const CFG = (() => {
       riskKeys: ['level', 'risk'],   // Filter, die das Risiko betreffen: Abzüge (Vorliebe) zählen nicht in die Bedingungen, das Risiko sortiert über die Ampel
     },
     /* Winter-Ebenen der Karte: Neuschnee-Summen (Tage; die Stationsdaten reichen 8 Tage zurück) und Zoomstufen der Marker */
-    winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11 },
+    winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11, collapseOn: ['detail', 'route', 'check'] },   // collapseOn: Seiten, auf denen die Messwerte-Karte zur Zeile einklappt (die Karte gehört dort der Route)
     time: { upHmH: 400, flatKmH: 4, downFactor: 1 / 3 },
 
     /* Anreise (Modul Travel). Auto: eine Tabellenabfrage OSRM für viele Ziele (höchstens carBatch je Abruf).
@@ -201,9 +204,11 @@ const CFG = (() => {
        Raster cellM m, Rand marginM um Start/Ziel, höchstens maxCells Felder. Spursteigung (Höhe/Strecke) über trackMax
        kostet Spitzkehren (Faktor 1 + kink × Überschuss²); Gelände über blockDeg ist gesperrt.
        Spuranlage (Stufe 2): track = {maxDeg Ziel-Spurneigung °, corridorM Korridor, minLegM Mindestlänge nach Kehre, kehreM Kehrenstrafe, redRunM, minPieceM}.
-       Risiko: Zuschlag riskMin × max(0, r − riskFree)² Minuten je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. */
+       Risiko (gleiche Bewertung wie Linie und GRM-Ebene: Terrain.field + Risk.radiusFor): Zuschlag riskMin × (min(r, riskCap) − riskFree)² Minuten
+       je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. Rot meiden: liegt Rot ausserhalb protectM um die Punkte, sucht der Router nochmals mit
+       redMin aus redAvoidMin und nimmt die Linie, wenn Mehrzeit ≤ detourMax × vermiedener Anteil Rot; sonst Ergebnis forced (unvermeidbar). */
     router: { cellM: 20, marginM: 1200, maxCells: 260000, trackMax: 0.42, kink: 30, blockDeg: 45, steepDeg: 40, steepMin: 6,
-      riskFree: 0.6, riskMin: 25, redMin: 60, downMin: 0.03, yieldEvery: 15000, simplifyM: 6,
+      riskFree: 0.6, riskMin: 25, redMin: 150, redAvoidMin: [600, 300], riskCap: 2, downMin: 0.03, yieldEvery: 15000, yieldMs: 40, simplifyM: 6,
       track: { maxDeg: 12, corridorM: 60, minLegM: 30, kehreM: 30, redRunM: 30, minPieceM: 80 },   // Spuranlage mit Spitzkehren (Stufe 2, Router); weitere Vorgaben stehen im Router, hier überschreibbar
       blockM: 200,          // Kantenlänge der Blöcke, für die die Bulletin-Region einmal bestimmt wird (m)
       maxSpanM: 15000,      // grösster Abstand zweier aufeinanderfolgender Punkte (m)
@@ -211,7 +216,15 @@ const CFG = (() => {
       flatDeg: 0.5,         // darunter ist die Exposition unbestimmt (wie Terrain)
       footSamples: 6,       // höchstens so viele Neigungspixel je Richtung im Fussabdruck einer Zelle
       steepK: 10,           // Steilheitszuschlag: Kosten × (1 + K·max(0, Neigung − steepDeg)/10)²
-      protectM: 60 },       // Umkreis um Start/Ziel/Wegpunkte, in dem Zellen ≥ blockDeg nicht gesperrt sind (Gipfelaufbau)
+      protectM: 20,         // Umkreis um Start/Ziel/Wegpunkte, in dem gesperrte Zellen (≥ blockDeg bzw. rot) offen bleiben – nur wenn der Punkt selbst so liegt
+      riskPadM: 0,          // Zuschlag (m) auf den GRM-Umkreis für die Zellen der Suche (null = halbe Zellbreite); 0: Zelle = Wert an der Zellmitte wie die Linie
+      detourMax: 0.5,       // Rot meiden: Mehrzeit für weniger Rot höchstens detourMax × vermiedener Anteil Rot (ganz ohne Rot: +50 % Gehzeit des Abschnitts); sonst «unvermeidbar»
+      /* Geländeform (Krümmung c, Router: Mittel der Steigung zu 8 Punkten im Abstand curvRadiusM; c > 0 Mulde/Rinne, c < 0 Rücken):
+         Gehzeit × (1 + curvK · min(1, c/curvRef) · w) in Mulden, × (1 + curvBonus · max(−1, c/curvRef)) auf Rücken; w = 0 bei Neigung (grösste im
+         3×3) bis curvSlopeLo, 1 ab curvSlopeHi. Begründung: Rinnen und Mulden sammeln Triebschnee, sind Lawinenbahnen und Geländefallen; Spuren
+         werden in der Praxis auf Rücken und Kanten oder im flachen Talboden angelegt (Übersicht, abgeblasen, kleinere Verschüttungstiefe).
+         Im flachen Talboden (w = 0) kostet die Mulde nichts. Klein gewählt: Gehzeit und Risiko bleiben massgebend. */
+      curvRadiusM: 40, curvRef: 0.08, curvK: 0.35, curvBonus: 0.1, curvSlopeLo: 20, curvSlopeHi: 32 },
 
     /* WMTS-Kachel-URL von swisstopo (gemeinsam für Karte und 3D): CFG.wmts('ch.swisstopo.swissimage', 'jpeg') */
     wmts,
@@ -289,6 +302,8 @@ const CFG = (() => {
       suppressMs: 60,       // nach dem Ziehen kein Klick
       wheelGap: 450,        // ms zwischen zwei Mausrad-Schritten
       wheelMin: 4,          // Mausrad: kleinere Bewegungen zählen nicht
+      kbMin: 80,            // px: erst ab dieser Differenz gilt der sichtbare Ausschnitt als von der Tastatur verkleinert (iOS meldet sonst die Statusleiste mit)
+      kbSyncMs: 150,        // eingebettet: so lange nach dem Resize der App deren --kbd abwarten
       detents: ['peek', 'half', 'full'],
       titles: { peek: 'Ansicht vergrössern', half: 'Ansicht vergrössern', full: 'Ansicht verkleinern' },
     },
@@ -360,8 +375,75 @@ const CFG = (() => {
       get tss() { return this.temp; }, // Oberflächentemperatur der Schneedecke: dieselbe Skala wie die Lufttemperatur
       none: '#777777',
     },
+    /* Einzelhang-Check (Check 48, CheckUI 57, ViewCheck 73): Beurteilung der Schlüsselstellen nach Merkblatt «Achtung Lawinen!» (Einzelhang, RiskCheck).
+       Der Vorschlag ist eine Planungshilfe und ersetzt die Beurteilung vor Ort nicht. Ausgangslage = Ampel der Stelle (GRM: 0 grün, 1 orange, 2 rot; ohne Daten defensiv 1);
+       dazu Punkte je Angabe (pts) und aus den Daten (facts). Summe < limit.measures: begehbar · < limit.no: mit Massnahmen · sonst verzichten / umgehen.
+       Die Gründe (why) geben das Merkblatt sinngemäss wieder; die Massnahmen (measures) verweisen auf Merkblatt.measures (Quelle: Liste + Index), Texte nicht doppelt. */
+    check: {
+      store: 'check', maxTours: 80,                    // U.store: {tours: {tourKey: {name, at, items: {«d0-d1»: Eintrag}}}}
+      nearM: 150,                                      // Unterwegs: Hinweis, wenn die Schlüsselstelle näher liegt
+      matchM: 80,                                      // eine gespeicherte Beurteilung gehört zur Stelle, wenn deren Mitte so nah liegt (Linie neu ausgerichtet/gerundet)
+      gps: { maxAgeMs: 5000, timeoutMs: 20000 },       // Unterwegs: watchPosition
+      profilePadM: 100,                                // Hangprofil der Stelle: so viel Strecke davor und danach
+      limit: { measures: 1, no: 2 },
+      base: { unknown: 1, veryHigh: 2 },               // Ausgangspunkte ohne Zone (kein Bulletin) bzw. Gefahrenstufe 5
+      facts: {
+        high: { level: 4, pts: 1, why: 'Gefahrenstufe gross: Wintersport auf mässig steiles Gelände beschränken (Merkblatt Gefahrenstufen)' },
+        weak: { type: 'persistent_weak_layers', pts: 0.5, why: 'Altschnee im Kernbereich: von aussen schwer erkennbar, Lawinen können gefährlich gross werden (Merkblatt Lawinenprobleme)' },
+        newSnow: { cm: 20, pts: 0.5, why: 'Neuschnee 3 Tage ab 20 cm: kritische Neuschneemenge je nach Bedingungen (Merkblatt Lawinenprobleme)' },
+      },
+      modes: [{ v: 'plan', label: 'Planung' }, { v: 'site', label: 'Vor Ort' }],
+      results: [
+        { v: 'go', label: 'Begehbar', short: 'Begehbar', ico: 'check', hint: 'Hang kann begangen werden' },
+        { v: 'measures', label: 'Mit Massnahmen', short: 'Massnahmen', ico: 'alert', hint: 'nur mit wirksamen Massnahmen' },
+        { v: 'no', label: 'Verzichten', short: 'Verzicht', ico: 'close', hint: 'verzichten oder umgehen' },
+      ],
+      // Fragen in Gruppen (einklappbar). type: seg (Segment), yn (Nein/Ja), multi (mehrere Chips), alarm (Schalter je Alarmzeichen aus Merkblatt.alarm). Antworten: pts (Punkte), why (Grund im Vorschlag),
+      // sum: [Kurztext bei Nein, bei Ja] für die Zusammenfassung der eingeklappten Gruppe, site: nur vor Ort beobachtbar (in der Planung nicht als «offen» gezählt), when: nur wenn die genannte Frage mit «ja» beantwortet ist, inverse: Punkte bei «nein»
+      groups: [
+        { id: 'alarm', title: 'Alarmzeichen', lead: 'Merkblatt: Wichtige Beobachtungen', items: [
+          { k: 'alarm', type: 'alarm', label: 'Beobachtet', pts: { slab: 2, whumpf: 1, cracks: 1 }, why: 'Alarmzeichen: Die GRM reicht nicht mehr aus, defensiv entscheiden; bei Unsicherheit Verzicht (Merkblatt Beobachtungen)' },
+        ] },
+        { id: 'hang', title: 'Hang', lead: 'Form, Grösse, Triebschnee', items: [
+          { k: 'form', type: 'seg', label: 'Hangform', cols: 2, why: 'Rücken sind meist günstiger als Mulden; in Rinnen und Gräben droht tiefe Verschüttung (Merkblatt Gelände)',
+            opts: [{ v: 'konvex', label: 'Konvex', sub: 'Rücken' }, { v: 'eben', label: 'Eben', sub: 'gleichförmig' }, { v: 'konkav', label: 'Konkav', sub: 'Mulde', pts: 0.5 }, { v: 'rinne', label: 'Rinne', sub: 'Graben', pts: 1 }] },
+          { k: 'size', type: 'seg', label: 'Hanggrösse über mir', why: 'Wie gross ist der Hang über mir? (unter 20 m oder über 100 m, Merkblatt RiskCheck)',
+            opts: [{ v: 'klein', label: '< 20 m' }, { v: 'mittel', label: '20–100 m', pts: 0.5 }, { v: 'gross', label: '> 100 m', pts: 1 }] },
+          { k: 'drift', type: 'yn', sum: ['Kein Triebschnee', 'Triebschnee'], label: 'Frischer Triebschnee', why: 'Frischen Triebschnee meiden; oft ab 30° kritisch (Merkblatt Lawinenprobleme)', pts: 1 },
+        ] },
+        { id: 'trap', title: 'Geländefallen', lead: 'Absturz, Verschüttungstiefe', items: [
+          { k: 'trap', type: 'yn', sum: ['Keine Falle', 'Geländefalle'], label: 'Geländefalle oder Absturzgefahr', why: 'Absturzgefahr, Bäume, Felsen, Gräben vergrössern die Folgen (Merkblatt RiskCheck: Was ist unter mir?)', pts: 1 },
+          { k: 'trapKind', type: 'multi', label: 'Art', when: 'trap', opts: [{ v: 'absturz', label: 'Absturz' }, { v: 'baeume', label: 'Bäume, Felsblöcke' }, { v: 'graben', label: 'Loch, Bachgraben' }, { v: 'eis', label: 'Gletscher, Wechte' }] },
+        ] },
+        { id: 'cond', title: 'Verhältnisse vor Ort', lead: 'Spuren, Sicht', items: [
+          { k: 'tracks', type: 'seg', site: true, label: 'Spuren im Hang', note: 'Vorhandene Spuren lassen einen Hang stabil erscheinen (Wahrnehmungsfalle): kein Beweis.', opts: [{ v: 'keine', label: 'Keine' }, { v: 'einzelne', label: 'Einzelne' }, { v: 'viele', label: 'Viele' }] },
+          { k: 'vis', type: 'seg', site: true, label: 'Sicht', why: 'Schlechte Sicht (Nebel) erschwert die Beurteilung stark (Merkblatt Beobachtungen)', opts: [{ v: 'gut', label: 'Gut' }, { v: 'mittel', label: 'Eingeschränkt', pts: 0.5 }, { v: 'schlecht', label: 'Schlecht', pts: 1 }] },
+        ] },
+        { id: 'party', title: 'Gruppe und Verhalten', lead: 'Grösse, Ausrüstung', items: [
+          { k: 'party', type: 'seg', label: 'Gruppengrösse', why: 'Grosse Gruppe ist eine Wahrnehmungsfalle; möglichst nur eine Person im gefährdeten Bereich (Merkblatt Faktor Mensch)', opts: [{ v: 's', label: '1–3' }, { v: 'm', label: '4–6' }, { v: 'l', label: '7 und mehr', pts: 0.5 }] },
+          { k: 'gear', type: 'yn', sum: ['Ausrüstung unvollständig', 'Ausrüstung kontrolliert'], label: 'LVS, Sonde, Schaufel kontrolliert', ok: 'ja', why: 'LVS (auf Senden, kontrolliert), Sonde und Schaufel gehören zu jeder Tour (Merkblatt Verhalten)', pts: 2, labels: ['Nein', 'Ja'], inverse: true },
+        ] },
+      ],
+      // Massnahmen aus Merkblatt.measures: src = Liste, i = Index (Text wörtlich aus dem Merkblatt); text ohne src: Anweisung des Tools
+      measures: [
+        { id: 'einzeln', src: 'effective', i: 7, base: true },
+        { id: 'inseln', src: 'effective', i: 6, base: true },
+        { id: 'flach', src: 'effective', i: 0, base: true },
+        { id: 'belastung', src: 'effective', i: 3, base: true },
+        { id: 'lvs', src: 'general', i: 2, base: true },
+        { id: 'ruecken', src: 'effective', i: 1, when: (a) => a.form === 'konkav' || a.form === 'rinne' },
+        { id: 'spur', src: 'effective', i: 2, when: (a) => a.tracks === 'einzelne' || a.tracks === 'viele' },
+        { id: 'trieb', src: 'effective', i: 4, when: (a) => a.drift === 'ja' },
+        { id: 'falle', src: 'effective', i: 5, when: (a) => a.trap === 'ja' },
+      ],
+      detour: 'Umgehen: andere Route oder Variante wählen (Fahrplan zeigt «Alternative», Route optimieren)',
+      disclaimer: 'Planungshilfe nach Merkblatt «Achtung Lawinen!». Der Vorschlag ersetzt die Beurteilung vor Ort nicht; bei Unsicherheit gilt: Verzicht.',
+    },
     msToKmh: 3.6,    // SLF-Stationen liefern Wind in m/s (IMIS), die Oberfläche zeigt km/h
     bulletinFill: { over: 0.3, under: 0.12, region: 0.28 },   // Deckkraft: Bulletin-Flächen in der Übersicht bzw. nah herangezoomt (ab grmLayerMinZoom, auch unter Eignungsflächen); Eignungsflächen (Treffer) in der Übersicht
     grmLayerMinZoom: 12, // Kartenebene «Risiko nach GRM» erst ab dieser Zoomstufe
+    grmCellM: [{ z: 16, m: 4 }, { z: 15, m: 7 }, { z: 14, m: 14 }, { z: 0, m: 60 }],   // Kartenebene GRM: Zellgrösse (m, höchstens) ab Zoomstufe z (Zellen in ganzen Bildpunkten)
+    grmFineZoom: 14,     // ab dieser Zoomstufe rechnet die Ebene mit der Hangneigungskarte in slopeZoom (wie Linie und Router), darunter genähert mit …
+    grmCoarseSlopeZoom: 13, // … der Hangneigungskarte in dieser Zoomstufe (Übersicht)
   });
 })();

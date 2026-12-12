@@ -21,6 +21,7 @@ const Conditions = (() => {
     if (wx && target >= 0 && target < wx.days.length) {
       const nb = Wx14.near(wx, p.lat, p.lon, 2).filter((x) => x.d <= C.wxMaxKm * 1000);
       out.wxPts = nb.map((x) => x.p.name);
+      { let e = 0, w = 0; for (const { p: q, d } of nb) if (q.ele != null) { const wt = 1 / Math.max(d, 500); e += wt * q.ele; w += wt; } out.wxEle = w ? e / w : null; }
       for (let k = 0; k < n; k++) {
         const i = target - k;
         if (i < 0) break;
@@ -86,12 +87,10 @@ const Conditions = (() => {
       if (k < 3) sum3 += v; if (k < 7) sum7 += v; sum14 += v;
       if (last == null && v >= C.snowDay) last = k;
     });
-    // Seit dem letzten Schneefall: Wind, Wärme, Sonne
+    // Seit dem letzten Schneefall: Wärme, Sonne
     const since = last == null ? C.days : last;
-    let gustMax = null, windMax = null, warmDays = 0, thaw = 0, freezeThaw = 0, sunH = 0, sunSince = 0;
+    let warmDays = 0, thaw = 0, freezeThaw = 0, sunH = 0, sunSince = 0;
     for (let k = 0; k <= since; k++) {
-      if (s.gust[k] != null) gustMax = Math.max(gustMax ?? 0, s.gust[k]);
-      if (s.wind[k] != null) windMax = Math.max(windMax ?? 0, s.wind[k]);
       if (s.tmax[k] != null && s.tmax[k] > C.warmT) warmDays++;
       if (s.tmin[k] != null && s.tmin[k] > C.noRefreezeT) thaw++;
       if (k < since) sunSince += s.sun[k] ?? 0;
@@ -101,6 +100,25 @@ const Conditions = (() => {
       if (s.tmin[k] != null && s.tmax[k] != null && s.tmin[k] < C.refreezeT && s.tmax[k] > C.firnT && (s.sun[k] ?? 0) >= C.firnSunH) freezeThaw++;
       sunH += s.sun[k] ?? 0;
     }
+    /* Wind auf dem Neuschnee: jeder Schneetag j zählt mit seinem Gewicht (Menge × decay^j) und dem stärksten Wind
+       an diesem Tag und danach (k ≤ j) – Schnee, der vor oder während eines Sturms fiel, ist verblasen, auch wenn
+       später noch etwas dazukam. Modellwind auf der Höhe des Modellorts, mit der Höhe verstärkt (Grate, Gipfel). */
+    const W = C.wind;
+    const up = p.elev != null && s.wxEle != null ? Math.max(0, p.elev - s.wxEle) : 0;
+    const hf = Math.min(W.elevMax, 1 + W.elevPer1000 * up / 1000);
+    let gustRun = null, windRun = null, wSum = 0, wHit = 0, gustMax = null, windMax = null, stormDay = null;
+    for (let j = 0; j <= C.days; j++) {
+      if (s.gust[j] != null && (gustRun == null || s.gust[j] * hf > gustRun)) { gustRun = s.gust[j] * hf; if (gustRun >= W.gustFrom) stormDay = j; }
+      if (s.wind[j] != null) windRun = Math.max(windRun ?? 0, s.wind[j] * hf);
+      const v = s.snow[j];
+      if (v == null || v <= 0) continue;
+      const wt = v * C.decay ** j;
+      const sev = Math.max(U.clamp(((gustRun ?? 0) - W.gustFrom) / (W.gustFull - W.gustFrom), 0, 1),
+        U.clamp(((windRun ?? 0) - W.windFrom) / (W.windFull - W.windFrom), 0, 1));
+      wSum += wt; wHit += wt * sev;
+      if (sev > 0) { gustMax = Math.max(gustMax ?? 0, gustRun ?? 0); windMax = Math.max(windMax ?? 0, windRun ?? 0); }
+    }
+    const windSev = wSum ? wHit / wSum : 0;   // 0 = Neuschnee ohne Wind, 1 = ganz verblasen
     const reasons = [];
     const sunny = isSunny(p.aspect), north = p.aspect != null && !sunny;
     const hs = now.hs;
@@ -109,13 +127,17 @@ const Conditions = (() => {
       type = 'wenig'; q = 10; reasons.push(R('thin', `Nur ${Math.round(hs)} cm Schnee an den Stationen`));
     } else if (eff >= C.freshEff) {
       reasons.push(R('snow', `${Math.round(sum3)} cm Neuschnee in 3 Tagen, ${Math.round(sum14)} cm in 14 Tagen`));
-      if ((gustMax ?? 0) >= C.stormGust || (windMax ?? 0) >= C.stormWind) {
-        type = 'wind'; q = 35; reasons.push(R('wind', `Starker Wind seit dem Schneefall (Böen bis ${Math.round(gustMax ?? windMax)} km/h): verfrachtet, windgepresst`));
+      const qFresh = 55 + 45 * (1 - Math.exp(-eff / C.powderEff));   // Pulver ohne Wind: gegen 100, ohne früh zu sättigen
+      const when = stormDay === 0 ? 'heute' : stormDay === 1 ? 'gestern' : `vor ${stormDay} Tagen`;
+      const gTxt = gustMax != null ? `Böen bis ${Math.round(gustMax / 5) * 5} km/h ${when}` : '';
+      if (windSev >= W.typeAt) {
+        type = 'wind'; q = qFresh - W.maxPenalty * windSev;
+        reasons.push(R('wind', `Starker Wind auf dem Neuschnee (${gTxt}): verblasen, windgepresst, Triebschnee in Mulden und hinter Kreten`));
       } else if (warmDays && (sunny || p.aspect == null || (s.tmax[0] ?? -99) > C.hotT)) {
         type = 'feucht'; q = 35; reasons.push(R('warm', `Seit dem Schneefall ${warmDays} warme${warmDays > 1 ? '' : 'r'} Tag${warmDays > 1 ? 'e' : ''} (über ${C.warmT} °C)${sunny ? ' an sonnigen Hängen' : ''}: feucht oder verharscht`));
       } else {
-        type = 'pulver'; q = 55 + 45 * (1 - Math.exp(-eff / C.powderEff)); // gegen 100, ohne früh zu sättigen
-        if ((gustMax ?? 0) >= C.breezeGust) { q -= 15; reasons.push(R('wind', `Mässiger Wind (Böen bis ${Math.round(gustMax)} km/h): teils verblasen`)); }
+        type = 'pulver'; q = qFresh;
+        if (windSev > 0.05) { q -= W.maxPenalty * windSev; reasons.push(R('wind', `Wind auf dem Neuschnee (${gTxt}): teils verblasen`)); }
         if (north) reasons.push(R('aspect', 'Schattenhang: Pulver hält länger'));
         else if (sunny && sunSince >= C.sunCrustH) { q -= 20; reasons.push(R('sun', `${Math.round(sunSince)} h Sonne seit dem Schneefall: an Sonnenhängen Sonnenharsch möglich`)); }
       }
@@ -136,7 +158,7 @@ const Conditions = (() => {
     const score = pref === 'pulver' ? (type === 'pulver' ? q : q * 0.6) : pref === 'firn' ? (type === 'firn' ? q + 15 : type === 'pulver' ? q * 0.8 : q * 0.6) : q;
     return {
       type, label: C.types[type], quality: Math.round(q), score: Math.round(U.clamp(score, 0, 100)), reasons,
-      data: { eff, sum3, sum7, sum14, lastSnowDays: last, gustMax, windMax, warmDays, freezeThaw, sunH, sunSince, ...now, tmax: s.tmax[0], tmin: s.tmin[0] },
+      data: { eff, sum3, sum7, sum14, lastSnowDays: last, gustMax, windMax, windSev, warmDays, freezeThaw, sunH, sunSince, ...now, tmax: s.tmax[0], tmin: s.tmin[0] },
       src: { stations: s.stations.map((x) => x.name), model: s.wxPts, measured: s.snowSrc.some((v) => v === 'messung') },
     };
   }

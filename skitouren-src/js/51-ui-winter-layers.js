@@ -71,6 +71,7 @@ const WinterLayers = (() => {
     if (mode === 'measure') {
       const v = variable();
       el('winter-title').textContent = v.id === 'newSnow' ? `${v.title} ${daysLabel(st.days)}` : v.title;
+      el('winter-title').dataset.short = Stations.info.at ? U.fmt.time(Stations.info.at) : '';   // eingeklappt: «Titel · 18:47» in einer Zeile
       el('winter-sub').textContent = Stations.info.at ? `Messungen vom ${U.fmt.dt(Stations.info.at)}` : 'Messungen werden geladen …';
       tabs.hidden = false;
       tabs.innerHTML = VARS.map((x) => `<button type="button" class="wt-tab" data-var="${x.id}" aria-pressed="${x.id === v.id}" aria-label="${U.esc(x.title)}" title="${U.esc(x.title)}">${Icons.icon(x.icon, 20)}</button>`).join('');
@@ -81,6 +82,7 @@ const WinterLayers = (() => {
       return;
     }
     el('winter-title').textContent = 'Neuschnee-Prognose';
+    el('winter-title').dataset.short = powder && powder.days.includes(st.powderDay) ? dayText(st.powderDay) : '';
     tabs.hidden = true;
     el('winter-scale').innerHTML = Charts.scaleLegend('newSnow');
     chips.hidden = !powder;
@@ -120,7 +122,10 @@ const WinterLayers = (() => {
   function init(m) {
     map = m;
     group = L.layerGroup().addTo(map);
-    U.collapsible(el('winter'), el('winter-toggle'), window.matchMedia('(max-width: 760px)').matches);
+    const setCollapsed = U.collapsible(el('winter'), el('winter-toggle'), window.matchMedia('(max-width: 760px)').matches);
+    // Auf Detail, Route und Check gehört die Karte der Route: die Messwerte-Karte klappt zur Zeile ein (wieder aufklappen bleibt möglich)
+    U.bus.on('sheet:page', (name) => { if (W.collapseOn.includes(name)) setCollapsed(true); });
+    U.$('.legend-text', el('winter')).addEventListener('click', () => { if (el('winter').classList.contains('collapsed')) setCollapsed(false); });   // eingeklappt ist die ganze Zeile ein Knopf
     el('winter').addEventListener('click', (e) => {
       const t = e.target.closest('[data-var],[data-days],[data-pday]');
       if (!t) return;

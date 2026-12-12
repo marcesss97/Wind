@@ -64,11 +64,11 @@ const Timeline = (() => {
   }
 
   /* ── Zeilen des Fahrplans ──
-     opts: startMs, alt (Samples der anderen Linie, für «Alternative» bei Schlüsselstellen; sonst weglassen)
+     opts: startMs, alt (Samples der anderen Linie, für «Alternative» bei Schlüsselstellen; sonst weglassen), key (Check.tourKey: dann Beurteilen-Knopf und Abzeichen je Schlüsselstelle)
      → {items:[{kind: 'start'|'leg'|'crux'|'steep'|'summit', i (Sample), a, e, t (ms), zone, …}], cruxes}
      crux: Gruppe nummerierter Stellen (n … n1, count), steep: grüne steile Stelle ohne Nummer.
      Abschnitte: Zonenlauf ausserhalb der Schlüsselstellen; kürzer als CFG.timeline.minLegM entfallen (die Zeiten laufen weiter). */
-  function build(an, { startMs: t0, alt } = {}) {
+  function build(an, { startMs: t0, alt, key = null } = {}) {
     const s = an.samples, eta = an.time.eta, top = topOf(an), cx = cruxes(an), secs = Risk.sections(s, TL.minSectionM);
     const T = (i) => t0 + (eta[i] ?? 0) * 60e3;
     const items = [{ kind: 'start', i: 0, t: T(0), elev: s[0].elev, d: 0 }];
@@ -98,24 +98,39 @@ const Timeline = (() => {
     }
     if (top > pos) items.push(...legs(pos, top));
     items.push({ kind: 'summit', i: top, t: T(top), elev: s[top].elev, d: s[top].d });
-    return { items, cruxes: cx, top };
+    return { items, cruxes: cx, top, key };   // key: Schlüssel der Tour für die Beurteilungen (Check.tourKey), null = ohne Beurteilen-Knöpfe
   }
 
   /* ── Darstellung ── */
   const dur = (min) => (min < 1 ? '< 1 min' : min < 60 ? `${Math.round(min)} min` : U.fmt.dur(min));
   const dist = (m) => (m < 1000 ? `${U.fmt.num(Math.round(m / 10) * 10)} m` : U.fmt.km(m));
   const rText = Risk.rText;
-  function cruxRow(it, k, on) {
+  /* Einzelhang-Check in der Zeile: Abzeichen (✓ begehbar, ! mit Massnahmen, ✕ verzichten) und Knopf «Beurteilen» (data-ck = Nummer der Stelle); Antippen öffnet die Seite «check» */
+  const mark = (res) => `<i class="ck-mark ck-${res}" aria-hidden="true">${Icons.ui(Check.RES[res].ico, 12)}</i>`;
+  function ckRow(tl, it) {
+    const xs = tl.cruxes.filter((x) => x.n >= it.n && x.n <= it.n1), z = zoneCls(it.zone);
+    const btn = (x, single) => {
+      const e = Check.get(tl.key, x), rec = Check.current(e), res = rec ? rec.result : null, mode = e && e.site ? 'site' : 'plan';
+      if (single) {
+        return `<button type="button" class="ck-btn${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? `${mark(res)}<span class="ck-bt"><b>${esc(Check.label(res))}</b><small>${esc(Check.modeLabel(mode))}, ${U.fmt.date(rec.at)}</small></span><span class="ck-edit">Ändern</span>` : `${Icons.ui('target', 18)}<span class="ck-bt"><b>Beurteilen</b></span>`}</button>`;
+      }
+      return `<button type="button" class="ck-chip${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? mark(res) : ''}<b>${x.n}</b></button>`;
+    };
+    return `<div class="fp-act ${z}"><span class="fp-t"></span><span class="fp-rail"></span><span class="fp-ck">${xs.length === 1 ? btn(xs[0], true) : `<span class="ck-lbl">Beurteilen</span>${xs.map((x) => btn(x, false)).join('')}`}</span></div>`;
+  }
+  function cruxRow(it, k, on, tl) {
     const c = it.c, z = zoneCls(it.zone), grp = it.n1 > it.n;
     const chips = [c.elev != null ? (c.elevMin != null && c.elev - c.elevMin >= 40 ? `${U.fmt.num(c.elevMin)}–${U.fmt.m(c.elev)}` : U.fmt.m(c.elev)) : '', grp ? `${dist(c.len)} gesamt` : `${dist(c.len)} lang`, grp ? `max. ${U.fmt.deg(c.maxSteep)}` : ''].filter(Boolean);
     const alt = it.alt ? `<span class="fp-alt">${Icons.ui('route', 14)}<span>Alternative: Die optimierte Route weicht rund ${U.fmt.num(Math.round(it.alt.dist / 10) * 10)} m Richtung ${esc(it.alt.dir)} aus (Risiko ${rText(it.alt.rx)}).</span></span>` : '';
     const label = grp ? `Schlüsselstellen ${it.n}–${it.n1}` : `Schlüsselstelle ${it.n}`;
-    return `<button type="button" class="fp-row fp-cx ${z}" data-fp="${k}" aria-pressed="${on}" aria-label="${label}, ${esc(CFG.risk[it.zone].name)}">
+    const first = tl && tl.key && !grp ? Check.result(tl.key, tl.cruxes.find((x) => x.n === it.n)) : null;
+    const row = `<button type="button" class="fp-row fp-cx ${z}" data-fp="${k}" aria-pressed="${on}" aria-label="${label}, ${esc(CFG.risk[it.zone].name)}">
       <span class="fp-t">${U.fmt.time(it.t)}</span><span class="fp-rail"><b class="fp-num ${z}${grp ? ' grp' : ''}">${grp ? `${it.n}–${it.n1}` : it.n}</b></span>
-      <span class="fp-c"><span class="fp-ch"><b>${label}</b><span class="fp-risk ${z}">Risiko ${rText(c.r)}</span></span>
+      <span class="fp-c"><span class="fp-ch"><b>${label}${first ? mark(first) : ''}</b><span class="fp-risk ${z}">Risiko ${rText(c.r)}</span></span>
         <span class="fp-chips">${chips.map((x) => `<span>${esc(x)}</span>`).join('')}</span>
         <span class="fp-why">${esc(it.short)}</span><span class="fp-more">${esc(it.why)}</span>
         ${it.rec ? `<span class="fp-rec">${Icons.ui('alert', 14)}<span>${esc(it.rec)}</span></span>` : ''}${alt}</span></button>`;
+    return tl && tl.key ? `<div class="fp-cxw">${row}${ckRow(tl, it)}</div>` : row;
   }
   // steile Stelle ≥ 30° im grünen Bereich: nur eine kurze Zeile, keine Nummer
   function steepRow(it, k, on) {
@@ -134,7 +149,7 @@ const Timeline = (() => {
     const next = tl.items[1];
     return `<div class="fp" role="list">${tl.items.map((it, k) => {
       const on = k === sel;
-      if (it.kind === 'crux') return cruxRow(it, k, on);
+      if (it.kind === 'crux') return cruxRow(it, k, on, tl);
       if (it.kind === 'leg') return legRow(it, k, on);
       if (it.kind === 'steep') return steepRow(it, k, on);
       if (it.kind === 'start') return endRow(it, k, on, 'start', 'Start', '', next && next.zone != null ? next.zone : 0);

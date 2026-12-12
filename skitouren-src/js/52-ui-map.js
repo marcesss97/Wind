@@ -229,6 +229,26 @@ const MapView = (() => {
   }
 
   // onFix({lat, lon}) (optional): zusätzlich zum Ereignis 'point' für Aufrufer, die den Standort nur für sich brauchen
+  // Standort laufend verfolgen (Unterwegs, nur solange eingeschaltet): Marker 'gps' folgt, onFix({lat, lon}, genauigkeit m), onError(err); → stop()
+  function watch(onFix, onError) {
+    if (!navigator.geolocation) { toast('Standort wird von diesem Gerät nicht unterstützt', { error: true }); if (onError) onError({ code: 0 }); return () => {}; }
+    const id = navigator.geolocation.watchPosition((pos) => {
+      const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      marker('gps', p, '<div class="mk-gps"></div>', { size: [16, 16] });
+      if (typeof onFix === 'function') onFix(p, pos.coords.accuracy);
+    }, (err) => { if (onError) onError(err); else toast(err.code === 1 ? 'Der Zugriff auf den Standort wurde nicht erlaubt' : 'Standort ist gerade nicht verfügbar', { error: true }); },
+    { enableHighAccuracy: true, maximumAge: CFG.check.gps.maxAgeMs, timeout: CFG.check.gps.timeoutMs });
+    return () => { navigator.geolocation.clearWatch(id); clear('gps'); };
+  }
+  // Kleines Fenster an einem Punkt (el: DOM-Element, Inhalt); schliesst beim Antippen der Karte oder mit close()
+  let popup = null;
+  function popupAt(p, el) {
+    if (popup) popup.remove();
+    popup = L.popup({ className: 'ck-pop', closeButton: false, autoPan: false, offset: [0, -14], maxWidth: 260, minWidth: 180 }).setLatLng(ll(p)).setContent(el).openOn(map);
+    return popup;
+  }
+  const closePopup = () => { if (popup) { popup.remove(); popup = null; } };
+
   function locate(onFix) {
     if (!navigator.geolocation) { toast('Standort wird von diesem Gerät nicht unterstützt', { error: true }); return; }
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -303,7 +323,7 @@ const MapView = (() => {
     }
     // Schlüsselstellen: wichtigste zuerst (Zone, Risiko); nahe beieinander liegende verdecken sich nicht
     const pins = cruxes.map((x) => {
-      const m = L.marker(ll(x.s), { icon: L.divIcon({ className: 'mk', html: `<div class="tl-pin z${x.zone}">${x.n}</div>`, iconSize: [TL.cruxPx, TL.cruxPx] }), keyboard: !!onCrux, interactive: !!onCrux, zIndexOffset: 300 + x.zone * 100 });
+      const m = L.marker(ll(x.s), { icon: L.divIcon({ className: 'mk', html: `<div class="tl-pin z${x.zone}${x.ck ? ' ck-' + x.ck : ''}">${x.n}</div>`, iconSize: [TL.cruxPx, TL.cruxPx] }), keyboard: !!onCrux, interactive: !!onCrux, zIndexOffset: 300 + x.zone * 100 });
       if (onCrux) m.on('click', () => onCrux(x.n));
       return { m, x, p: null };
     });
@@ -455,5 +475,5 @@ const MapView = (() => {
     map.on('click', () => btn.setAttribute('aria-expanded', 'false'));
   }
 
-  return { init, flyTo, locate, setInsets, showSearch, drawRoute, tour, halo, clear, regionFill, fit, marker, setClickMode, toast, get map() { return map; } };
+  return { init, flyTo, locate, watch, popupAt, closePopup, setInsets, showSearch, drawRoute, tour, halo, clear, regionFill, fit, marker, setClickMode, toast, get map() { return map; } };
 })();

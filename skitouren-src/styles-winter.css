@@ -7,6 +7,16 @@
 .legend-sub { font-size: 12px; line-height: 16px; color: var(--muted); }
 .legend-toggle { margin: -2px 0; }
 .winter-card.collapsed .legend-toggle .ic { transform: rotate(180deg); }
+/* Eingeklappt: eine Zeile «Titel · Zeit» mit Pfeil, so schmal wie der Inhalt (über der Karte nur ein kleiner Streifen, die Route bleibt sichtbar) */
+.winter-card.collapsed { width: auto; max-width: 100%; padding: 3px 3px 3px 12px; }
+.winter-card.collapsed .legend-head { align-items: center; gap: 4px; }
+.winter-card.collapsed .legend-text { min-width: 0; }
+.winter-card.collapsed .legend-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 20px; }
+.winter-card.collapsed .legend-title[data-short]:not([data-short=""])::after { content: " · " attr(data-short); font-weight: 400; color: var(--muted); }
+.winter-card.collapsed .legend-sub { display: none; }
+.winter-card.collapsed .legend-toggle { position: relative; margin: 0; width: 32px; height: 32px; border-radius: 9px; flex: none; }
+.winter-card.collapsed .legend-toggle::after { content: ""; position: absolute; inset: -6px; }   /* Berührfläche 44 px */
+.winter-card.collapsed .legend-text { cursor: pointer; }
 .wt-tabs { display: flex; gap: 4px; margin-top: 10px; padding: 3px; background: var(--fill); border-radius: 10px; }
 .wt-tab { flex: 1; display: flex; align-items: center; justify-content: center; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); }
 .wt-tab[aria-pressed="true"] { background: var(--seg-on); color: var(--acc-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }

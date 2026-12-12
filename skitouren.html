@@ -396,6 +396,175 @@ body.v3d-on { overflow: hidden; }
 @keyframes v3d-rot { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .v3d-spin { animation-duration: 3s; } }
 
+/* ══════════ Einzelhang-Check (Check 48, CheckUI 57, ViewCheck 73): Beurteilung der Schlüsselstellen ══════════
+   Ergebnisfarben als Tokens (beide Themen): begehbar grün, mit Massnahmen bernstein, verzichten rot; Klassen .ck-go / .ck-measures / .ck-no setzen --ckc (Fläche),
+   --cko (Schrift darauf), --ckb (Hinweisfläche), --cki (Schrift auf der Hinweisfläche). Abzeichen sind nie nur Farbe: ✓ ! ✕ und Wort. */
+:root {
+  --ck-go: #1f8f4f; --ck-go-on: #ffffff; --ck-mid: #e0a100; --ck-mid-on: #1b1300; --ck-no: #cf2e2e; --ck-no-on: #ffffff;
+  --ck-go-bg: var(--tint-ok); --ck-mid-bg: var(--tint-warn); --ck-no-bg: var(--tint-err);
+  --ck-go-ink: var(--success); --ck-mid-ink: var(--warning); --ck-no-ink: var(--error);
+  --ck-hi: rgba(63, 115, 134, .16);
+}
+:root[data-theme="dark"] { --ck-go: #2fa862; --ck-mid: #e8a915; --ck-no: #e05252; --ck-hi: rgba(143, 198, 216, .2); }
+.ck-go { --ckc: var(--ck-go); --cko: var(--ck-go-on); --ckb: var(--ck-go-bg); --cki: var(--ck-go-ink); }
+.ck-measures { --ckc: var(--ck-mid); --cko: var(--ck-mid-on); --ckb: var(--ck-mid-bg); --cki: var(--ck-mid-ink); }
+.ck-no { --ckc: var(--ck-no); --cko: var(--ck-no-on); --ckb: var(--ck-no-bg); --cki: var(--ck-no-ink); }
+
+/* Abzeichen, Nummer, Ring auf der Karte */
+.ck-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 7px; border-radius: 13px; background: var(--ckc); color: var(--cko); font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+.ck-badge .ui-ic { width: 12px; height: 12px; }
+.ck-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; background: var(--ckc); color: var(--cko); vertical-align: -3px; font-style: normal; }
+.ck-mark .ui-ic { width: 11px; height: 11px; }
+.ck-num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--zone0); color: var(--map-white); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ck-num.z1 { background: var(--zone1); color: var(--map-ink); } .ck-num.z2 { background: var(--zone2); }
+.tl-pin.ck-go, .tl-pin.ck-measures, .tl-pin.ck-no { box-shadow: 0 0 0 2.5px var(--ckc), 0 0 0 4.5px var(--map-white), 0 1px 6px rgba(0, 0, 0, .5); }
+
+/* Fahrplan: Knopf unter der Schlüsselstelle (Rail läuft durch) */
+.fp-cxw { display: flex; flex-direction: column; }
+.fp-act { --zc: var(--nolevel); display: grid; grid-template-columns: 40px 24px minmax(0, 1fr); column-gap: 8px; padding: 0 4px 0 0; }
+.fp-act.z0 { --zc: var(--zone0); } .fp-act.z1 { --zc: var(--zone1); } .fp-act.z2 { --zc: var(--zone2); }
+.fp-act .fp-rail { position: relative; }
+.fp-act .fp-rail::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 5px; margin-left: -2.5px; background: var(--zc); }
+.fp-ck { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 0 0 12px; }
+.ck-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--acc); border-radius: 12px; background: var(--surface); color: var(--acc-ink); font-size: 15px; line-height: 20px; font-weight: 600; text-align: left; }
+.ck-btn:active { opacity: .7; }
+.ck-btn.has { border-color: transparent; background: var(--ckb); color: var(--cki); }
+.ck-btn .ck-mark { margin: 0; width: 22px; height: 22px; } .ck-btn .ck-mark .ui-ic { width: 13px; height: 13px; }
+.ck-bt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ck-bt small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-2); }
+.ck-edit { flex: none; font-size: 13px; font-weight: 600; }
+.ck-lbl { font-size: 13px; line-height: 18px; color: var(--muted); }
+.ck-chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 52px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--acc); border-radius: 22px; background: var(--surface); color: var(--acc-ink); font-size: 15px; font-weight: 700; }
+.ck-chip.has { border-color: transparent; background: var(--ckb); color: var(--cki); }
+.ck-chip .ck-mark { margin: 0; }
+
+/* Detail und Route: Abschnitt «Einzelhang-Check» */
+.ck-row .ck-todo { flex: none; font-size: 14px; font-weight: 600; color: var(--acc-ink); }
+.ck-fine { margin-top: 6px; }
+.ck-count { margin: 0 0 8px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.ck-track .vic.acc { background: var(--acc); color: var(--on-acc); }
+
+/* Fenster an der Nummer auf der Karte */
+.ck-pop .leaflet-popup-content-wrapper { padding: 0; border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
+.ck-pop .leaflet-popup-content { margin: 0; width: auto !important; min-width: 190px; }
+.ck-pop .leaflet-popup-tip { background: var(--surface); }
+.ck-pp { display: flex; flex-direction: column; gap: 8px; padding: 10px; font-family: var(--font); }
+.ck-pph { display: flex; align-items: center; gap: 10px; }
+.ck-pph > span:last-child { display: flex; flex-direction: column; } .ck-pph b { font-size: 15px; line-height: 20px; } .ck-pph small { font-size: 12px; line-height: 16px; color: var(--muted); }
+.ck-ppb { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 12px; background: var(--acc); color: var(--on-acc); font-size: 15px; font-weight: 600; }
+.ck-ppb.has { background: var(--ckb); color: var(--cki); }
+
+/* Hinweisleiste «Unterwegs» (links oben unter den Karten) */
+.ck-hint { position: fixed; z-index: 1200; top: var(--ck-top, 8px); left: calc(12px + var(--inset-l, 0px)); width: min(420px, calc(100% - 24px - var(--inset-l, 0px))); display: flex; align-items: stretch; border-radius: 14px; background: var(--glass); color: var(--ink); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); overflow: hidden; }
+.ck-hint-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 4px 6px 10px; border: 0; background: transparent; color: inherit; text-align: left; }
+.ck-hint-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--zone1); color: var(--map-ink); font-weight: 700; font-size: 14px; }
+.ck-hint-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ck-hint-t b { font-size: 14px; line-height: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ck-hint-t span { font-size: 12px; line-height: 16px; color: var(--muted); }
+.ck-hint-go { flex: none; font-size: 13px; font-weight: 700; }
+.ck-hint-go:not(:empty)::after { content: " ›"; }
+.ck-hint-x { flex: none; width: 44px; border: 0; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.ck-hint.near { background: var(--acc); color: var(--on-acc); }
+.ck-hint.near .ck-hint-t span { color: inherit; opacity: .85; }
+.ck-hint.near .ck-hint-x { color: var(--on-acc); }
+
+/* Seite «Einzelhang-Check» */
+.sh-title.ck-title { display: flex; flex-direction: column; align-items: center; max-width: calc(100vw - 190px); line-height: 22px; }
+.ck-sub { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+.ck-body { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.ck-body > * { flex: none; }
+.ck-lead { font-size: 13px; line-height: 18px; color: var(--muted); }
+.ck-card, .ck-grp { border-radius: 16px; background: var(--surface); }
+.ck-card { padding: 14px; }
+.ck-ch3 { font-size: 20px; line-height: 28px; font-weight: 700; margin-bottom: 8px; }
+.ck-h { margin: 14px 0 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.ck-data .ck-h:first-of-type { margin-top: 12px; }
+
+/* Ausgangslage */
+.ck-dh { display: flex; align-items: center; gap: 12px; }
+.ck-ampel { flex: none; display: flex; align-items: center; justify-content: center; min-width: 52px; height: 52px; padding: 0 6px; border-radius: 14px; background: var(--zone0); color: var(--map-white); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ck-ampel.z1 { background: var(--zone1); color: var(--map-ink); } .ck-ampel.z2 { background: var(--zone2); }
+.ck-dt { display: flex; flex-direction: column; min-width: 0; }
+.ck-dt b { font-size: 16px; line-height: 22px; } .ck-dt span { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.ck-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
+.ck-tile { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--group); }
+.ck-tile > span { font-size: 11px; line-height: 15px; color: var(--muted); }
+.ck-tile b { font-size: 16px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ck-tile b small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.ck-probs { display: flex; flex-direction: column; gap: 8px; }
+.ck-probs li { display: flex; align-items: center; gap: 10px; }
+.ck-probs img { width: 36px; height: 36px; flex: none; }
+.ck-probs li > span { display: flex; flex-direction: column; min-width: 0; }
+.ck-probs b { font-size: 14px; line-height: 20px; } .ck-probs small { font-size: 12px; line-height: 16px; color: var(--ink-2); } .ck-probs small.core { color: var(--cki, var(--zone1-ink)); font-weight: 600; }
+.ck-none { font-size: 13px; line-height: 18px; color: var(--muted); }
+.ck-pf { display: block; width: 100%; height: auto; }
+.ck-pf-a { fill: var(--acc-soft); } .ck-pf-l { fill: none; stroke: var(--acc-ink); stroke-width: 2; stroke-linejoin: round; }
+.ck-pf-g { stroke: var(--hair-strong); stroke-dasharray: 3 3; } .ck-pf-g.m { stroke: var(--ink-2); stroke-dasharray: none; opacity: .6; }
+.ck-pf-hi { fill: var(--ck-hi); } .ck-pf-t { fill: var(--muted); font-size: 10px; }
+.ck-src { margin-top: 10px; font-size: 12px; line-height: 17px; color: var(--muted); }
+
+/* Gruppen */
+.ck-gh { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; border-radius: 16px; background: transparent; color: var(--ink); text-align: left; }
+.ck-gh:active { background: var(--fill); }
+.ck-gt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ck-gt b { font-size: 16px; line-height: 22px; font-weight: 700; }
+.ck-gt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--muted); }
+.ck-gt small.set { color: var(--acc-ink); font-weight: 600; }
+.ck-chev { flex: none; color: var(--muted); transition: transform .2s; }
+.ck-gh[aria-expanded="true"] .ck-chev { transform: rotate(180deg); }
+.ck-gb { display: flex; flex-direction: column; gap: 16px; padding: 2px 14px 16px; }
+.ck-gb[hidden] { display: none; }
+.ck-q[hidden] { display: none; }
+.ck-ql { margin-bottom: 6px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); }
+.ck-qh { margin-top: 6px; font-size: 12px; line-height: 17px; color: var(--muted); }
+.ck-qh:empty { display: none; }
+.ck-seg button { min-height: 44px; height: auto; padding: 6px 8px; white-space: normal; line-height: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ck-seg button b { font-size: 14px; font-weight: inherit; }
+.ck-seg button small { font-size: 11px; line-height: 14px; font-weight: 400; color: var(--muted); }
+.ck-seg.sub button { min-height: 52px; }
+.ck-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ck-ch { min-height: 44px; padding: 0 14px; border: 1px solid var(--hair-strong); border-radius: 22px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 500; }
+.ck-ch[aria-pressed="true"] { border-color: var(--acc); background: var(--acc); color: var(--on-acc); font-weight: 600; }
+.ck-alarm .vrow { min-height: 52px; }
+.ck-alarm .vtext b { white-space: normal; overflow: visible; text-overflow: clip; }   /* lange Wortlaute des Merkblatts umbrechen statt kürzen */
+
+/* Ergebnis */
+.ck-sug { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--ckb); color: var(--cki); }
+.ck-sug > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.ck-sug b { font-size: 16px; line-height: 22px; } .ck-sug small { font-size: 12px; line-height: 17px; color: var(--ink-2); }
+.ck-sugi { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ckc); color: var(--cko); }
+.ck-why { margin-top: 10px; }
+.ck-why summary { min-height: 36px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--acc-ink); cursor: pointer; }
+.ck-wt { width: 100%; border-collapse: collapse; }
+.ck-wt td { padding: 8px 0; border-bottom: 1px solid var(--hair); vertical-align: top; font-size: 14px; line-height: 20px; }
+.ck-wt td small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
+.ck-wt td.num { width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ck-wt tr.sum td { border-bottom: 0; border-top: 2px solid var(--ink-2); font-weight: 700; }
+.ck-open { margin-top: 6px; font-size: 12px; line-height: 17px; color: var(--muted); }
+.ck-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ck-rt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 108px; padding: 14px 4px 10px; border: 2px solid var(--hair-strong); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: center; }
+.ck-rt .ui-ic { width: 22px; height: 22px; box-sizing: content-box; padding: 6px; border-radius: 50%; background: var(--ckc); color: var(--cko); }
+.ck-rt b { font-size: 14px; line-height: 18px; } .ck-rt small { font-size: 11px; line-height: 14px; color: var(--muted); }
+.ck-rt[aria-checked="true"] { border-color: var(--ckc); background: var(--ckb); }
+.ck-sugtag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font-style: normal; font-size: 10px; line-height: 18px; font-weight: 700; white-space: nowrap; }
+.ck-m .ck-box { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid var(--hair-strong); background: var(--surface); color: transparent; }
+.ck-m[aria-checked="true"] .ck-box { border-color: var(--acc); background: var(--acc); color: var(--on-acc); }
+.ck-m .vtext b { white-space: normal; font-size: 14px; line-height: 20px; font-weight: 500; }
+.ck-rec { color: var(--acc-ink) !important; font-weight: 600; }
+.ck-detour { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--ck-no-bg); font-size: 14px; line-height: 20px; }
+.ck-detour > span { flex: 1; min-width: 160px; }
+.ck-note { display: block; margin-top: 14px; }
+.ck-note textarea { display: block; width: 100%; min-height: 76px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); font: inherit; font-size: 16px; line-height: 22px; resize: none; }
+.ck-note textarea::placeholder { color: var(--muted); }
+.ck-disc { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 12px; line-height: 17px; color: var(--muted); }
+.ck-disc .ui-ic { flex: none; margin-top: 1px; }
+.ck-foot { position: sticky; bottom: calc(-1 * var(--pb)); z-index: 2; margin: 0 -16px calc(-1 * var(--pb)); padding: 14px 16px calc(var(--sab) + 10px); background: var(--page); box-shadow: 0 -12px 12px -2px var(--page); border-top: 0.5px solid var(--hair); }
+.ck-fi { margin-bottom: 6px; text-align: center; font-size: 12px; line-height: 16px; color: var(--muted); }
+.ck-fb { display: flex; gap: 8px; }
+.ck-fb .vcta { flex: 1; width: auto; }
+.ck-del { flex: none; min-width: 84px; height: 50px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--error); font-size: 15px; font-weight: 600; }
+.ck-del.arm { background: var(--error); color: var(--surface); }
+@media (prefers-reduced-motion: no-preference) { .ck-btn, .ck-chip { transition: opacity .15s; } }
+
 /* ══════════ Treffer (68) und Detail (69) ══════════
    Masse aus den Entwürfen Treffer.dc.html und Detail.dc.html (390 × 844): Karten Radius 14, Polster 12, Kachel 44 / Radius 12,
    Stufen-Quadrat 26 / Radius 6, Kennzahlkacheln Radius 10 / Polster 8, Knöpfe Höhe 44 / Radius 12. Farben nur über Tokens (styles.css).
@@ -438,7 +607,7 @@ body.v3d-on { overflow: hidden; }
 .tr-menu button[aria-checked="true"] .ui-ic { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tr-menu { animation: none; } .tr-sort .ui-ic { transition: none; } }
 
-.tr-list.page-body, .dt-body.page-body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 24px; }
+.tr-list.page-body, .dt-body.page-body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px var(--pb); }
 .tr-list > *, .dt-body > * { flex: none; }
 
 /* Tour-Karte */
@@ -610,7 +779,7 @@ button.tr-card:active { background: var(--fill); }
 .rt-sub[hidden] { display: none; }
 
 /* Umschalter über der Karte (schwebend) */
-.rt-float { position: absolute; z-index: 1000; top: calc(66px + var(--sat)); left: var(--inset-l); right: 0; display: flex; justify-content: center; pointer-events: none; }
+.rt-float { display: flex; }   /* steht in .float-tl unter Bulletin-Chip und Messwerte-Karte (nichts liegt übereinander) */
 .rt-float[hidden] { display: none; }
 .rt-float > * { pointer-events: auto; }
 .vseg.rt-seg { gap: 0; padding: 3px; border-radius: 10px; background: var(--glass); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -721,7 +890,7 @@ path.rt-line.ref { opacity: .4; }
 .sheet {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1100; display: flex; flex-direction: column;
   background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: var(--shadow-sheet);
-  padding-bottom: var(--sab); will-change: transform; transform: translate3d(0, 100%, 0);
+  will-change: transform; transform: translate3d(0, 100%, 0);
 }
 .sheet.settling { transition: transform .32s var(--ease); }
 .sheet.grouped { background: var(--page); }
@@ -733,7 +902,7 @@ path.rt-line.ref { opacity: .4; }
 .sh-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); }
 .sh-page.grouped { background: var(--page); }
 .sh-page.off { visibility: hidden; pointer-events: none; }
-.page-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 24px; scrollbar-width: none; }
+.page-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; --pb: calc(24px + var(--sab)); padding: 0 16px var(--pb); scrollbar-width: none; }   /* Sicherheitsrand unten als Innenabstand der Seite: der Inhalt läuft bis zur Kante, das Ende bleibt über dem Home-Indikator */
 .page-body::-webkit-scrollbar { display: none; }
 /* Kleine Detents: der Inhalt scrollt nicht, Ziehen bewegt das Sheet. Voll: Inhalt scrollt, Ziehen nach unten nur ganz oben. */
 .sheet:not(.is-full) .page-body { overflow-y: hidden; touch-action: none; }
@@ -757,7 +926,7 @@ path.rt-line.ref { opacity: .4; }
 .sh-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; text-align: center; white-space: nowrap; }
 .sh-side { min-width: 44px; }
 .sh-right { justify-self: end; display: flex; justify-content: flex-end; }
-.page-body.legacy { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; padding-bottom: 32px; background: var(--page); }
+.page-body.legacy { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; padding-bottom: calc(32px + var(--sab)); background: var(--page); }
 .page-body.legacy > * { flex: none; }   /* Karten (overflow: hidden) schrumpfen sonst im Flex-Container auf eine Linie */
 .sh-page[data-page="vorort"] .page-body.legacy > .stack-sm > .panel-title,
 .sh-page[data-page="info"] .page-body.legacy > .stack-sm > .panel-title { display: none; }
@@ -918,7 +1087,7 @@ input[type="range"].vrange:focus-visible::-webkit-slider-thumb { box-shadow: 0 0
 .fl-head button:disabled { opacity: .4; }
 .fl-chips { flex: none; display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
 .fl-chips::-webkit-scrollbar { display: none; }
-.fl-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; touch-action: pan-y; }
+.fl-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + var(--sab)); display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; touch-action: pan-y; }
 .fl-body::-webkit-scrollbar { display: none; }
 .fl-sec { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; color: var(--muted); padding: 4px 4px 0; text-transform: uppercase; }
 .fl-grp { display: flex; flex-direction: column; border-radius: 12px; background: var(--surface); }
@@ -1164,6 +1333,16 @@ path.tl-halo { fill: var(--acc); fill-opacity: .4; stroke: var(--acc); stroke-op
 .legend-sub { font-size: 12px; line-height: 16px; color: var(--muted); }
 .legend-toggle { margin: -2px 0; }
 .winter-card.collapsed .legend-toggle .ic { transform: rotate(180deg); }
+/* Eingeklappt: eine Zeile «Titel · Zeit» mit Pfeil, so schmal wie der Inhalt (über der Karte nur ein kleiner Streifen, die Route bleibt sichtbar) */
+.winter-card.collapsed { width: auto; max-width: 100%; padding: 3px 3px 3px 12px; }
+.winter-card.collapsed .legend-head { align-items: center; gap: 4px; }
+.winter-card.collapsed .legend-text { min-width: 0; }
+.winter-card.collapsed .legend-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 20px; }
+.winter-card.collapsed .legend-title[data-short]:not([data-short=""])::after { content: " · " attr(data-short); font-weight: 400; color: var(--muted); }
+.winter-card.collapsed .legend-sub { display: none; }
+.winter-card.collapsed .legend-toggle { position: relative; margin: 0; width: 32px; height: 32px; border-radius: 9px; flex: none; }
+.winter-card.collapsed .legend-toggle::after { content: ""; position: absolute; inset: -6px; }   /* Berührfläche 44 px */
+.winter-card.collapsed .legend-text { cursor: pointer; }
 .wt-tabs { display: flex; gap: 4px; margin-top: 10px; padding: 3px; background: var(--fill); border-radius: 10px; }
 .wt-tab { flex: 1; display: flex; align-items: center; justify-content: center; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); }
 .wt-tab[aria-pressed="true"] { background: var(--seg-on); color: var(--acc-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
@@ -1211,6 +1390,10 @@ path.tl-halo { fill: var(--acc); fill-opacity: .4; stroke: var(--acc); stroke-op
           <div id="winter-scale"></div>
           <div id="winter-chips" class="row-wrap wt-chips" role="group"></div>
         </div>
+      </div>
+      <div id="ck-hint" class="ck-hint" hidden role="status" aria-live="polite">
+        <button id="ck-hint-main" class="ck-hint-main" type="button"><span class="ck-hint-n" aria-hidden="true"></span><span class="ck-hint-t"><b></b><span></span></span><span class="ck-hint-go"></span></button>
+        <button id="ck-hint-x" class="ck-hint-x" type="button" aria-label="Unterwegs beenden"><span data-ui="close" data-size="16"></span></button>
       </div>
     </div>
 
@@ -1380,7 +1563,7 @@ const CFG = (() => {
        die Hälfte des kleineren (DAV, Tourenplanung Winter). Abfahrt: etwa ein Drittel der Aufstiegszeit (DAV). */
     /* Verhältnisse (Schneequalität) – eigene Planungshilfe, Schwellen als Faustregeln:
        Neuschnee zählt mit Gewicht decay^Tage (ältere Tage weniger); ab freshEff cm «frisch».
-       Wind seit dem Schneefall: Böen ab stormGust oder Mittelwind ab stormWind km/h → verfrachtet/windgepresst.
+       Wind auf dem Neuschnee (cond.wind): jeder Schneetag mit dem stärksten Wind an diesem Tag und danach → teils verblasen bzw. windgepresst.
        Wärme: Tage mit Höchsttemperatur über warmT °C → feucht/verharscht (Sonnenhänge zuerst).
        Firn: in 2 von 3 Tagen Nacht unter refreezeT, Tag über firnT °C und mind. firnSunH h Sonne.
        Nass: Nächte über noRefreezeT °C (kein Wiedergefrieren). Oberfläche gemessen über wetTss °C → feucht.
@@ -1388,7 +1571,10 @@ const CFG = (() => {
        Temperaturen des Modells auf die Zielhöhe umgerechnet mit lapse °C je 100 m. */
     cond: {
       days: 14, decay: 0.85, snowDay: 5, freshEff: 8,
-      stormGust: 70, stormWind: 45, breezeGust: 50,
+      /* Wind auf dem Neuschnee: Stärke 0 ab gustFrom / windFrom, 1 ab gustFull / windFull km/h (Böe bzw. Mittel, auf Zielhöhe:
+         + elevPer1000 je 1000 m über dem Modellort, höchstens × elevMax). Abzug maxPenalty × Anteil verblasenen Neuschnees;
+         ab typeAt gilt der Schnee als «Windgepresst». */
+      wind: { gustFrom: 40, gustFull: 90, windFrom: 25, windFull: 55, elevPer1000: 0.3, elevMax: 1.4, maxPenalty: 45, typeAt: 0.5 },
       warmT: 1, hotT: 4, refreezeT: -1, firnT: 2, firnSunH: 4, noRefreezeT: 0,
       wetTss: -0.5, coldTss: -5, thinHs: 30, sunCrustH: 8, powderEff: 25,
       lapse: 0.65, stationKm: 20, stationDz: 600, wxMaxKm: 40, regionElev: 2300,
@@ -1411,7 +1597,7 @@ const CFG = (() => {
       riskKeys: ['level', 'risk'],   // Filter, die das Risiko betreffen: Abzüge (Vorliebe) zählen nicht in die Bedingungen, das Risiko sortiert über die Ampel
     },
     /* Winter-Ebenen der Karte: Neuschnee-Summen (Tage; die Stationsdaten reichen 8 Tage zurück) und Zoomstufen der Marker */
-    winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11 },
+    winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11, collapseOn: ['detail', 'route', 'check'] },   // collapseOn: Seiten, auf denen die Messwerte-Karte zur Zeile einklappt (die Karte gehört dort der Route)
     time: { upHmH: 400, flatKmH: 4, downFactor: 1 / 3 },
 
     /* Anreise (Modul Travel). Auto: eine Tabellenabfrage OSRM für viele Ziele (höchstens carBatch je Abruf).
@@ -1448,9 +1634,11 @@ const CFG = (() => {
        Raster cellM m, Rand marginM um Start/Ziel, höchstens maxCells Felder. Spursteigung (Höhe/Strecke) über trackMax
        kostet Spitzkehren (Faktor 1 + kink × Überschuss²); Gelände über blockDeg ist gesperrt.
        Spuranlage (Stufe 2): track = {maxDeg Ziel-Spurneigung °, corridorM Korridor, minLegM Mindestlänge nach Kehre, kehreM Kehrenstrafe, redRunM, minPieceM}.
-       Risiko: Zuschlag riskMin × max(0, r − riskFree)² Minuten je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. */
+       Risiko (gleiche Bewertung wie Linie und GRM-Ebene: Terrain.field + Risk.radiusFor): Zuschlag riskMin × (min(r, riskCap) − riskFree)² Minuten
+       je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. Rot meiden: liegt Rot ausserhalb protectM um die Punkte, sucht der Router nochmals mit
+       redMin aus redAvoidMin und nimmt die Linie, wenn Mehrzeit ≤ detourMax × vermiedener Anteil Rot; sonst Ergebnis forced (unvermeidbar). */
     router: { cellM: 20, marginM: 1200, maxCells: 260000, trackMax: 0.42, kink: 30, blockDeg: 45, steepDeg: 40, steepMin: 6,
-      riskFree: 0.6, riskMin: 25, redMin: 60, downMin: 0.03, yieldEvery: 15000, simplifyM: 6,
+      riskFree: 0.6, riskMin: 25, redMin: 150, redAvoidMin: [600, 300], riskCap: 2, downMin: 0.03, yieldEvery: 15000, yieldMs: 40, simplifyM: 6,
       track: { maxDeg: 12, corridorM: 60, minLegM: 30, kehreM: 30, redRunM: 30, minPieceM: 80 },   // Spuranlage mit Spitzkehren (Stufe 2, Router); weitere Vorgaben stehen im Router, hier überschreibbar
       blockM: 200,          // Kantenlänge der Blöcke, für die die Bulletin-Region einmal bestimmt wird (m)
       maxSpanM: 15000,      // grösster Abstand zweier aufeinanderfolgender Punkte (m)
@@ -1458,7 +1646,15 @@ const CFG = (() => {
       flatDeg: 0.5,         // darunter ist die Exposition unbestimmt (wie Terrain)
       footSamples: 6,       // höchstens so viele Neigungspixel je Richtung im Fussabdruck einer Zelle
       steepK: 10,           // Steilheitszuschlag: Kosten × (1 + K·max(0, Neigung − steepDeg)/10)²
-      protectM: 60 },       // Umkreis um Start/Ziel/Wegpunkte, in dem Zellen ≥ blockDeg nicht gesperrt sind (Gipfelaufbau)
+      protectM: 20,         // Umkreis um Start/Ziel/Wegpunkte, in dem gesperrte Zellen (≥ blockDeg bzw. rot) offen bleiben – nur wenn der Punkt selbst so liegt
+      riskPadM: 0,          // Zuschlag (m) auf den GRM-Umkreis für die Zellen der Suche (null = halbe Zellbreite); 0: Zelle = Wert an der Zellmitte wie die Linie
+      detourMax: 0.5,       // Rot meiden: Mehrzeit für weniger Rot höchstens detourMax × vermiedener Anteil Rot (ganz ohne Rot: +50 % Gehzeit des Abschnitts); sonst «unvermeidbar»
+      /* Geländeform (Krümmung c, Router: Mittel der Steigung zu 8 Punkten im Abstand curvRadiusM; c > 0 Mulde/Rinne, c < 0 Rücken):
+         Gehzeit × (1 + curvK · min(1, c/curvRef) · w) in Mulden, × (1 + curvBonus · max(−1, c/curvRef)) auf Rücken; w = 0 bei Neigung (grösste im
+         3×3) bis curvSlopeLo, 1 ab curvSlopeHi. Begründung: Rinnen und Mulden sammeln Triebschnee, sind Lawinenbahnen und Geländefallen; Spuren
+         werden in der Praxis auf Rücken und Kanten oder im flachen Talboden angelegt (Übersicht, abgeblasen, kleinere Verschüttungstiefe).
+         Im flachen Talboden (w = 0) kostet die Mulde nichts. Klein gewählt: Gehzeit und Risiko bleiben massgebend. */
+      curvRadiusM: 40, curvRef: 0.08, curvK: 0.35, curvBonus: 0.1, curvSlopeLo: 20, curvSlopeHi: 32 },
 
     /* WMTS-Kachel-URL von swisstopo (gemeinsam für Karte und 3D): CFG.wmts('ch.swisstopo.swissimage', 'jpeg') */
     wmts,
@@ -1536,6 +1732,8 @@ const CFG = (() => {
       suppressMs: 60,       // nach dem Ziehen kein Klick
       wheelGap: 450,        // ms zwischen zwei Mausrad-Schritten
       wheelMin: 4,          // Mausrad: kleinere Bewegungen zählen nicht
+      kbMin: 80,            // px: erst ab dieser Differenz gilt der sichtbare Ausschnitt als von der Tastatur verkleinert (iOS meldet sonst die Statusleiste mit)
+      kbSyncMs: 150,        // eingebettet: so lange nach dem Resize der App deren --kbd abwarten
       detents: ['peek', 'half', 'full'],
       titles: { peek: 'Ansicht vergrössern', half: 'Ansicht vergrössern', full: 'Ansicht verkleinern' },
     },
@@ -1607,9 +1805,76 @@ const CFG = (() => {
       get tss() { return this.temp; }, // Oberflächentemperatur der Schneedecke: dieselbe Skala wie die Lufttemperatur
       none: '#777777',
     },
+    /* Einzelhang-Check (Check 48, CheckUI 57, ViewCheck 73): Beurteilung der Schlüsselstellen nach Merkblatt «Achtung Lawinen!» (Einzelhang, RiskCheck).
+       Der Vorschlag ist eine Planungshilfe und ersetzt die Beurteilung vor Ort nicht. Ausgangslage = Ampel der Stelle (GRM: 0 grün, 1 orange, 2 rot; ohne Daten defensiv 1);
+       dazu Punkte je Angabe (pts) und aus den Daten (facts). Summe < limit.measures: begehbar · < limit.no: mit Massnahmen · sonst verzichten / umgehen.
+       Die Gründe (why) geben das Merkblatt sinngemäss wieder; die Massnahmen (measures) verweisen auf Merkblatt.measures (Quelle: Liste + Index), Texte nicht doppelt. */
+    check: {
+      store: 'check', maxTours: 80,                    // U.store: {tours: {tourKey: {name, at, items: {«d0-d1»: Eintrag}}}}
+      nearM: 150,                                      // Unterwegs: Hinweis, wenn die Schlüsselstelle näher liegt
+      matchM: 80,                                      // eine gespeicherte Beurteilung gehört zur Stelle, wenn deren Mitte so nah liegt (Linie neu ausgerichtet/gerundet)
+      gps: { maxAgeMs: 5000, timeoutMs: 20000 },       // Unterwegs: watchPosition
+      profilePadM: 100,                                // Hangprofil der Stelle: so viel Strecke davor und danach
+      limit: { measures: 1, no: 2 },
+      base: { unknown: 1, veryHigh: 2 },               // Ausgangspunkte ohne Zone (kein Bulletin) bzw. Gefahrenstufe 5
+      facts: {
+        high: { level: 4, pts: 1, why: 'Gefahrenstufe gross: Wintersport auf mässig steiles Gelände beschränken (Merkblatt Gefahrenstufen)' },
+        weak: { type: 'persistent_weak_layers', pts: 0.5, why: 'Altschnee im Kernbereich: von aussen schwer erkennbar, Lawinen können gefährlich gross werden (Merkblatt Lawinenprobleme)' },
+        newSnow: { cm: 20, pts: 0.5, why: 'Neuschnee 3 Tage ab 20 cm: kritische Neuschneemenge je nach Bedingungen (Merkblatt Lawinenprobleme)' },
+      },
+      modes: [{ v: 'plan', label: 'Planung' }, { v: 'site', label: 'Vor Ort' }],
+      results: [
+        { v: 'go', label: 'Begehbar', short: 'Begehbar', ico: 'check', hint: 'Hang kann begangen werden' },
+        { v: 'measures', label: 'Mit Massnahmen', short: 'Massnahmen', ico: 'alert', hint: 'nur mit wirksamen Massnahmen' },
+        { v: 'no', label: 'Verzichten', short: 'Verzicht', ico: 'close', hint: 'verzichten oder umgehen' },
+      ],
+      // Fragen in Gruppen (einklappbar). type: seg (Segment), yn (Nein/Ja), multi (mehrere Chips), alarm (Schalter je Alarmzeichen aus Merkblatt.alarm). Antworten: pts (Punkte), why (Grund im Vorschlag),
+      // sum: [Kurztext bei Nein, bei Ja] für die Zusammenfassung der eingeklappten Gruppe, site: nur vor Ort beobachtbar (in der Planung nicht als «offen» gezählt), when: nur wenn die genannte Frage mit «ja» beantwortet ist, inverse: Punkte bei «nein»
+      groups: [
+        { id: 'alarm', title: 'Alarmzeichen', lead: 'Merkblatt: Wichtige Beobachtungen', items: [
+          { k: 'alarm', type: 'alarm', label: 'Beobachtet', pts: { slab: 2, whumpf: 1, cracks: 1 }, why: 'Alarmzeichen: Die GRM reicht nicht mehr aus, defensiv entscheiden; bei Unsicherheit Verzicht (Merkblatt Beobachtungen)' },
+        ] },
+        { id: 'hang', title: 'Hang', lead: 'Form, Grösse, Triebschnee', items: [
+          { k: 'form', type: 'seg', label: 'Hangform', cols: 2, why: 'Rücken sind meist günstiger als Mulden; in Rinnen und Gräben droht tiefe Verschüttung (Merkblatt Gelände)',
+            opts: [{ v: 'konvex', label: 'Konvex', sub: 'Rücken' }, { v: 'eben', label: 'Eben', sub: 'gleichförmig' }, { v: 'konkav', label: 'Konkav', sub: 'Mulde', pts: 0.5 }, { v: 'rinne', label: 'Rinne', sub: 'Graben', pts: 1 }] },
+          { k: 'size', type: 'seg', label: 'Hanggrösse über mir', why: 'Wie gross ist der Hang über mir? (unter 20 m oder über 100 m, Merkblatt RiskCheck)',
+            opts: [{ v: 'klein', label: '< 20 m' }, { v: 'mittel', label: '20–100 m', pts: 0.5 }, { v: 'gross', label: '> 100 m', pts: 1 }] },
+          { k: 'drift', type: 'yn', sum: ['Kein Triebschnee', 'Triebschnee'], label: 'Frischer Triebschnee', why: 'Frischen Triebschnee meiden; oft ab 30° kritisch (Merkblatt Lawinenprobleme)', pts: 1 },
+        ] },
+        { id: 'trap', title: 'Geländefallen', lead: 'Absturz, Verschüttungstiefe', items: [
+          { k: 'trap', type: 'yn', sum: ['Keine Falle', 'Geländefalle'], label: 'Geländefalle oder Absturzgefahr', why: 'Absturzgefahr, Bäume, Felsen, Gräben vergrössern die Folgen (Merkblatt RiskCheck: Was ist unter mir?)', pts: 1 },
+          { k: 'trapKind', type: 'multi', label: 'Art', when: 'trap', opts: [{ v: 'absturz', label: 'Absturz' }, { v: 'baeume', label: 'Bäume, Felsblöcke' }, { v: 'graben', label: 'Loch, Bachgraben' }, { v: 'eis', label: 'Gletscher, Wechte' }] },
+        ] },
+        { id: 'cond', title: 'Verhältnisse vor Ort', lead: 'Spuren, Sicht', items: [
+          { k: 'tracks', type: 'seg', site: true, label: 'Spuren im Hang', note: 'Vorhandene Spuren lassen einen Hang stabil erscheinen (Wahrnehmungsfalle): kein Beweis.', opts: [{ v: 'keine', label: 'Keine' }, { v: 'einzelne', label: 'Einzelne' }, { v: 'viele', label: 'Viele' }] },
+          { k: 'vis', type: 'seg', site: true, label: 'Sicht', why: 'Schlechte Sicht (Nebel) erschwert die Beurteilung stark (Merkblatt Beobachtungen)', opts: [{ v: 'gut', label: 'Gut' }, { v: 'mittel', label: 'Eingeschränkt', pts: 0.5 }, { v: 'schlecht', label: 'Schlecht', pts: 1 }] },
+        ] },
+        { id: 'party', title: 'Gruppe und Verhalten', lead: 'Grösse, Ausrüstung', items: [
+          { k: 'party', type: 'seg', label: 'Gruppengrösse', why: 'Grosse Gruppe ist eine Wahrnehmungsfalle; möglichst nur eine Person im gefährdeten Bereich (Merkblatt Faktor Mensch)', opts: [{ v: 's', label: '1–3' }, { v: 'm', label: '4–6' }, { v: 'l', label: '7 und mehr', pts: 0.5 }] },
+          { k: 'gear', type: 'yn', sum: ['Ausrüstung unvollständig', 'Ausrüstung kontrolliert'], label: 'LVS, Sonde, Schaufel kontrolliert', ok: 'ja', why: 'LVS (auf Senden, kontrolliert), Sonde und Schaufel gehören zu jeder Tour (Merkblatt Verhalten)', pts: 2, labels: ['Nein', 'Ja'], inverse: true },
+        ] },
+      ],
+      // Massnahmen aus Merkblatt.measures: src = Liste, i = Index (Text wörtlich aus dem Merkblatt); text ohne src: Anweisung des Tools
+      measures: [
+        { id: 'einzeln', src: 'effective', i: 7, base: true },
+        { id: 'inseln', src: 'effective', i: 6, base: true },
+        { id: 'flach', src: 'effective', i: 0, base: true },
+        { id: 'belastung', src: 'effective', i: 3, base: true },
+        { id: 'lvs', src: 'general', i: 2, base: true },
+        { id: 'ruecken', src: 'effective', i: 1, when: (a) => a.form === 'konkav' || a.form === 'rinne' },
+        { id: 'spur', src: 'effective', i: 2, when: (a) => a.tracks === 'einzelne' || a.tracks === 'viele' },
+        { id: 'trieb', src: 'effective', i: 4, when: (a) => a.drift === 'ja' },
+        { id: 'falle', src: 'effective', i: 5, when: (a) => a.trap === 'ja' },
+      ],
+      detour: 'Umgehen: andere Route oder Variante wählen (Fahrplan zeigt «Alternative», Route optimieren)',
+      disclaimer: 'Planungshilfe nach Merkblatt «Achtung Lawinen!». Der Vorschlag ersetzt die Beurteilung vor Ort nicht; bei Unsicherheit gilt: Verzicht.',
+    },
     msToKmh: 3.6,    // SLF-Stationen liefern Wind in m/s (IMIS), die Oberfläche zeigt km/h
     bulletinFill: { over: 0.3, under: 0.12, region: 0.28 },   // Deckkraft: Bulletin-Flächen in der Übersicht bzw. nah herangezoomt (ab grmLayerMinZoom, auch unter Eignungsflächen); Eignungsflächen (Treffer) in der Übersicht
     grmLayerMinZoom: 12, // Kartenebene «Risiko nach GRM» erst ab dieser Zoomstufe
+    grmCellM: [{ z: 16, m: 4 }, { z: 15, m: 7 }, { z: 14, m: 14 }, { z: 0, m: 60 }],   // Kartenebene GRM: Zellgrösse (m, höchstens) ab Zoomstufe z (Zellen in ganzen Bildpunkten)
+    grmFineZoom: 14,     // ab dieser Zoomstufe rechnet die Ebene mit der Hangneigungskarte in slopeZoom (wie Linie und Router), darunter genähert mit …
+    grmCoarseSlopeZoom: 13, // … der Hangneigungskarte in dieser Zoomstufe (Übersicht)
   });
 })();
 
@@ -1783,18 +2048,20 @@ const U = (() => {
     };
   }
 
-  // Schwebende Karte (card) mit Knopf (btn) ein- und ausklappen: Klasse «collapsed» auf card, aria-expanded am Knopf
+  // Schwebende Karte (card) mit Knopf (btn) ein- und ausklappen: Klasse «collapsed» auf card, aria-expanded am Knopf → set(collapsed)
   function collapsible(card, btn, collapsed = false) {
     const set = (c) => { card.classList.toggle('collapsed', c); btn.setAttribute('aria-expanded', String(!c)); };
     btn.addEventListener('click', () => set(!card.classList.contains('collapsed')));
     set(collapsed);
+    return set;   // set(true|false): von aussen ein- oder ausklappen
   }
 
   /* ── GPX: Track speichern (Samples aus Tour.analyze; Lücken `gap` teilen den Track) und lesen ── */
   const gpx = (() => {
     const fileName = (name, fallback) => (String(name).normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || fallback) + '.gpx';
     // → Dateiinhalt (GPX 1.1)
-    function build(name, samples) {
+    // opts.waypoints: [{lat, lon, ele?, name, desc?}] als <wpt> vor dem Track (GPX 1.1: metadata, wpt, trk)
+    function build(name, samples, { waypoints = [] } = {}) {
       const segs = [];
       let cur = null;
       samples.forEach((s) => {
@@ -1803,10 +2070,11 @@ const U = (() => {
         cur.push(`<trkpt lat="${s.lat.toFixed(6)}" lon="${s.lon.toFixed(6)}">${s.elev != null ? `<ele>${s.elev.toFixed(1)}</ele>` : ''}</trkpt>`);
       });
       const n = esc(name);
-      return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="${CFG.gpx.creator}" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${n}</name></metadata>\n<trk><name>${n}</name>\n${segs.map((g) => `<trkseg>\n${g.join('\n')}\n</trkseg>`).join('\n')}\n</trk>\n</gpx>\n`;
+      const wpts = waypoints.map((w) => `<wpt lat="${w.lat.toFixed(6)}" lon="${w.lon.toFixed(6)}">${Number.isFinite(w.ele) ? `<ele>${w.ele.toFixed(1)}</ele>` : ''}<name>${esc(w.name)}</name>${w.desc ? `<desc>${esc(w.desc)}</desc>` : ''}</wpt>\n`).join('');
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="${CFG.gpx.creator}" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${n}</name></metadata>\n${wpts}<trk><name>${n}</name>\n${segs.map((g) => `<trkseg>\n${g.join('\n')}\n</trkseg>`).join('\n')}\n</trk>\n</gpx>\n`;
     }
-    function save(name, samples, fallback = 'tour') {
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([build(name, samples)], { type: 'application/gpx+xml' })), download: fileName(name, fallback) });
+    function save(name, samples, fallback = 'tour', opts = {}) {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([build(name, samples, opts)], { type: 'application/gpx+xml' })), download: fileName(name, fallback) });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
@@ -2763,77 +3031,7 @@ const Terrain = (() => {
     return classesOf(img)[py * img.width + px];
   }
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
-
-  /* ── Fenstermittelpunkte je Umkreis (einmal je Pixelgrösse) ──
-     Fenster ≈ CFG.grm.windowM (W Pixel), Mittelpunkte im Raster von ≈ 5 m, nach Abstand sortiert. */
-  const radii = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
-  const offCache = new Map();
-  function offsets(mpp) {
-    const k = Math.round(mpp * 20);
-    let o = offCache.get(k);
-    if (o) return o;
-    const W = Math.max(1, Math.round(CFG.grm.windowM / mpp)), step = Math.max(1, Math.round(5 / mpp));
-    const R = radii[radii.length - 1] / mpp, ri = Math.floor(R / step), list = [];
-    for (let j = -ri; j <= ri; j++) for (let i = -ri; i <= ri; i++) {
-      const dx = i * step, dy = j * step, d2 = dx * dx + dy * dy;
-      if (d2 <= R * R) list.push([d2, dx, dy]);
-    }
-    list.sort((a, b) => a[0] - b[0]);
-    const n = list.length, dx = new Int16Array(n), dy = new Int16Array(n);
-    list.forEach((e, i) => { dx[i] = e[1]; dy[i] = e[2]; });
-    const cnt = radii.map((m) => { const r2 = (m / mpp) ** 2; let c = 0; while (c < n && list[c][0] <= r2) c++; return c; });
-    const half = ri * step + (W >> 1) + 1;   // Halbbreite des Pixelbereichs um den Punkt
-    o = { n, dx, dy, cnt, W, half };
-    offCache.set(k, o);
-    return o;
-  }
-
-  let I0 = new Int32Array(0), I1 = new Float64Array(0);   // Integralbilder (Anzahl / Summe der Klassenmitten)
-  /* Steilste Stelle je Umkreis: Maximum der Fenstermittel. Pixelwert = Klassenmitte (Klasse ≥ 1), sonst DEM-Neigung
-     (am Fenstermittelpunkt, höchstens 29.9; ohne DEM 0). demAtPx(cx, cy) liefert diese für ein Fenster (Weltpixel Neigungszoom). */
-  function steepestInCircle(tiles, z, gx, gy, o, demAtPx) {
-    const half = o.half, E = 2 * half + 1, S = E + 1, W = o.W, h2 = W >> 1;
-    const tx0 = (gx - half) >> 8, tx1 = (gx + half) >> 8, ty0 = (gy - half) >> 8, ty1 = (gy + half) >> 8, gw = tx1 - tx0 + 1;
-    const n2 = 2 ** z, grid = [];
-    let any = false;
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const img = tiles.get(key('s', z, ((tx % n2) + n2) % n2, ty));
-      const a = img ? classesOf(img) : null;
-      grid.push(a); if (a) any = true;
-    }
-    const res = new Array(radii.length).fill(null);
-    if (!any) return res;
-    if (I0.length < S * S) { I0 = new Int32Array(S * S); I1 = new Float64Array(S * S); }
-    for (let i = 0; i < S; i++) { I0[i] = 0; I1[i] = 0; }
-    for (let j = 0; j < E; j++) {
-      const iy = gy - half + j, row = ((iy >> 8) - ty0) * gw, ro = (iy & 255) << 8;
-      let c0 = 0, c1 = 0;
-      const base = (j + 1) * S, prev = j * S;
-      I0[base] = 0; I1[base] = 0;
-      for (let i = 0; i < E; i++) {
-        const ix = gx - half + i, a = grid[row + ((ix >> 8) - tx0)];
-        const c = a ? a[ro | (ix & 255)] : 0;
-        if (c) { c0++; c1 += midOfClass[c]; }
-        I0[base + i + 1] = I0[prev + i + 1] + c0;
-        I1[base + i + 1] = I1[prev + i + 1] + c1;
-      }
-    }
-    const W2 = W * W, { n, dx, dy, cnt } = o;
-    let best = 0, k = 0;
-    for (let i = 0; i < n; i++) {
-      while (k < radii.length && cnt[k] <= i) res[k++] = best;
-      const x = half + dx[i] - h2, y = half + dy[i] - h2;
-      const a = (y + W) * S + x + W, b = y * S + x + W, c = (y + W) * S + x, d = y * S + x;
-      const s0 = I0[a] - I0[b] - I0[c] + I0[d];
-      if (s0 === 0) continue;                       // reines «unter 30°»-Fenster: nicht steiler als DEM-Rückfall
-      const s1 = I1[a] - I1[b] - I1[c] + I1[d];
-      const dem = demAtPx(gx + dx[i], gy + dy[i]);
-      const m = (s1 + (W2 - s0) * dem) / W2;
-      if (m > best) best = m;
-    }
-    while (k < radii.length) res[k++] = best;
-    return res;
-  }
+  const radii = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);   // Umkreise (m) der GRM
 
   /* ── DEM ── */
   const elevCache = new WeakMap();   // ImageData → Float32Array (m)
@@ -2855,79 +3053,180 @@ const Terrain = (() => {
     const slope = Math.atan(Math.hypot(e, s)) / rad;
     return { slope, aspect: slope < FLAT_DEG ? null : (Math.atan2(-e, s) / rad + 360) % 360 };
   }
-  function elevPx(tiles, z, ix, iy) {
-    const n = 2 ** z;
-    if (iy < 0 || iy >= n * TILE) return NaN;
-    const img = tiles.get(key('d', z, ((ix >> 8) % n + n) % n, iy >> 8));
-    return img ? elevOf(img)[((iy & 255) << 8) | (ix & 255)] : NaN;
-  }
-  // Höhe (bilinear), Neigung und Exposition (Horn, an den 4 Nachbarpixeln, bilinear interpoliert)
-  function demAt(tiles, z, lat, wx, wy) {   // wx, wy: Weltpixel (Bruchteil)
+  // Höhe (bilinear), Neigung und Exposition (Horn, an den 4 Nachbarpixeln, bilinear interpoliert); ev(ix, iy) = Höhe am ganzen DEM-Pixel (NaN ohne Daten)
+  const H16 = new Float64Array(16);
+  function demAt(ev, z, lat, wx, wy) {   // wx, wy: Weltpixel (Bruchteil)
     const gx = wx - 0.5, gy = wy - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
-    const h = [];
-    for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) {
-      const v = elevPx(tiles, z, ix + i, iy + j);
+    for (let j = -1, k = 0; j <= 2; j++) for (let i = -1; i <= 2; i++, k++) {
+      const v = ev(ix + i, iy + j);
       if (v !== v) return { elev: null, slope: null, aspect: null };
-      h.push(v);
+      H16[k] = v;
     }
-    const H = (i, j) => h[(j + 1) * 4 + i + 1];
+    const H = (i, j) => H16[(j + 1) * 4 + i + 1];
     const elev = (H(0, 0) * (1 - fx) + H(1, 0) * fx) * (1 - fy) + (H(0, 1) * (1 - fx) + H(1, 1) * fx) * fy;
-    const mpp = U.geo.mPerPx(lat, z);
-    const gE = [], gS = [];   // Horn an (0,0) (1,0) (0,1) (1,1)
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      gE.push((H(i + 1, j - 1) + 2 * H(i + 1, j) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i - 1, j) - H(i - 1, j + 1)) / (8 * mpp));
-      gS.push((H(i - 1, j + 1) + 2 * H(i, j + 1) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i, j - 1) - H(i + 1, j - 1)) / (8 * mpp));
-    }
-    const bil = (g) => (g[0] * (1 - fx) + g[1] * fx) * (1 - fy) + (g[2] * (1 - fx) + g[3] * fx) * fy;
-    const e = bil(gE), s = bil(gS);               // Anstieg nach Osten bzw. nach Süden (y wächst nach Süden)
+    const m8 = 8 * U.geo.mPerPx(lat, z);
+    // Horn an (0,0) (1,0) (0,1) (1,1), bilinear: e = Anstieg nach Osten, s = nach Süden (y wächst nach Süden)
+    const hE = (i, j) => (H(i + 1, j - 1) + 2 * H(i + 1, j) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i - 1, j) - H(i - 1, j + 1)) / m8;
+    const hS = (i, j) => (H(i - 1, j + 1) + 2 * H(i, j + 1) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i, j - 1) - H(i + 1, j - 1)) / m8;
+    const e = (hE(0, 0) * (1 - fx) + hE(1, 0) * fx) * (1 - fy) + (hE(0, 1) * (1 - fx) + hE(1, 1) * fx) * fy;
+    const s = (hS(0, 0) * (1 - fx) + hS(1, 0) * fx) * (1 - fy) + (hS(0, 1) * (1 - fx) + hS(1, 1) * fx) * fy;
     const slope = Math.atan(Math.hypot(e, s)) / rad;
     // Abfallrichtung = −Gradient; Nordkomponente = +s
     const aspect = slope < FLAT_DEG ? null : (Math.atan2(-e, s) / rad + 360) % 360;
     return { elev, slope, aspect };
   }
 
-  // Horn-Neigung (°) am ganzen DEM-Pixel; 0 ohne Daten
-  function hornPx(tiles, z, ix, iy, mpp) {
-    const h = [];
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const v = elevPx(tiles, z, ix + i, iy + j); if (v !== v) return 0; h.push(v); }
-    const e = (h[2] + 2 * h[5] + h[8] - h[0] - 2 * h[3] - h[6]) / (8 * mpp), s = (h[6] + 2 * h[7] + h[8] - h[0] - 2 * h[1] - h[2]) / (8 * mpp);
-    return Math.atan(Math.hypot(e, s)) / rad;
-  }
-
-  /* ── Zusammenbau ── */
-  const zD = () => CFG.demZoom, zS = () => CFG.slopeZoom;
-  const world = (lat, lon, z) => { const t = U.geo.tileXY(lat, lon, z + 16); return [t.x / 256, t.y / 256]; };  // Weltpixel (Kachelindex bei z+16 = 1/256 px)
-
-  async function compute(pts) {
-    const dz = zD(), sz = zS(), wanted = new Map(), sc = 2 ** (dz - sz);
-    const coords = pts.map((p) => {
-      const [dx, dy] = world(p.lat, p.lon, dz), [sx, sy] = world(p.lat, p.lon, sz);
-      const o = offsets(U.geo.mPerPx(p.lat, sz));
-      const gx = Math.floor(sx), gy = Math.floor(sy), m = Math.ceil(o.half * sc) + 3;
-      want(wanted, 'd', dz, Math.floor(dx) - m, Math.floor(dy) - m, Math.floor(dx) + m, Math.floor(dy) + m);
-      want(wanted, 's', sz, gx - o.half, gy - o.half, gx + o.half, gy + o.half);
-      return { dx, dy, gx, gy, o };
-    });
+  /* ── Gelände-Feld eines Gebiets: die eine Rechnung für Linie (Tour.analyze), Router und Kartenebene «Risiko nach GRM» ──
+     Massgebende Steilheit je Umkreis m (CFG.grm.radiusM): grösstes Fenstermittel (Fenster ≈ CFG.grm.windowM, W×W Pixel der Hangneigungskarte)
+     über alle Fenstermittelpunkte eines festen Gitters (Schritt ≈ 5 m, an Weltpixeln verankert, also für alle Nutzer dasselbe Gitter),
+     deren Abstand zum Punkt höchstens m ist. Pixelwert = Klassenmitte (Klasse ≥ 1), sonst DEM-Neigung am Fenstermittelpunkt (höchstens 29.9);
+     Fenster ganz ohne Klasse zählen nicht. Danach mindestens die DEM-Neigung am Punkt (höchstens 29.9). Weil Linie, Router und Ebene dieselben
+     Fenstermittel und dieselbe Umkreisregel benutzen, ist «Linie rot» genau dann, wenn die Fläche an diesem Punkt rot ist.
+     field(bbox {s, w, n, e}, {sz, extraM}) → {sample(lat, lon) → {lat, lon, elev, slope, aspect, steep: {m: Grad}},
+       dem(lat, lon) → {elev, slope, aspect}, steepAt(lat, lon, m) → Grad (beliebiger Umkreis bis max. Radius + extraM, ohne DEM-Rückfall am Punkt), sz} */
+  async function field(b, { sz = zS(), extraM = 0 } = {}) {
+    const dz = Math.min(zD(), sz), sc = 2 ** (dz - sz);
+    const latMid = (b.s + b.n) / 2, mppMid = U.geo.mPerPx(latMid, sz), mppMin = U.geo.mPerPx(Math.max(Math.abs(b.s), Math.abs(b.n)), sz);
+    const W = Math.max(1, Math.round(CFG.grm.windowM / mppMid)), step = Math.max(1, Math.round(5 / mppMid)), h2 = W >> 1, W2 = W * W;
+    const [ax, ay] = world(b.n, b.w, sz), [bx, by] = world(b.s, b.e, sz);
+    const pad = Math.ceil((radii[radii.length - 1] + extraM) / mppMin) + W + 2 * step + 2;
+    const X0 = Math.floor(ax) - pad, X1 = Math.ceil(bx) + pad, Y0 = Math.floor(ay) - pad, Y1 = Math.ceil(by) + pad;
+    const PW = X1 - X0 + 1, PH = Y1 - Y0 + 1;
+    const D0x = Math.floor(X0 * sc) - 3, D1x = Math.ceil((X1 + 1) * sc) + 3, D0y = Math.floor(Y0 * sc) - 3, D1y = Math.ceil((Y1 + 1) * sc) + 3;
+    const DW = D1x - D0x + 1, DH = D1y - D0y + 1;
+    const wanted = new Map();
+    want(wanted, 's', sz, X0, Y0, X1, Y1);
+    want(wanted, 'd', dz, D0x, D0y, D1x, D1y);
     const tiles = await gather(wanted);
-    const demMemo = new Map();   // DEM-Pixel → Neigung (gedeckelt auf 29.9, ohne Daten 0)
-    return pts.map((p, i) => {
-      const c = coords[i];
-      const dem = demAt(tiles, dz, p.lat, c.dx, c.dy);
-      const mppD = U.geo.mPerPx(p.lat, dz);
-      const demAtPx = (cx, cy) => {
-        const ix = Math.floor((cx + 0.5) * sc), iy = Math.floor((cy + 0.5) * sc), k = iy * 8388608 + ix;
-        let v = demMemo.get(k);
-        if (v === undefined) { v = Math.min(hornPx(tiles, dz, ix, iy, mppD), MAX_UNDER_30); demMemo.set(k, v); }
-        return v;
-      };
-      const st = steepestInCircle(tiles, sz, c.gx, c.gy, c.o, demAtPx);
+    // Mosaike: Klasse je Neigungspixel (2 × Klassenmitte als ganze Zahl), Höhe je DEM-Pixel
+    const cls2 = new Uint8Array(PW * PH), has = new Uint8Array(PW * PH);
+    const mid2 = midOfClass.map((m) => Math.round(2 * m));
+    const n2 = 2 ** sz;
+    for (let ty = Y0 >> 8; ty <= Y1 >> 8; ty++) for (let tx = X0 >> 8; tx <= X1 >> 8; tx++) {
+      const img = tiles.get(key('s', sz, ((tx % n2) + n2) % n2, ty));
+      if (!img) continue;
+      const a = classesOf(img);
+      const y0 = Math.max(Y0, ty << 8), y1 = Math.min(Y1, (ty << 8) + 255), x0 = Math.max(X0, tx << 8), x1 = Math.min(X1, (tx << 8) + 255);
+      for (let y = y0; y <= y1; y++) {
+        const ro = (y & 255) << 8, o = (y - Y0) * PW - X0;
+        for (let x = x0; x <= x1; x++) { cls2[o + x] = mid2[a[ro | (x & 255)]] || 0; has[o + x] = 1; }
+      }
+    }
+    const dem = new Float32Array(DW * DH).fill(NaN), nd = 2 ** dz;
+    for (let ty = D0y >> 8; ty <= D1y >> 8; ty++) for (let tx = D0x >> 8; tx <= D1x >> 8; tx++) {
+      const img = tiles.get(key('d', dz, ((tx % nd) + nd) % nd, ty));
+      if (!img) continue;
+      const a = elevOf(img);
+      const y0 = Math.max(D0y, ty << 8), y1 = Math.min(D1y, (ty << 8) + 255), x0 = Math.max(D0x, tx << 8), x1 = Math.min(D1x, (tx << 8) + 255);
+      for (let y = y0; y <= y1; y++) {
+        const ro = (y & 255) << 8, o = (y - D0y) * DW - D0x;
+        for (let x = x0; x <= x1; x++) dem[o + x] = a[ro | (x & 255)];
+      }
+    }
+    const ev = (ix, iy) => (ix < D0x || iy < D0y || ix > D1x || iy > D1y ? NaN : dem[(iy - D0y) * DW + ix - D0x]);
+    // DEM-Neigung je DEM-Pixel (Horn; Pixelgrösse nach der Breite der Pixelzeile), gedeckelt auf 29.9; ohne Daten 0
+    const hornM = new Float32Array(DW * DH).fill(NaN);
+    const rowLat = (iy) => Math.atan(Math.sinh(Math.PI * (1 - (2 * (iy + 0.5)) / (nd * TILE)))) / rad;
+    const hornFb = (ix, iy) => {
+      const k = (iy - D0y) * DW + ix - D0x;
+      let v = hornM[k];
+      if (v !== v) {
+        const h = [];
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) h.push(ev(ix + i, iy + j));
+        if (h.some((x) => x !== x)) v = 0;
+        else {
+          const mpp = U.geo.mPerPx(rowLat(iy), dz);
+          const e = (h[2] + 2 * h[5] + h[8] - h[0] - 2 * h[3] - h[6]) / (8 * mpp), s = (h[6] + 2 * h[7] + h[8] - h[0] - 2 * h[1] - h[2]) / (8 * mpp);
+          v = Math.min(Math.atan(Math.hypot(e, s)) / rad, MAX_UNDER_30);
+        }
+        hornM[k] = v;
+      }
+      return v;
+    };
+    // Integralbilder (Anzahl Klassenpixel, Summe 2 × Klassenmitte; ganze Zahlen → exakt)
+    const S = PW + 1, I0 = new Int32Array(S * (PH + 1)), I1 = new Int32Array(S * (PH + 1));
+    for (let j = 0; j < PH; j++) {
+      let c0 = 0, c1 = 0;
+      const base = (j + 1) * S, prev = j * S, o = j * PW;
+      for (let i = 0; i < PW; i++) {
+        const c = cls2[o + i];
+        if (c) { c0++; c1 += c; }
+        I0[base + i + 1] = I0[prev + i + 1] + c0;
+        I1[base + i + 1] = I1[prev + i + 1] + c1;
+      }
+    }
+    // Fenstermittel je Gittermittelpunkt (cx = step·I, cy = step·J; Fenster [c − h2, c − h2 + W)), bei Bedarf gerechnet (−1 = noch offen, NaN = keine Klasse)
+    const Ia = Math.ceil((X0 + h2) / step), Ib = Math.floor((X1 + h2 - W + 1) / step), Ja = Math.ceil((Y0 + h2) / step), Jb = Math.floor((Y1 + h2 - W + 1) / step);
+    const LW = Ib - Ia + 1, LH = Jb - Ja + 1, means = new Float32Array(LW * LH).fill(-1);
+    const meanAt = (I, J) => {
+      const x = I * step - h2 - X0, y = J * step - h2 - Y0;
+      const a = (y + W) * S + x + W, bb = y * S + x + W, c = (y + W) * S + x, d = y * S + x;
+      const s0 = I0[a] - I0[bb] - I0[c] + I0[d];
+      if (s0 === 0) return NaN;   // reines «unter 30°»-Fenster: nicht steiler als DEM-Rückfall
+      const s1 = (I1[a] - I1[bb] - I1[c] + I1[d]) / 2;
+      const fb = hornFb(Math.floor((I * step + 0.5) * sc), Math.floor((J * step + 0.5) * sc));
+      return (s1 + (W2 - s0) * fb) / W2;
+    };
+    // grösstes Fenstermittel im Umkreis rM um den Punkt (Bezug: ganzes Neigungspixel des Punkts); null ohne Neigungskarte am Punkt
+    function steepPx(gx, gy, lat, rM) {
+      if (gx < X0 || gy < Y0 || gx > X1 || gy > Y1 || !has[(gy - Y0) * PW + gx - X0]) return null;
+      const R = rM / U.geo.mPerPx(lat, sz), R2 = R * R;
+      let best = 0;
+      const ja = Math.max(Ja, Math.ceil((gy - R) / step)), jb = Math.min(Jb, Math.floor((gy + R) / step));
+      for (let J = ja; J <= jb; J++) {
+        const dy = J * step - gy, rem = R2 - dy * dy;
+        if (rem < 0) continue;
+        const w = Math.sqrt(rem), ia = Math.max(Ia, Math.ceil((gx - w) / step)), ib = Math.min(Ib, Math.floor((gx + w) / step)), row = (J - Ja) * LW - Ia;
+        for (let I = ia; I <= ib; I++) {
+          let v = means[row + I];
+          if (v === -1) v = means[row + I] = meanAt(I, J);
+          if (v > best) best = v;
+        }
+      }
+      return best;
+    }
+    const demLL = (lat, lon) => demAt(ev, dz, lat, wpx(lon, dz), wpy(lat, dz));
+    const steepAt = (lat, lon, rM) => steepPx(Math.floor(wpx(lon, sz)), Math.floor(wpy(lat, sz)), lat, rM);
+    function sample(lat, lon) {
+      const d = demLL(lat, lon), [sx, sy] = world(lat, lon, sz), gx = Math.floor(sx), gy = Math.floor(sy);
+      const fb = d.slope == null ? null : Math.min(d.slope, MAX_UNDER_30);   // Rückfall: DEM am Punkt
       const steep = {};
-      radii.forEach((m, k) => {
-        const fb = dem.slope == null ? null : Math.min(dem.slope, MAX_UNDER_30);   // Rückfall: DEM am Punkt
-        steep[m] = !st[k] ? fb : fb == null ? st[k] : Math.max(st[k], fb);
-      });
-      return { lat: p.lat, lon: p.lon, elev: dem.elev, slope: dem.slope, aspect: dem.aspect, steep };
-    });
+      for (const m of radii) { const st = steepPx(gx, gy, lat, m); steep[m] = !st ? fb : fb == null ? st : Math.max(st, fb); }
+      return { lat, lon, elev: d.elev, slope: d.slope, aspect: d.aspect, steep };
+    }
+    // grösste Klassenmitte (Grad) im Pixelrechteck [x0, x1] × [y0, y1] (Weltpixel der Neigungskarte, ganzzahlig, Schritt st); 0 = keine Klasse
+    function maxClass(x0, y0, x1, y1, st = 1) {
+      let best = 0;
+      x0 = Math.max(x0, X0); y0 = Math.max(y0, Y0); x1 = Math.min(x1, X1); y1 = Math.min(y1, Y1);
+      for (let y = y0; y <= y1; y += st) { const o = (y - Y0) * PW - X0; for (let x = x0; x <= x1; x += st) if (cls2[o + x] > best) best = cls2[o + x]; }
+      return best / 2;
+    }
+    return { sample, dem: demLL, steepAt, maxClass, sz, dz };
+  }
+  // massgebende Steilheit aus steepAt und DEM-Neigung am Punkt (wie sample: höchstens 29.9 aus dem DEM)
+  const combine = (st, slope) => { const fb = slope == null ? null : Math.min(slope, MAX_UNDER_30); return !st ? fb : fb == null ? st : Math.max(st, fb); };
+
+  /* ── Zusammenbau: Punkte in Gruppen von höchstens CHUNK_M Ausdehnung, je Gruppe ein Feld ── */
+  const zD = () => CFG.demZoom, zS = () => CFG.slopeZoom;
+  // Weltpixel auf 1/256 px (wie Kachelindex bei z+16)
+  const wpx = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** (z + 16)) / 256;
+  const wpy = (lat, z) => { const s = Math.sin(lat * rad); return Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 2 ** (z + 16)) / 256; };
+  const world = (lat, lon, z) => [wpx(lon, z), wpy(lat, z)];
+  const CHUNK_M = 1200;
+  async function compute(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length;) {
+      let j = i, b = { s: pts[i].lat, n: pts[i].lat, w: pts[i].lon, e: pts[i].lon };
+      while (j + 1 < pts.length) {
+        const p = pts[j + 1], nb = { s: Math.min(b.s, p.lat), n: Math.max(b.n, p.lat), w: Math.min(b.w, p.lon), e: Math.max(b.e, p.lon) };
+        if ((nb.n - nb.s) * 111320 > CHUNK_M || (nb.e - nb.w) * 111320 * Math.cos(nb.s * rad) > CHUNK_M) break;
+        b = nb; j++;
+      }
+      const f = await field(b);
+      for (let k = i; k <= j; k++) out.push(f.sample(pts[k].lat, pts[k].lon));
+      i = j + 1;
+    }
+    return out;
   }
 
   const at = async (lat, lon) => (await compute([{ lat, lon }]))[0];
@@ -2938,7 +3237,7 @@ const Terrain = (() => {
     return out;
   }
 
-  return { at, sampleLine, slopeClassColor, slopeClassAt, demTileFor, slopeTileFor, elevOf, hornAt };
+  return { at, sampleLine, field, combine, radii, slopeClassColor, slopeClassAt, demTileFor, slopeTileFor, elevOf, hornAt };
 })();
 
 /* ── 40-risk.js ── */
@@ -3197,6 +3496,7 @@ const Conditions = (() => {
     if (wx && target >= 0 && target < wx.days.length) {
       const nb = Wx14.near(wx, p.lat, p.lon, 2).filter((x) => x.d <= C.wxMaxKm * 1000);
       out.wxPts = nb.map((x) => x.p.name);
+      { let e = 0, w = 0; for (const { p: q, d } of nb) if (q.ele != null) { const wt = 1 / Math.max(d, 500); e += wt * q.ele; w += wt; } out.wxEle = w ? e / w : null; }
       for (let k = 0; k < n; k++) {
         const i = target - k;
         if (i < 0) break;
@@ -3262,12 +3562,10 @@ const Conditions = (() => {
       if (k < 3) sum3 += v; if (k < 7) sum7 += v; sum14 += v;
       if (last == null && v >= C.snowDay) last = k;
     });
-    // Seit dem letzten Schneefall: Wind, Wärme, Sonne
+    // Seit dem letzten Schneefall: Wärme, Sonne
     const since = last == null ? C.days : last;
-    let gustMax = null, windMax = null, warmDays = 0, thaw = 0, freezeThaw = 0, sunH = 0, sunSince = 0;
+    let warmDays = 0, thaw = 0, freezeThaw = 0, sunH = 0, sunSince = 0;
     for (let k = 0; k <= since; k++) {
-      if (s.gust[k] != null) gustMax = Math.max(gustMax ?? 0, s.gust[k]);
-      if (s.wind[k] != null) windMax = Math.max(windMax ?? 0, s.wind[k]);
       if (s.tmax[k] != null && s.tmax[k] > C.warmT) warmDays++;
       if (s.tmin[k] != null && s.tmin[k] > C.noRefreezeT) thaw++;
       if (k < since) sunSince += s.sun[k] ?? 0;
@@ -3277,6 +3575,25 @@ const Conditions = (() => {
       if (s.tmin[k] != null && s.tmax[k] != null && s.tmin[k] < C.refreezeT && s.tmax[k] > C.firnT && (s.sun[k] ?? 0) >= C.firnSunH) freezeThaw++;
       sunH += s.sun[k] ?? 0;
     }
+    /* Wind auf dem Neuschnee: jeder Schneetag j zählt mit seinem Gewicht (Menge × decay^j) und dem stärksten Wind
+       an diesem Tag und danach (k ≤ j) – Schnee, der vor oder während eines Sturms fiel, ist verblasen, auch wenn
+       später noch etwas dazukam. Modellwind auf der Höhe des Modellorts, mit der Höhe verstärkt (Grate, Gipfel). */
+    const W = C.wind;
+    const up = p.elev != null && s.wxEle != null ? Math.max(0, p.elev - s.wxEle) : 0;
+    const hf = Math.min(W.elevMax, 1 + W.elevPer1000 * up / 1000);
+    let gustRun = null, windRun = null, wSum = 0, wHit = 0, gustMax = null, windMax = null, stormDay = null;
+    for (let j = 0; j <= C.days; j++) {
+      if (s.gust[j] != null && (gustRun == null || s.gust[j] * hf > gustRun)) { gustRun = s.gust[j] * hf; if (gustRun >= W.gustFrom) stormDay = j; }
+      if (s.wind[j] != null) windRun = Math.max(windRun ?? 0, s.wind[j] * hf);
+      const v = s.snow[j];
+      if (v == null || v <= 0) continue;
+      const wt = v * C.decay ** j;
+      const sev = Math.max(U.clamp(((gustRun ?? 0) - W.gustFrom) / (W.gustFull - W.gustFrom), 0, 1),
+        U.clamp(((windRun ?? 0) - W.windFrom) / (W.windFull - W.windFrom), 0, 1));
+      wSum += wt; wHit += wt * sev;
+      if (sev > 0) { gustMax = Math.max(gustMax ?? 0, gustRun ?? 0); windMax = Math.max(windMax ?? 0, windRun ?? 0); }
+    }
+    const windSev = wSum ? wHit / wSum : 0;   // 0 = Neuschnee ohne Wind, 1 = ganz verblasen
     const reasons = [];
     const sunny = isSunny(p.aspect), north = p.aspect != null && !sunny;
     const hs = now.hs;
@@ -3285,13 +3602,17 @@ const Conditions = (() => {
       type = 'wenig'; q = 10; reasons.push(R('thin', `Nur ${Math.round(hs)} cm Schnee an den Stationen`));
     } else if (eff >= C.freshEff) {
       reasons.push(R('snow', `${Math.round(sum3)} cm Neuschnee in 3 Tagen, ${Math.round(sum14)} cm in 14 Tagen`));
-      if ((gustMax ?? 0) >= C.stormGust || (windMax ?? 0) >= C.stormWind) {
-        type = 'wind'; q = 35; reasons.push(R('wind', `Starker Wind seit dem Schneefall (Böen bis ${Math.round(gustMax ?? windMax)} km/h): verfrachtet, windgepresst`));
+      const qFresh = 55 + 45 * (1 - Math.exp(-eff / C.powderEff));   // Pulver ohne Wind: gegen 100, ohne früh zu sättigen
+      const when = stormDay === 0 ? 'heute' : stormDay === 1 ? 'gestern' : `vor ${stormDay} Tagen`;
+      const gTxt = gustMax != null ? `Böen bis ${Math.round(gustMax / 5) * 5} km/h ${when}` : '';
+      if (windSev >= W.typeAt) {
+        type = 'wind'; q = qFresh - W.maxPenalty * windSev;
+        reasons.push(R('wind', `Starker Wind auf dem Neuschnee (${gTxt}): verblasen, windgepresst, Triebschnee in Mulden und hinter Kreten`));
       } else if (warmDays && (sunny || p.aspect == null || (s.tmax[0] ?? -99) > C.hotT)) {
         type = 'feucht'; q = 35; reasons.push(R('warm', `Seit dem Schneefall ${warmDays} warme${warmDays > 1 ? '' : 'r'} Tag${warmDays > 1 ? 'e' : ''} (über ${C.warmT} °C)${sunny ? ' an sonnigen Hängen' : ''}: feucht oder verharscht`));
       } else {
-        type = 'pulver'; q = 55 + 45 * (1 - Math.exp(-eff / C.powderEff)); // gegen 100, ohne früh zu sättigen
-        if ((gustMax ?? 0) >= C.breezeGust) { q -= 15; reasons.push(R('wind', `Mässiger Wind (Böen bis ${Math.round(gustMax)} km/h): teils verblasen`)); }
+        type = 'pulver'; q = qFresh;
+        if (windSev > 0.05) { q -= W.maxPenalty * windSev; reasons.push(R('wind', `Wind auf dem Neuschnee (${gTxt}): teils verblasen`)); }
         if (north) reasons.push(R('aspect', 'Schattenhang: Pulver hält länger'));
         else if (sunny && sunSince >= C.sunCrustH) { q -= 20; reasons.push(R('sun', `${Math.round(sunSince)} h Sonne seit dem Schneefall: an Sonnenhängen Sonnenharsch möglich`)); }
       }
@@ -3312,7 +3633,7 @@ const Conditions = (() => {
     const score = pref === 'pulver' ? (type === 'pulver' ? q : q * 0.6) : pref === 'firn' ? (type === 'firn' ? q + 15 : type === 'pulver' ? q * 0.8 : q * 0.6) : q;
     return {
       type, label: C.types[type], quality: Math.round(q), score: Math.round(U.clamp(score, 0, 100)), reasons,
-      data: { eff, sum3, sum7, sum14, lastSnowDays: last, gustMax, windMax, warmDays, freezeThaw, sunH, sunSince, ...now, tmax: s.tmax[0], tmin: s.tmin[0] },
+      data: { eff, sum3, sum7, sum14, lastSnowDays: last, gustMax, windMax, windSev, warmDays, freezeThaw, sunH, sunSince, ...now, tmax: s.tmax[0], tmin: s.tmin[0] },
       src: { stations: s.stations.map((x) => x.name), model: s.wxPts, measured: s.snowSrc.some((v) => v === 'messung') },
     };
   }
@@ -3734,53 +4055,77 @@ const Filter = (() => {
 
 /* ── 45-grmlayer.js ── */
 /* ══════════════════════════ 45 · Kartenebene «Risiko nach GRM» ══════════════════════════
-   Je Pixel ≥ 30° (Hangneigungskarte): Gefahrenwert aus Bulletin-Region (16×16-Block), Exposition und Höhe (Terrarium-DEM)
-   → Zone der GRM → grün/orange/rot. Kacheln kommen aus dem Cache von Terrain. */
+   Dieselbe Bewertung wie die Tourenlinie (Risk.assess über Terrain) und der Router (46): je Zelle Gefahrenwert g aus Bulletin-Region,
+   Exposition und Höhe (DEM bilinear), massgebende Steilheit = grösstes Fenstermittel im Umkreis nach g (Terrain.field, Risk.radiusFor)
+   → Zone der GRM → grün/orange/rot. Eine Linie ist an einer Stelle genau dann rot, wenn die Fläche dort rot ist.
+   Gezeigt wird Lawinengelände: massgebende Steilheit ab 30° oder Zone ab orange; flacheres Gelände bleibt frei.
+   Auflösung nach Zoomstufe (CFG.grmCellM): fein bei hohem Zoom (Zellen in ganzen Bildpunkten, 2er-Potenz), unter CFG.grmFineZoom aus der
+   gröberen Hangneigungskarte CFG.grmCoarseSlopeZoom gerechnet (Übersicht, genähert). Kacheln kommen aus dem Cache von Terrain. */
 const GrmLayer = (() => {
-  const TILE = 256, BLOCK = 16, ALPHA = 150;
+  const TILE = 256, ALPHA = 150;
   const rad = U.geo.rad;
   const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
   const COLORS = CFG.risk.map((r) => hex(r.color));
-  const MID = [0, ...CFG.slopeClasses.map((c) => c.mid)]; // Klasse → Klassenmitte
 
-  // Kachelmitte-Block → Breite/Länge (inverse Web-Mercator)
-  const tileLat = (y, n) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) / rad);
-  const tileLon = (x, n) => (x / n) * 360 - 180;
+  // Weltpixel → Breite/Länge (inverse Web-Mercator) bei Zoom z
+  const pxLat = (py, z) => Math.atan(Math.sinh(Math.PI * (1 - (2 * py) / (TILE * 2 ** z)))) / rad;
+  const pxLon = (px, z) => (px / (TILE * 2 ** z)) * 360 - 180;
+
+  /* Zone an einem Punkt aus einem Terrain.field (wie Risk.assess an einem Sample) → {zone, steep, g} oder null (kein Bulletin/keine Höhe) */
+  const lvMemo = new WeakMap();   // Region → (Expositionssektor, ganzer Meter) → g; Risk.levelAt hängt nur davon ab
+  function levelG(region, asp, elev) {
+    let m = lvMemo.get(region);
+    if (!m) { m = new Map(); lvMemo.set(region, m); }
+    const k = (asp == null ? 8 : Math.round((((asp % 360) + 360) % 360) / 45) % 8) * 100000 + Math.floor(elev);
+    let g = m.get(k);
+    if (g === undefined) { g = Risk.levelAt(region, asp, elev).g; m.set(k, g); }
+    return g;
+  }
+  function rate(F, lat, lon, region) {
+    if (!region || !region.level) return null;
+    const d = F.dem(lat, lon);
+    if (d.elev == null) return null;
+    const g = levelG(region, d.aspect, d.elev);
+    if (g == null) return null;
+    const steep = Terrain.combine(F.steepAt(lat, lon, Risk.radiusFor(g)), d.slope);
+    return { zone: Risk.grm(steep, g).zone, steep, g };
+  }
+
+  // Zellgrösse in Bildpunkten (2er-Potenz) für Zoomstufe z: grösste, die CFG.grmCellM nicht überschreitet (mindestens 1 px)
+  function cellPx(z, lat) {
+    const target = (CFG.grmCellM.find((c) => z >= c.z) || CFG.grmCellM[CFG.grmCellM.length - 1]).m;
+    const mpp = U.geo.mPerPx(lat, z);
+    let c = 1;
+    while (c * 2 * mpp <= target && c < 64) c *= 2;
+    return c;
+  }
 
   async function paint(canvas, z, x, y) {
-    const dz = Math.min(z, CFG.demZoom), sz = Math.min(z, CFG.slopeZoom), kd = z - dz, ks = z - sz;
-    const [bul, dem, slope] = await Promise.all([
-      Bulletin.load(), Terrain.demTileFor(dz, x >> kd, y >> kd), Terrain.slopeTileFor(sz, x >> ks, y >> ks),
-    ]);
-    if (!dem || !slope || !bul) return;
-    const el = Terrain.elevOf(dem), n = 2 ** z, ctx = canvas.getContext('2d'), out = ctx.createImageData(TILE, TILE), o = out.data;
-    const offDx = (x - ((x >> kd) << kd)) * TILE, offDy = (y - ((y >> kd) << kd)) * TILE;
-    const offSx = (x - ((x >> ks) << ks)) * TILE, offSy = (y - ((y >> ks) << ks)) * TILE;
-    const mpp = U.geo.mPerPx(tileLat(y + 0.5, n), dz);
-    const regions = [];
-    for (let by = 0; by < TILE / BLOCK; by++) for (let bx = 0; bx < TILE / BLOCK; bx++) {
-      regions.push(Bulletin.regionAt(tileLat(y + (by + 0.5) / (TILE / BLOCK), n), tileLon(x + (bx + 0.5) / (TILE / BLOCK), n)));
-    }
-    const memo = new Map();
-    for (let py = 0; py < TILE; py++) {
-      const dy = (offDy + py) >> kd, sy = (offSy + py) >> ks, bRow = (py / BLOCK | 0) * (TILE / BLOCK);
-      for (let px = 0; px < TILE; px++) {
-        const cls = Terrain.slopeClassAt(slope, (offSx + px) >> ks, sy);
-        if (!cls) continue;
-        const bi = bRow + (px / BLOCK | 0), region = regions[bi];
-        if (!region || !region.level) continue;
-        const dx = (offDx + px) >> kd, asp = Terrain.hornAt(el, dx, dy, mpp).aspect, elev = el[dy * TILE + dx];
-        const sector = asp == null ? -1 : Math.round(asp / 45) % 8;
-        const key = ((bi * 9 + sector + 1) * 1000 + Math.round(elev / 10) + 300) * 6 + cls;
-        let zone = memo.get(key);
-        if (zone === undefined) {
-          const g = Risk.levelAt(region, sector < 0 ? null : sector * 45, elev).g;
-          zone = g == null ? -1 : Risk.grm(MID[cls], g).zone;
-          memo.set(key, zone);
+    const bul = await Bulletin.load();
+    if (!bul) return;
+    const lat0 = pxLat(y * TILE, z), lat1 = pxLat((y + 1) * TILE, z), lon0 = pxLon(x * TILE, z), lon1 = pxLon((x + 1) * TILE, z);
+    const sz = z >= CFG.grmFineZoom ? CFG.slopeZoom : CFG.grmCoarseSlopeZoom;
+    const F = await Terrain.field({ s: lat1, n: lat0, w: lon0, e: lon1 }, { sz });
+    const cp = cellPx(z, (lat0 + lat1) / 2), nc = TILE / cp;
+    const ctx = canvas.getContext('2d'), out = ctx.createImageData(TILE, TILE), o = out.data;
+    // Bulletin-Region je Block von 16 px (Polygontest ist teuer)
+    const RB = 16, regions = new Map();
+    const regionAt = (px, py) => {
+      const k = ((py / RB) | 0) * 64 + ((px / RB) | 0);
+      let r = regions.get(k);
+      if (r === undefined) { r = Bulletin.regionAt(pxLat(y * TILE + (((py / RB) | 0) + 0.5) * RB, z), pxLon(x * TILE + (((px / RB) | 0) + 0.5) * RB, z)); regions.set(k, r); }
+      return r;
+    };
+    for (let cj = 0; cj < nc; cj++) {
+      const py = cj * cp + cp / 2, lat = pxLat(y * TILE + py, z);
+      for (let ci = 0; ci < nc; ci++) {
+        const px = ci * cp + cp / 2, v = rate(F, lat, pxLon(x * TILE + px, z), regionAt(px, py));
+        if (!v || v.zone == null || (v.zone === 0 && !(v.steep >= 30))) continue;
+        const c = COLORS[v.zone];
+        for (let j = cj * cp; j < (cj + 1) * cp; j++) for (let i = ci * cp; i < (ci + 1) * cp; i++) {
+          const k = (j * TILE + i) * 4;
+          o[k] = c[0]; o[k + 1] = c[1]; o[k + 2] = c[2]; o[k + 3] = ALPHA;
         }
-        if (zone < 0) continue;
-        const c = COLORS[zone], i = (py * TILE + px) * 4;
-        o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = ALPHA;
       }
     }
     ctx.putImageData(out, 0, 0);
@@ -3800,13 +4145,17 @@ const GrmLayer = (() => {
     return new Layer({ minZoom: CFG.grmLayerMinZoom, tileSize: TILE, keepBuffer: 1, ...(pane ? { pane } : {}) });
   }
 
-  return { create };
+  return { create, paint, rate };
 })();
 
 /* ── 46-router.js ── */
 /* ══════════════════════════ 46 · Router (günstigste Aufstiegsspur) ══════════════════════════
    A* über ein lokales Geländeraster (Höhe: Terrarium-DEM, Steilheit: Hangneigungskarte swisstopo, Risiko: GRM nach Bulletin).
    Stufe 1 (Routenwahl): isotroper 8-Nachbar-A*, Kosten je Schritt in Minuten (Gehzeit DAV, Steilheit, Risiko); Parameter in CFG.router und CFG.time.
+   Risiko je Zelle wie Tour.analyze und GRM-Ebene (Terrain.field, Umkreis Risk.radiusFor(g), Wert an der Zellmitte). Geländeform: Krümmung des DEM
+   (Mulde/Rinne teurer, Rücken etwas günstiger, CFG.router.curv*). Rot meiden: zweiter Durchgang mit höherem Rotgewicht (redAvoidMin), angenommen bei
+   Mehrzeit ≤ detourMax × vermiedener Anteil Rot. Ergebnis: forced = verbleibende rote Stücke [{i0, i1, lenM, lat, lon, seg, reason, pct, text}]
+   (reason start/ziel/punkt: am gesetzten Punkt; keine: keine Umgehung; umweg: Umgehung zu lang), avoided = [{seg, pct, redM0, redM}].
    Stufe 2 (Spuranlage): wo die Stufe-1-Linie im Fenster windowM steiler als maxDeg steigt, wird der Abschnitt (verlängert in die flacheren Stücke) durch
    einen lokalen Hybrid-A* im Korridor um die Stufe-1-Linie neu gelegt: Zustand = (Zelle cellM, Kurs aus headings), Lage stetig, Schritte stepTrackM;
    Kosten = Länge × Neigungsfaktor (Ziel: Spurneigung maxDeg) + Richtungswechsel + Spitzkehren (Strafe nach Steilheit, danach mindestens minLegM gerade)
@@ -3830,7 +4179,7 @@ const Router = (() => {
      kehreDeg    ab diesem Richtungswechsel Spitzkehre; neuer Kurs = Spiegelbild an der Falllinie ± kehreAlt Kurse; Strafe kehreM (m) × (kehreFlat …
                  1 + kehreSteep, nach Steilheit der Zelle zwischen kehreLoDeg und kehreHiDeg); minLegM Mindestlänge nach einer Kehre (m)
      riskMargin  Zellen mit Risiko über dem der Stufe-1-Linie (Maximum im Umkreis riskSpanM) + riskMargin kosten riskK m je m und Risikoeinheit;
-                 rote Zellen redAllK m je m, wenn die Stufe-1-Linie dort nicht rot ist zusätzlich redK; einzelne rote Zellen mit Ziel maxDeg + redDeg;
+                 rote Zellen (Risiko wie die Linie, Umkreis + riskPadM) redAllK m je m und nur, wo die Stufe-1-Linie selbst rot ist (kein neues Rot); Ziel dort maxDeg + redDeg;
                  redRunM rote Stücke der Stufe-1-Linie ab dieser Länge bleiben unverändert (0 = aus)
      minPieceM   Teilstücke für Kehren (zwischen roten Stücken/Abschnittsgrenzen) kürzer als so viele m bleiben Stufe 1; ebenso Ergebnisse mit nur
                  1–2 Kehren und einem Leg unter minPieceLegM (m) oder mit Median der Legs unter minPieceLegM (kein Mini-Zickzack)
@@ -3839,15 +4188,20 @@ const Router = (() => {
   const TRACK = { maxDeg: 12, corridorM: 60, cellM: 7.5, windowM: 50, minRunM: 40, mergeM: 60, extM: 30, goalM: 10,
     kLow: 1, kHigh: 20, downDeg: 3, overDeg: 2, headings: 64, stepTrackM: 10, bendSmallDeg: 12, bendSmallM: 0.5, bendMidDeg: 23, bendMidM: 6,
     kehreDeg: 90, kehreAlt: 2, kehreM: 30, kehreFlat: 0.6, kehreSteep: 0.5, kehreLoDeg: 20, kehreHiDeg: 40, minLegM: 30,
-    riskMargin: 0.1, riskSpanM: 10, riskK: 3, redK: 10, redAllK: 2, redDeg: 10, redRunM: 30, minPieceM: 80, minPieceLegM: 40, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
+    riskMargin: 0.1, riskSpanM: 10, riskPadM: 4, riskK: 3, redAllK: 2, redDeg: 10, redRunM: 30, minPieceM: 80, minPieceLegM: 40, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
 
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
-  const radiiM = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
 
   const abortErr = () => new Error('Abgebrochen');
   const tick = () => new Promise((r) => setTimeout(r));
+  // Dem Browser Zeit geben (Bedienung, Abbruch), aber höchstens alle yieldMs: jedes setTimeout kostet ≥ 4 ms
+  let lastYield = 0;
   async function pause(signal) {
+    if (signal && signal.aborted) throw abortErr();
+    const now = performance.now();
+    if (now - lastYield < C().yieldMs) return;
     await tick();
+    lastYield = performance.now();
     if (signal && signal.aborted) throw abortErr();
   }
 
@@ -3864,25 +4218,6 @@ const Router = (() => {
     }
     await Promise.all(jobs);
     return map;
-  }
-
-  // Kreisförmiger Maximum-Filter (Radius in Zellen)
-  function maxFilter(src, W, H, rc) {
-    if (rc <= 0) return src;
-    const offs = [];
-    for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) if (dx * dx + dy * dy <= rc * rc) offs.push(dx, dy);
-    const out = new Float32Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      let m = 0;
-      for (let k = 0; k < offs.length; k += 2) {
-        const ii = i + offs[k], jj = j + offs[k + 1];
-        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
-        const v = src[jj * W + ii];
-        if (v > m) m = v;
-      }
-      out[j * W + i] = m;
-    }
-    return out;
   }
 
   /* ── Raster eines Abschnitts ── */
@@ -3912,15 +4247,9 @@ const Router = (() => {
     const dxs = Array.from(colLon, (l) => worldX(l, dz)), dys = Array.from(rowLat, (l) => worldY(l, dz));
     const dxMin = Math.floor(Math.min(...[dxs[0], dxs[W - 1]])) - 3, dxMax = Math.ceil(Math.max(dxs[0], dxs[W - 1])) + 3;
     const dyMin = Math.floor(Math.min(dys[0], dys[H - 1])) - 3, dyMax = Math.ceil(Math.max(dys[0], dys[H - 1])) + 3;
-    // Kacheln beider Arten parallel laden
     const sxs = Array.from(colLon, (l) => worldX(l, sz)), sys = Array.from(rowLat, (l) => worldY(l, sz));
     const mppS = U.geo.mPerPx(lat0, sz), hw = cellM / 2 / mppS;
-    const sxMin = Math.floor(Math.min(sxs[0], sxs[W - 1]) - hw) - 2, sxMax = Math.ceil(Math.max(sxs[0], sxs[W - 1]) + hw) + 2;
-    const syMin = Math.floor(Math.min(sys[0], sys[H - 1]) - hw) - 2, syMax = Math.ceil(Math.max(sys[0], sys[H - 1]) + hw) + 2;
-    const [demTiles, slopeTiles] = await Promise.all([
-      loadTiles('d', dz, dxMin, dyMin, dxMax, dyMax),
-      loadTiles('s', sz, sxMin, syMin, sxMax, syMax),
-    ]);
+    const demTiles = await loadTiles('d', dz, dxMin, dyMin, dxMax, dyMax);
     if (signal && signal.aborted) throw abortErr();
 
     const elev = new Float32Array(N).fill(NaN);
@@ -3943,44 +4272,38 @@ const Router = (() => {
     }
     if (missing > N / 2) throw new Error('Kein Weg gefunden: Höhendaten nicht verfügbar.');
 
-    /* Neigung und Exposition (Horn, 3×3 auf dem Zellraster) */
+    /* Neigung und Exposition (Horn, 3×3 auf dem Zellraster; Rand geklemmt, fehlende Höhe = Mitte) */
     const slope = new Float32Array(N), aspect = new Float32Array(N).fill(NaN);
     for (let j = 0; j < H; j++) {
+      const jm = (j > 0 ? j - 1 : 0) * W, j0 = j * W, jp = (j < H - 1 ? j + 1 : H - 1) * W;
       for (let i = 0; i < W; i++) {
-        const c = elev[j * W + i];
+        const c = elev[j0 + i];
         if (c !== c) continue;
-        const g = (ii, jj) => {
-          const v = elev[Math.min(H - 1, Math.max(0, jj)) * W + Math.min(W - 1, Math.max(0, ii))];
-          return v === v ? v : c;
-        };
-        // j wächst nach Norden: e = Anstieg nach Osten, n = Anstieg nach Norden
-        const e = (g(i + 1, j - 1) + 2 * g(i + 1, j) + g(i + 1, j + 1) - g(i - 1, j - 1) - 2 * g(i - 1, j) - g(i - 1, j + 1)) / (8 * cellM);
-        const n = (g(i - 1, j + 1) + 2 * g(i, j + 1) + g(i + 1, j + 1) - g(i - 1, j - 1) - 2 * g(i, j - 1) - g(i + 1, j - 1)) / (8 * cellM);
+        const im = i > 0 ? i - 1 : 0, ip = i < W - 1 ? i + 1 : W - 1;
+        let a1 = elev[jm + im], a2 = elev[jm + i], a3 = elev[jm + ip], b1 = elev[j0 + im], b3 = elev[j0 + ip], c1 = elev[jp + im], c2 = elev[jp + i], c3 = elev[jp + ip];
+        if (a1 !== a1) a1 = c; if (a2 !== a2) a2 = c; if (a3 !== a3) a3 = c; if (b1 !== b1) b1 = c; if (b3 !== b3) b3 = c; if (c1 !== c1) c1 = c; if (c2 !== c2) c2 = c; if (c3 !== c3) c3 = c;
+        // j wächst nach Norden (a = Zeile darunter, c = darüber): e = Anstieg nach Osten, n = Anstieg nach Norden
+        const e = (a3 + 2 * b3 + c3 - a1 - 2 * b1 - c1) / (8 * cellM);
+        const n = (c1 + 2 * c2 + c3 - a1 - 2 * a2 - a3) / (8 * cellM);
         const s = Math.atan(Math.hypot(e, n)) / rad;
-        slope[j * W + i] = s;
-        if (s >= RC.flatDeg) aspect[j * W + i] = (Math.atan2(-e, -n) / rad + 360) % 360;   // Abfallrichtung = −Gradient, 0 = N
+        slope[j0 + i] = s;
+        if (s >= RC.flatDeg) aspect[j0 + i] = (Math.atan2(-e, -n) / rad + 360) % 360;   // Abfallrichtung = −Gradient, 0 = N
       }
       if ((j & 63) === 63) await pause(signal);
     }
 
-    /* Steilheit nach Hangneigungskarte: grösste Klassenmitte im Fussabdruck der Zelle */
+    /* Steilheit nach Hangneigungskarte: grösste Klassenmitte im Fussabdruck der Zelle (aus dem Gelände-Feld, das auch das Risiko rechnet) */
+    const F = await Terrain.field({ s: rowLat[0], n: rowLat[H - 1], w: colLon[0], e: colLon[W - 1] }, { extraM: Math.max(C().riskPadM ?? cellM / 2, 10) });
+    if (signal && signal.aborted) throw abortErr();
+    grid.field = F;
     const steep = new Float32Array(N);
-    const tileCls = (ix, iy) => {
-      const img = slopeTiles.get((iy >> 8) * 1048576 + (ix >> 8));
-      return img ? Terrain.slopeClassAt(img, ix & 255, iy & 255) : 0;
-    };
     const stride = Math.max(1, Math.ceil((2 * hw) / RC.footSamples));
     for (let j = 0; j < H; j++) {
       const y0 = Math.floor(sys[j] - hw), y1 = Math.max(y0, Math.ceil(sys[j] + hw) - 1);
       for (let i = 0; i < W; i++) {
         const x0 = Math.floor(sxs[i] - hw), x1 = Math.max(x0, Math.ceil(sxs[i] + hw) - 1);
-        let best = 0;
-        for (let y = y0; y <= y1 && best < 5; y += stride) for (let x = x0; x <= x1; x += stride) {
-          const c = tileCls(x, y);
-          if (c > best) best = c;
-        }
-        const idx = j * W + i;
-        steep[idx] = best > 0 ? midOfClass[best] : Math.min(slope[idx], RC.maxUnder30);
+        const best = F.maxClass(x0, y0, x1, y1, stride), idx = j * W + i;
+        steep[idx] = best > 0 ? best : Math.min(slope[idx], RC.maxUnder30);
       }
       if ((j & 31) === 31) await pause(signal);
     }
@@ -3993,36 +4316,91 @@ const Router = (() => {
     return grid;
   }
 
-  /* ── Risiko je Zelle ── */
+  /* ── Risiko je Zelle: dieselbe Rechnung wie Risk.assess auf der Linie und die Kartenebene (Terrain.field) ──
+     Gefahrenwert g aus Region, Exposition und Höhe am Punkt (DEM bilinear wie die Linie), Umkreis nach g (Risk.radiusFor), grösstes Fenstermittel
+     im Umkreis. Für die Zellen der Suche wird der Umkreis um die halbe Zellbreite vergrössert (riskPadM): die Linie verläuft nicht genau durch die
+     Zellmitte; so ist jede Stelle, die die Linie rot färben würde, auch für die Suche rot (Router eher vorsichtiger als die Anzeige).
+     grid.riskAt(x, y, extraM) → {r, g} an einem metrischen Punkt (Spuranlage, Prüfung der fertigen Linie). */
   async function riskLayer(grid, signal) {
-    const { W, H, N, cellM, elev, aspect, steep } = grid;
-    const steepR = new Map();   // Umkreis (m) → Maximum-Filter der Steilheit
-    for (const m of radiiM) steepR.set(m, maxFilter(steep, W, H, Math.max(0, Math.round(m / cellM))));
-    await pause(signal);
+    const { W, H, N, cellM, elev, colLon, rowLat, kx, ky, lat0, lon0 } = grid;
     let hasBulletin = true;
     try { await Bulletin.load(); } catch (e) { hasBulletin = false; }
-    const risk = new Float32Array(N), gArr = new Float32Array(N).fill(NaN);
-    if (!hasBulletin) return risk;
+    const pad = C().riskPadM != null ? C().riskPadM : cellM / 2, F = grid.field;
+    const risk = new Float32Array(N).fill(NaN), gArr = new Float32Array(N).fill(NaN);
+    const regionOf = (lat, lon) => Bulletin.regionAt(lat, lon);
+    // Gefahrenwert je (Region, Expositionssektor, ganzer Meter): Risk.levelAt hängt nur davon ab
+    const lvMemo = new Map();
+    const levelG = (region, asp, elev) => {
+      let m = lvMemo.get(region);
+      if (!m) { m = new Map(); lvMemo.set(region, m); }
+      const k = (asp == null ? 8 : Math.round((((asp % 360) + 360) % 360) / 45) % 8) * 100000 + Math.floor(elev);
+      let g = m.get(k);
+      if (g === undefined) { g = Risk.levelAt(region, asp, elev).g; m.set(k, g); }
+      return g;
+    };
+    const rate = (lat, lon, region, extra) => {
+      if (!region) return null;
+      const d = F.dem(lat, lon);
+      if (d.elev == null) return null;
+      const g = levelG(region, d.aspect, d.elev);
+      if (g == null) return null;
+      const st = Terrain.combine(F.steepAt(lat, lon, Risk.radiusFor(g) + extra), d.slope);
+      return { g, r: Risk.grm(st, g).r ?? 0 };
+    };
+    // Bulletin-Region je Block (blockM), Mitte des Blocks; dieselben Blöcke für Zellen und riskAt
     const bs = Math.max(1, Math.round(RC.blockM / cellM)), bw = Math.ceil(W / bs), bh = Math.ceil(H / bs);
     const regions = new Array(bw * bh);
-    for (let bj = 0; bj < bh; bj++) for (let bi = 0; bi < bw; bi++) {
-      const ci = Math.min(W - 1, bi * bs + (bs >> 1)), cj = Math.min(H - 1, bj * bs + (bs >> 1));
-      regions[bj * bw + bi] = Bulletin.regionAt(grid.rowLat[cj], grid.colLon[ci]);
-    }
-    for (let j = 0; j < H; j++) {
-      for (let i = 0; i < W; i++) {
-        const idx = j * W + i, region = regions[((j / bs) | 0) * bw + ((i / bs) | 0)];
-        if (!region || elev[idx] !== elev[idx]) continue;
-        const asp = aspect[idx];
-        const g = Risk.levelAt(region, asp === asp ? asp : null, elev[idx]).g;
-        if (g == null) continue;
-        gArr[idx] = g;
-        risk[idx] = Risk.grm(steepR.get(Risk.radiusFor(g))[idx], g).r ?? 0;
+    const regionB = (bi, bj) => {
+      bi = U.clamp(bi, 0, bw - 1); bj = U.clamp(bj, 0, bh - 1);
+      const k = bj * bw + bi;
+      if (regions[k] === undefined) {
+        const ci = Math.min(W - 1, bi * bs + (bs >> 1)), cj = Math.min(H - 1, bj * bs + (bs >> 1));
+        regions[k] = regionOf(rowLat[cj], colLon[ci]);
       }
-      if ((j & 63) === 63) await pause(signal);
-    }
+      return regions[k];
+    };
+    grid.riskAt = (x, y, extra = 0) => {
+      if (!hasBulletin) return null;
+      const region = regionB(Math.floor((x - grid.xmin) / cellM / bs), Math.floor((y - grid.ymin) / cellM / bs));
+      return rate(lat0 + y / ky, lon0 + x / kx, region, extra);
+    };
+    // Risiko je Zelle erst bei Bedarf (die Suche berührt nur einen Teil des Rasters); NaN = noch offen
+    const rk = (idx) => {
+      let v = risk[idx];
+      if (v !== v) {
+        v = 0;
+        if (hasBulletin && elev[idx] === elev[idx]) {
+          const i = idx % W, j = (idx / W) | 0, q = rate(rowLat[j], colLon[i], regionB((i / bs) | 0, (j / bs) | 0), pad);
+          if (q) { v = q.r; gArr[idx] = q.g; }
+        }
+        risk[idx] = v;
+      }
+      return v;
+    };
     grid.g = gArr;
-    return risk;
+    return rk;
+  }
+
+  /* ── Geländeform je Zelle (Krümmung): c = Mittel über 8 Punkte im Abstand curvRadiusM von (Höhe dort − Höhe hier) / Abstand.
+     c > 0: Mulde/Rinne (konkav), c < 0: Rücken/Kuppe (konvex), ebener oder gleichmässig geneigter Hang ≈ 0. ── */
+  function curvature(grid) {
+    const { W, H, N, cellM, elev } = grid, k = Math.max(1, Math.round(C().curvRadiusM / cellM));
+    const off = [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [k, -k], [-k, k], [-k, -k]];
+    const cv = new Float32Array(N);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const z = elev[j * W + i];
+      if (z !== z) continue;
+      let s = 0, n = 0;
+      for (const [di, dj] of off) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+        const v = elev[jj * W + ii];
+        if (v !== v) continue;
+        s += (v - z) / (Math.hypot(di, dj) * cellM); n++;
+      }
+      cv[j * W + i] = n >= 6 ? s / n : 0;
+    }
+    return cv;
   }
 
   /* ── Binärer Heap (indiziert, Typed Arrays) ── */
@@ -4058,12 +4436,19 @@ const Router = (() => {
 
   const C = () => CFG.router;
 
-  /* ── Suche eines Abschnitts ── */
+  /* ── Suche eines Abschnitts ──
+     Kosten je Schritt (Minuten): Gehzeit (DAV) × Spurfaktor × Steilheitsfaktor × Geländeform + Risiko (orange/rot nach r) .
+     Durchgang 1: rot erlaubt (teuer). Enthält die Linie Rot ausserhalb der roten Stücke an Start/Ziel, sucht Durchgang 2 dieselbe Verbindung mit
+     gesperrtem Rot (Suche begrenzt auf (1 + detourMax) × Kosten ohne Rot): gefunden und Gehzeit höchstens (1 + detourMax) × Gehzeit von Durchgang 1
+     → Umgehung. Sonst bleibt Durchgang 1, das Rot gilt als unvermeidbar (Grund: keine Umgehung bzw. Umweg zu lang).
+     Gesperrt ist Gelände ab blockDeg; um Start/Ziel nur dann nicht, wenn der Punkt selbst so steil ist, und nur im Umkreis protectM.
+     Findet Durchgang 1 keinen Weg, rechnet er ohne Sperre (nur Zuschläge). */
   async function searchSegment(a, b, signal, onFrac) {
+    const tm = { t: performance.now() }, lap = (k) => { const t = performance.now(); tm[k] = Math.round(t - tm.t); tm.t = t; };
     const grid = await buildGrid(a, b, signal);
-    onFrac(0.08);
+    lap('grid'); onFrac(0.06);
     const risk = await riskLayer(grid, signal);
-    onFrac(0.12);
+    lap('risk'); onFrac(0.12);
     const { W, H, N, cellM, elev, slope } = grid;
     const cfg = C(), T = CFG.time;
     const rate = 60 / (1000 * T.flatKmH);       // min je m flach (Heuristik und Gehzeit)
@@ -4077,72 +4462,134 @@ const Router = (() => {
     // wirksame Neigung: höherer Wert aus Horn (Zellraster) und Hangneigungskarte (fein, maximalgefiltert im Fussabdruck)
     const eff = new Float32Array(N);
     for (let k = 0; k < N; k++) eff[k] = Math.max(slope[k], grid.steep[k]);
-    const near = (k) => {
-      const i = k % W, j = (k / W) | 0;
-      return Math.min(Math.hypot(i - si, j - sj), Math.hypot(i - gi, j - gj)) * cellM <= RC.protectM;
-    };
-    const makeBlocked = (strict) => {
-      const bl = new Uint8Array(N);
-      for (let k = 0; k < N; k++) if (elev[k] !== elev[k] || (strict && eff[k] >= cfg.blockDeg && !near(k))) bl[k] = 1;
-      return bl;
-    };
-    let blocked = makeBlocked(true);
+    // Geländeform → Faktor auf die Gehzeit: Mulde/Rinne in steilem Gelände teurer, Rücken günstiger (Begründung bei CFG.router.curvK)
+    const cv = curvature(grid), form = new Float32Array(N);
+    const sm = new Float32Array(N);   // grösste Neigung im 3×3 um die Zelle (Wände einer Rinne)
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      let m = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < W && jj < H && eff[jj * W + ii] > m) m = eff[jj * W + ii]; }
+      sm[j * W + i] = m;
+    }
+    for (let k = 0; k < N; k++) {
+      const c = U.clamp(cv[k] / cfg.curvRef, -1, 1);
+      const w = U.clamp((sm[k] - cfg.curvSlopeLo) / (cfg.curvSlopeHi - cfg.curvSlopeLo), 0, 1);
+      form[k] = c > 0 ? 1 + cfg.curvK * c * w : 1 + cfg.curvBonus * c;
+    }
+    const formMin = 1 - cfg.curvBonus;
+    const nearIn = (k, ci, cj, m) => Math.hypot((k % W) - ci, ((k / W) | 0) - cj) * cellM <= m;
+    const protect = (k, cond) => (cond(start) && nearIn(k, si, sj, RC.protectM)) || (cond(goal) && nearIn(k, gi, gj, RC.protectM));
+    const steepBl = (k) => eff[k] >= cfg.blockDeg, isRed = (k) => risk(k) >= 2;
     const dist = [cellM, cellM * Math.SQRT2];
     const total0 = Math.hypot(gi - si, gj - sj) || 1;
-
     const gc = new Float64Array(N), parent = new Int32Array(N), closed = new Uint8Array(N);
-    const hfn = (i, j) => Math.hypot(i - gi, j - gj) * cellM * rate;
-    let expanded = 0, minRem = total0, found = false, heap;
-    for (let pass = 0; pass < 2 && !found; pass++) {
-    if (pass === 1) blocked = makeBlocked(false);   // Rückfall: ohne Sperre, nur Zuschläge
-    gc.fill(Infinity); parent.fill(-1); closed.fill(0);
-    heap = makeHeap(N);
-    gc[start] = 0; heap.set(start, hfn(si, sj)); found = start === goal;
-    while (heap.size > 0 && !found) {
-      const u = heap.pop();
-      closed[u] = 1;
-      if (u === goal) { found = true; break; }
-      expanded++;
-      const ui = u % W, uj = (u / W) | 0;
-      const rem = Math.hypot(ui - gi, uj - gj);
-      if (rem < minRem) minRem = rem;
-      if (expanded % cfg.yieldEvery === 0) {
-        onFrac(0.12 + 0.88 * (1 - minRem / total0));
-        await pause(signal);
+    const hfn = (i, j) => Math.hypot(i - gi, j - gj) * cellM * rate * formMin;
+    let expanded = 0;
+    // Schritt u → v (Richtung k): [Kosten, Gehzeit DAV, Strecke in Rot (m)]; redW = Zuschlag Rot (min je 100 m) des laufenden Durchgangs
+    let redW = cfg.redMin;
+    const stepCost = (u, v, k, out) => {
+      const d = dist[k & 1 ? 1 : 0], dh = elev[v] - elev[u];
+      const tH = d * rate;
+      let t, walk;
+      if (dh >= 0) { const tV = dh * vRate; walk = t = Math.max(tH, tV) + Math.min(tH, tV) / 2; }
+      else walk = t = tH - dh * cfg.downMin;
+      const grade = Math.abs(dh) / d;
+      if (grade > cfg.trackMax) t *= 1 + cfg.kink * (grade - cfg.trackMax) ** 2;
+      const ev = eff[v];
+      if (ev > cfg.steepDeg) { t *= (1 + RC.steepK * (ev - cfg.steepDeg) / 10) ** 2; t += cfg.steepMin * d / 100; }
+      t *= form[v];
+      const r = Math.min(risk(v), cfg.riskCap);
+      let red = 0;
+      if (r > cfg.riskFree) t += cfg.riskMin * (r - cfg.riskFree) ** 2 * d / 100;
+      if (r >= 2) { red = d; t += redW * d / 100; }
+      out[0] = t; out[1] = walk; out[2] = red;
+    };
+    const sc = [0, 0, 0];
+    // A* mit Sperre blocked; bound: Knoten mit f über bound werden nicht weiter verfolgt (→ pruned)
+    async function astar(blocked, bound, f0, f1, extra = null) {
+      gc.fill(Infinity); parent.fill(-1); closed.fill(0);
+      const heap = makeHeap(N);
+      let minRem = total0, pruned = false, it = 0;
+      gc[start] = 0; heap.set(start, hfn(si, sj));
+      while (heap.size > 0) {
+        const u = heap.pop();
+        closed[u] = 1;
+        if (u === goal) return { found: true, pruned };
+        expanded++; it++;
+        const ui = u % W, uj = (u / W) | 0;
+        const rem = Math.hypot(ui - gi, uj - gj);
+        if (rem < minRem) minRem = rem;
+        if (it % cfg.yieldEvery === 0) { onFrac(f0 + (f1 - f0) * (1 - minRem / total0)); await pause(signal); }
+        const gu = gc[u];
+        for (let k = 0; k < DX.length; k++) {
+          const vi = ui + DX[k], vj = uj + DY[k];
+          if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
+          const v = vj * W + vi;
+          if (closed[v] || (v !== goal && (blocked[v] || (extra && extra(v))))) continue;
+          stepCost(u, v, k, sc);
+          const ng = gu + sc[0], fv = ng + hfn(vi, vj);
+          if (fv > bound) { pruned = true; continue; }
+          if (ng < gc[v]) { gc[v] = ng; parent[v] = u; heap.set(v, fv); }
+        }
       }
-      const gu = gc[u], eu = elev[u];
-      for (let k = 0; k < DX.length; k++) {
-        const vi = ui + DX[k], vj = uj + DY[k];
-        if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
-        const v = vj * W + vi;
-        if (closed[v] || (blocked[v] && v !== goal)) continue;
-        const d = dist[k & 1 ? 1 : 0], dh = elev[v] - eu;
-        const tH = d * rate;
-        let t;
-        if (dh >= 0) { const tV = dh * vRate; t = Math.max(tH, tV) + Math.min(tH, tV) / 2; }
-        else t = tH - dh * cfg.downMin;
-        const grade = Math.abs(dh) / d;
-        if (grade > cfg.trackMax) t *= 1 + cfg.kink * (grade - cfg.trackMax) ** 2;
-        const ev = eff[v];
-        if (ev > cfg.steepDeg) { t *= (1 + RC.steepK * (ev - cfg.steepDeg) / 10) ** 2; t += cfg.steepMin * d / 100; }
-        const r = risk[v];
-        if (r > cfg.riskFree) t += cfg.riskMin * (r - cfg.riskFree) ** 2 * d / 100;
-        if (r >= 2) t += cfg.redMin * d / 100;
-        const ng = gu + t;
-        if (ng < gc[v]) { gc[v] = ng; parent[v] = u; heap.set(v, ng + hfn(vi, vj)); }
+      return { found: false, pruned };
+    }
+    const trace = () => { const cells = []; for (let n = goal; n >= 0; n = parent[n]) { cells.push(n); if (n === start) break; } return cells.reverse(); };
+    const sums = (cells) => {   // Kosten, Gehzeit, Strecke in Rot entlang des Pfads
+      let c = 0, w = 0, r = 0;
+      for (let q = 1; q < cells.length; q++) {
+        const u = cells[q - 1], v = cells[q], di = (v % W) - (u % W), dj = ((v / W) | 0) - ((u / W) | 0);
+        stepCost(u, v, di && dj ? 1 : 0, sc); c += sc[0]; w += sc[1]; r += sc[2];
+      }
+      return { c, w, r };
+    };
+    const base = new Uint8Array(N);
+    for (let k = 0; k < N; k++) if (elev[k] !== elev[k] || (steepBl(k) && !protect(k, steepBl))) base[k] = 1;
+    const share = cfg.detourMax;
+    lap('prep');
+    let res = await astar(base, Infinity, 0.12, 0.7), mode = 'block';
+    if (!res.found) {   // Rückfall: ohne Sperre, nur Zuschläge
+      const open = new Uint8Array(N);
+      for (let k = 0; k < N; k++) if (elev[k] !== elev[k]) open[k] = 1;
+      res = await astar(open, Infinity, 0.12, 0.7); mode = 'open';
+    }
+    if (!res.found) throw new Error('Kein Weg gefunden: Gelände zwischen Start und Ziel ist gesperrt oder zu steil.');
+    let cells = trace();
+    lap('search');
+    // rote Stücke des Pfads: an Start/Ziel anliegende (unvermeidbar, sobald der Punkt rot ist) und übrige
+    // Rot ausserhalb des Umkreises protectM + Zellbreite um Start/Ziel: lohnt eine Suche nach weniger Rot (auch ein langes rotes Stück vor dem Ziel)
+    const endM = RC.protectM + cellM;
+    const midRed = cells.some((k) => isRed(k) && !nearIn(k, si, sj, endM) && !nearIn(k, gi, gj, endM));
+    /* Rot meiden: Durchgang 2 mit hohem Zuschlag für Rot (redAvoidMin) sucht die Linie mit möglichst wenig Rot. Sie gilt, wenn sie weniger Rot hat
+       und die Mehrzeit (Gehzeit) höchstens detourMax × (vermiedener Anteil Rot) beträgt: ganz ohne Rot bis +detourMax (z. B. +50 %), halb so viel
+       Rot bis +detourMax/2 usw. So wird Rot umgangen, wenn es mit vertretbarem Umweg geht, aber kein grosser Umweg für wenig weniger Rot gemacht. */
+    let avoid = null;   // {reason: 'umgangen'|'umweg'|'keine', pct, redM0, redM}
+    if (midRed) {
+      const s1 = sums(cells), open = mode === 'block' ? base : Uint8Array.from(elev, (z) => (z !== z ? 1 : 0)), steps = cfg.redAvoidMin;
+      avoid = { reason: 'keine', pct: null, redM0: Math.round(s1.r), redM: Math.round(s1.r) };
+      for (let st = 0; st < steps.length; st++) {   // erst stark (möglichst wenig Rot), dann schwächer (Zwischenlösung)
+        redW = steps[st];
+        const b2 = sums(cells).c * (1 + 1e-9);   // Linie 1 ist ein zulässiger Weg: die beste liegt nicht darüber
+        const r2 = await astar(open, b2, 0.7 + (0.25 * st) / steps.length, 0.7 + (0.25 * (st + 1)) / steps.length);
+        redW = cfg.redMin;
+        if (!r2.found) continue;
+        const c2 = trace(), s2 = sums(c2), gain = (s1.r - s2.r) / s1.r, pct = Math.round((s2.w / s1.w - 1) * 100);
+        if (gain <= 0.02) break;   // auch stark gewichtet kaum weniger Rot: unvermeidbar
+        let q0 = 0, q1 = c2.length - 1;
+        while (q0 <= q1 && isRed(c2[q0])) q0++;
+        while (q1 >= q0 && isRed(c2[q1])) q1--;
+        let mid2 = false;
+        for (let q = q0; q <= q1 && !mid2; q++) mid2 = isRed(c2[q]);
+        if (s2.w <= s1.w * (1 + share * gain)) { cells = c2; avoid = { reason: mid2 ? 'keine' : 'umgangen', pct, redM0: Math.round(s1.r), redM: Math.round(s2.r) }; break; }
+        if (avoid.reason === 'keine') avoid = { reason: 'umweg', pct, redM0: Math.round(s1.r), redM: Math.round(s1.r) };
       }
     }
-    }
-    if (!found) throw new Error('Kein Weg gefunden: Gelände zwischen Start und Ziel ist gesperrt oder zu steil.');
+    lap('avoid'); delete tm.t;
     onFrac(1);
-    // Pfad zurückverfolgen → metrische Koordinaten (Zellmitten)
-    const cells = [];
-    for (let n = goal; n >= 0; n = parent[n]) { cells.push(n); if (n === start) break; }
-    cells.reverse();
+    // Pfad → metrische Koordinaten (Zellmitten)
     const xy = cells.map((n) => [grid.xmin + ((n % W) + 0.5) * cellM, grid.ymin + (((n / W) | 0) + 0.5) * cellM]);
     const [ax, ay] = grid.toXY(a), [bx, by] = grid.toXY(b);
     xy[0] = [ax, ay]; xy[xy.length - 1] = [bx, by];
-    return { grid, xy, eff, risk, expanded, cost: gc[goal] };
+    return { grid, xy, eff, risk, expanded, avoid, tm };
   }
 
   /* ── Linie: Douglas–Peucker, Chaikin, Unterteilung ── */
@@ -4210,7 +4657,7 @@ const Router = (() => {
     if (n < 3) return { pts: X.map((x, i) => [x, Y[i]]), kehre: new Array(n).fill(0), overM: 0, sections: 0, states: 0, its: 0 };
     // Risiko der Stufe-1-Linie je Stelle (Maximum im Umkreis riskSpanM)
     const rb = new Float32Array(n), rref = new Float32Array(n), rs = Math.max(0, Math.round(tk.riskSpanM / f));
-    for (let i = 0; i < n; i++) { const c = coarse(X[i], Y[i]); rb[i] = c >= 0 ? risk[c] : 0; }
+    for (let i = 0; i < n; i++) { const v = grid.riskAt(X[i], Y[i]); rb[i] = v ? v.r : 0; }   // wie die Linie bewertet wird (ohne Zuschlag)
     for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.max(0, i - rs); k <= Math.min(n - 1, i + rs); k++) if (rb[k] > m) m = rb[k]; rref[i] = m; }
 
     // steile Abschnitte: Steigung im Fenster windowM über maxDeg; zusammenfassen, in die flacheren Stücke verlängern
@@ -4302,7 +4749,15 @@ const Router = (() => {
       };
       const e2 = Math.round(R / f), R2 = R * R, q0 = qOf(X[a], Y[a]);
       const cid = new Int32Array(N2).fill(-1), zF = new Float32Array(N2).fill(NaN);
-      const ex = new Float32Array(N2), red = new Uint8Array(N2), kc = new Float32Array(N2);
+      const ex = new Float32Array(N2), red = new Int8Array(N2).fill(-1), kc = new Float32Array(N2);
+      // Risiko einer Zelle erst bei Bedarf (wie die Linie bewertet, Umkreis + riskPadM): red 0 = nicht rot, 1 = rot (auch die Stufe-1-Linie dort),
+      // 2 = rot, wo die Stufe-1-Linie nicht rot ist → gesperrt (kein neues Rot)
+      const prep = (q) => {
+        const cx = x0 + ((q % W2) + 0.5) * f, cy = y0 + (((q / W2) | 0) + 0.5) * f;
+        const rv = grid.riskAt(cx, cy, tk.riskPadM), r = rv ? rv.r : 0, ref = rref[near[q]], over = r - ref - tk.riskMargin;
+        ex[q] = (over > 0 ? tk.riskK * over : 0) + (r >= 2 ? tk.redAllK : 0);
+        return (red[q] = r < 2 ? 0 : ref < 2 && q !== q0 ? 2 : 1);
+      };
       let nC = 0;
       for (let q = 0; q < N2; q++) {
         if (dmin[q] > Rz) continue;
@@ -4312,9 +4767,6 @@ const Router = (() => {
         if (dmin[q] > R2 || near[q] < a - e2 || near[q] > b + e2 || c < 0) continue;
         if (eff[c] >= cfg.blockDeg && !nearEnds(cx, cy) && q !== q0) continue;
         cid[q] = nC++;
-        const r = risk[c], ref = rref[near[q]], over = r - ref - tk.riskMargin;
-        red[q] = r >= 2 ? 1 : 0;
-        ex[q] = (over > 0 ? tk.riskK * over : 0) + (r >= 2 ? tk.redAllK + (ref < 2 ? tk.redK : 0) : 0);
         const t = U.clamp((eff[c] - tk.kehreLoDeg) / (tk.kehreHiDeg - tk.kehreLoDeg), 0, 1);
         kc[q] = tk.kehreM * (tk.kehreFlat + (1 + tk.kehreSteep - tk.kehreFlat) * t);
       }
@@ -4341,6 +4793,8 @@ const Router = (() => {
         if (fx < 0 || fy < 0 || fx >= W2 || fy >= H2) return -1;
         const q = (fy | 0) * W2 + (fx | 0);
         if (cid[q] < 0) return -1;
+        const rq = red[q] < 0 ? prep(q) : red[q];
+        if (rq === 2) return -1;
         const qm = (((y + 0.5 * SY[h] - y0) / f) | 0) * W2 + (((x + 0.5 * SX[h] - x0) / f) | 0);
         if (cid[qm] < 0) return -1;
         fx -= 0.5; fy -= 0.5;
@@ -4349,7 +4803,7 @@ const Router = (() => {
         if (ze !== ze) ze = zF[q];
         const ti = Math.round(((ze - z) / sl - tDown) * tInv);
         if (ti < 0) return -1;
-        const tab = red[q] ? FR : FN, fc = ti < nTab ? tab[ti] : tab[nTab - 1] + (ti - nTab + 1) * (tab[nTab - 1] - tab[nTab - 2]);
+        const tab = rq ? FR : FN, fc = ti < nTab ? tab[ti] : tab[nTab - 1] + (ti - nTab + 1) * (tab[nTab - 1] - tab[nTab - 2]);
         nx = xe; ny = ye; nz = ze; nq = q;
         return sl * (fc + ex[q]);
       };
@@ -4456,7 +4910,37 @@ const Router = (() => {
     return { xy: out, turnIdx };
   }
 
-  /* ── Öffentliche Schnittstelle ── */
+  /* Rote Stücke einer fertigen Abschnittslinie: Risiko an jedem Punkt und alle ≤ 10 m dazwischen (riskAt ohne Zuschlag = Bewertung der Linie);
+     Punkt i gilt als rot, wenn die Strecke i → i+1 eine rote Stelle hat. → [{i0, i1, d0, d1, dEnd}] (Indizes in seg, Strecke in m) */
+  function redRuns(res, seg, a, b) {
+    const { grid } = res, xy = seg.map((p) => grid.toXY(p)), n = xy.length, red = new Uint8Array(n), d = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      if (i) d[i] = d[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]);
+      const j = Math.min(n - 1, i + 1), L = Math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1]), k = Math.max(1, Math.ceil(L / 10));
+      for (let q = 0; q < (j > i ? k : 1) && !red[i]; q++) {
+        const v = grid.riskAt(xy[i][0] + ((xy[j][0] - xy[i][0]) * q) / k, xy[i][1] + ((xy[j][1] - xy[i][1]) * q) / k);
+        if (v && v.r >= 2) red[i] = 1;
+      }
+    }
+    const runs = [];
+    for (let i = 0; i < n; i++) if (red[i]) {
+      let j = i;
+      while (j + 1 < n && red[j + 1]) j++;
+      runs.push({ i0: i, i1: Math.min(n - 1, j + 1), d0: d[i], d1: d[Math.min(n - 1, j + 1)], dEnd: d[n - 1] });
+      i = j;
+    }
+    return runs;
+  }
+  // Begründung eines unvermeidbaren roten Stücks (Anzeige)
+  const FORCED_TEXT = {
+    start: () => 'Start liegt in rotem Gelände', ziel: () => 'Ziel liegt in rotem Gelände', punkt: () => 'Wegpunkt liegt in rotem Gelände',
+    keine: () => 'Keine Umgehung ohne Rot gefunden',
+    umweg: (pct) => `Umgehung ohne Rot über +${Math.round(C().detourMax * 100)} % Zeit${pct != null ? ` (+${pct} %)` : ''}`,
+  };
+
+  /* ── Öffentliche Schnittstelle ──
+     route(points, {onProgress, signal, track}) → {line, turns, base, forced: [{i0, i1 (Indizes in line), lenM, lat, lon, seg, reason
+     ('start'|'ziel'|'punkt'|'keine'|'umweg'), pct, text}], avoided: [{seg, pct}] (Abschnitte, in denen Rot umgangen wurde, Mehrzeit in %), …} */
   async function route(points, { onProgress, signal, track } = {}) {
     const t0 = performance.now();
     if (!Array.isArray(points) || points.length < 2) throw new Error('Mindestens Start und Ziel nötig.');
@@ -4470,7 +4954,8 @@ const Router = (() => {
     const tk = Object.assign({}, TRACK, RC.track, track && typeof track === 'object' ? track : null);
     const sum = segLen.reduce((s, v) => s + v, 0);
     let before = 0, expanded = 0, cells = 0, cellM = 0, trackMs = 0, overM = 0, states = 0, its = 0;
-    const line = [], base = [], turns = [];
+    const parts = {};   // Rechenzeit je Schritt (ms, Summe der Abschnitte)
+    const line = [], base = [], turns = [], forced = [], avoided = [];
     const report = (f) => { if (typeof onProgress === 'function') onProgress(U.clamp(f, 0, 1)); };
     report(0);
     const toLL = (res, xy, a, b) => {
@@ -4485,6 +4970,7 @@ const Router = (() => {
       const fs = track !== false ? tk.searchShare : 1;   // Anteil der Stufe 1 am Fortschritt des Abschnitts
       const res = await searchSegment(a, b, signal, (f) => report(bs + w * fs * f));
       before += w;
+      for (const k in res.tm) parts[k] = (parts[k] || 0) + res.tm[k];
       expanded += res.expanded; cells += res.grid.N; cellM = Math.max(cellM, res.grid.cellM);
       const bxy = chaikin(douglasPeucker(res.xy, C().simplifyM));
       const bseg = toLL(res, subdivide(bxy, 2 * res.grid.cellM), a, b);
@@ -4498,12 +4984,21 @@ const Router = (() => {
         report(bs + w);
       }
       const joined = line.length > 0, off = joined ? line.length - 1 : 0;
+      // rote Stücke der fertigen Linie (Risiko wie Tour.analyze, Prüfung alle ≤ 10 m) → forced mit Grund
+      for (const run of redRuns(res, seg, a, b)) {
+        const atStart = run.d0 <= RC.protectM + res.grid.cellM, atEnd = run.dEnd - run.d1 <= RC.protectM + res.grid.cellM;
+        const reason = atStart ? (s === 0 ? 'start' : 'punkt') : atEnd ? (s === segLen.length - 1 ? 'ziel' : 'punkt') : res.avoid && res.avoid.reason === 'umweg' ? 'umweg' : 'keine';
+        const pct = reason === 'umweg' && res.avoid ? res.avoid.pct : null;
+        const i0 = off + run.i0, i1 = off + run.i1, m = seg[(run.i0 + run.i1) >> 1];
+        forced.push({ i0, i1, lenM: Math.round(run.d1 - run.d0), lat: m.lat, lon: m.lon, seg: s, reason, pct, text: FORCED_TEXT[reason](pct) });
+      }
+      if (res.avoid && res.avoid.redM < res.avoid.redM0) avoided.push({ seg: s, pct: res.avoid.pct, redM0: res.avoid.redM0, redM: res.avoid.redM });
       if (joined) { seg.shift(); bseg.shift(); }
       for (const i of tIdx) { const p = seg[i - (joined ? 1 : 0)]; turns.push({ lat: p.lat, lon: p.lon, i: off + i }); }
       line.push(...seg); base.push(...bseg);
     }
     report(1);
-    return { line, turns, base, overSteps: Math.round(overM / cellM), cellM, cells, expanded, trackMs: Math.round(trackMs), trackStates: states, trackExpanded: its, ms: Math.round(performance.now() - t0) };
+    return { line, turns, base, forced, avoided, overSteps: Math.round(overM / cellM), cellM, cells, expanded, trackMs: Math.round(trackMs), trackStates: states, trackExpanded: its, parts, ms: Math.round(performance.now() - t0) };
   }
 
   return { route };
@@ -4764,6 +5259,192 @@ const Search = (() => {
   }
 
   return { init, set, state, result, retry, stop, more };
+})();
+
+/* ── 48-check.js ── */
+/* ══════════════════════════ 48 · Einzelhang-Check (Beurteilung der Schlüsselstellen) ══════════════════════════
+   Logik ohne DOM. Eine Schlüsselstelle (nummerierte orange/rote Stelle, Timeline.cruxes) wird nach Merkblatt «Achtung Lawinen!» (Einzelhang, RiskCheck) beurteilt:
+   Daten der Stelle (facts, nur gelesen), Angaben des Benutzers (answers), Vorschlag (suggest, regelbasiert, mit Gründen) und das gewählte Ergebnis (go | measures | no).
+   Speicher (U.store CFG.check.store): {v, tours: {tourKey: {name, at, total, items: {«d0-d1»: {n, d0, d1, lat, lon, elev, plan?, site?}}}}}
+   mit plan / site = {at (ms), result, suggest, score, ans, measures: [ids], note}. «Vor Ort» (site) gilt vor «Planung» (plan).
+   tourKey: SAC-Route 'sac:<id>', sonst 'ln:<Hash der Linie>' (richtungsunabhängig, auf 5 Nachkommastellen gerundet). Eine Beurteilung gehört zur Stelle, deren Mitte
+   höchstens CFG.check.matchM entfernt liegt (so bleibt sie bei neu ausgerichteter oder gerundeter Linie erhalten).
+   Ereignis: U.bus 'check:changed' {key}. Konstanten, Fragen und Punkte: CFG.check; Texte der Massnahmen: Merkblatt.measures. */
+const Check = (() => {
+  const C = CFG.check, M = Merkblatt;
+  const ITEMS = C.groups.flatMap((g) => g.items);
+  const RES = Object.fromEntries(C.results.map((r) => [r.v, r]));
+  const ORDER = C.results.map((r) => r.v);
+  const ALARM = M.alarm;
+
+  /* ── Schlüssel ── */
+  function hashLine(line) {
+    const a = line[0], b = line[line.length - 1];
+    const pts = a && b && (a.lat > b.lat || (a.lat === b.lat && a.lon > b.lon)) ? [...line].reverse() : line;
+    let h = 2166136261;
+    for (const p of pts) {
+      const t = `${U.geo.round5(p.lat)},${U.geo.round5(p.lon)};`;
+      for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    }
+    return `${h.toString(36)}-${line.length}`;
+  }
+  const tourKey = ({ id, source, line }) => (source === 'sac' && id != null ? `sac:${id}` : `ln:${hashLine(line || [])}`);
+  const ckey = (c) => `${Math.round(c.d0)}-${Math.round(c.d1)}`;
+
+  /* ── Speicher ── */
+  const read = () => { const v = U.store.get(C.store, null); return v && v.tours && typeof v.tours === 'object' ? v : { v: 1, tours: {} }; };
+  function write(db, key) {
+    const keys = Object.keys(db.tours);
+    if (keys.length > C.maxTours) keys.sort((a, b) => (db.tours[a].at || 0) - (db.tours[b].at || 0)).slice(0, keys.length - C.maxTours).forEach((k) => delete db.tours[k]);
+    U.store.set(C.store, db);
+    U.bus.emit('check:changed', { key });
+  }
+  // Schlüssel der gespeicherten Stelle, die zu x gehört (gleicher d0-d1 oder Mitte nah genug), sonst null
+  function slot(tour, x) {
+    if (!tour) return null;
+    const k = ckey(x.c);
+    if (tour.items[k]) return k;
+    // Die Stellen verschieben sich mit Tag und Bulletin leicht: gleiche Stelle, wenn sich die Abschnitte entlang der Linie mindestens zur Hälfte überdecken
+    // und die Mitten nah beieinander liegen (zwei benachbarte Stellen bleiben so getrennt)
+    let best = null, bd = C.matchM;
+    const len = x.c.d1 - x.c.d0;
+    for (const [id, e] of Object.entries(tour.items)) {
+      const ov = Math.min(x.c.d1, e.d1) - Math.max(x.c.d0, e.d0), sh = Math.min(len, e.d1 - e.d0);
+      if (!(ov >= 0.5 * sh)) continue;
+      const d = U.geo.dist(e, x.s);
+      if (d <= bd) { bd = d; best = id; }
+    }
+    return best;
+  }
+  const entry = (key, x) => { const t = read().tours[key], k = slot(t, x); return k ? t.items[k] : null; };
+  const current = (e) => (e ? e.site || e.plan || null : null);
+  const result = (key, x) => { const r = current(entry(key, x)); return r ? r.result : null; };
+  const label = (v) => (RES[v] ? RES[v].label : '');
+
+  function save(key, name, x, mode, rec, total) {
+    const db = read(), t = db.tours[key] || (db.tours[key] = { name, at: 0, total, items: {} });
+    const k = slot(t, x) || ckey(x.c), e = t.items[k] || {};
+    t.items[k] = { ...e, n: x.n, d0: x.c.d0, d1: x.c.d1, lat: x.s.lat, lon: x.s.lon, elev: x.s.elev ?? null, [mode]: { ...rec, at: Date.now() } };
+    t.name = name; t.at = Date.now(); if (total != null) t.total = total;
+    write(db, key);
+    return t.items[k];
+  }
+  function remove(key, x, mode) {
+    const db = read(), t = db.tours[key], k = slot(t, x);
+    if (!k) return;
+    delete t.items[k][mode];
+    if (!t.items[k].plan && !t.items[k].site) delete t.items[k];
+    if (!Object.keys(t.items).length) delete db.tours[key]; else t.at = Date.now();
+    write(db, key);
+  }
+  // Wie viele der Stellen sind beurteilt? cruxes = Timeline.cruxes(an); ohne cruxes: Stand der Speicherung (Meine Touren)
+  function progress(key, cruxes) {
+    const t = read().tours[key];
+    if (!cruxes) return t ? { done: Object.values(t.items).filter((e) => current(e)).length, total: t.total ?? null } : null;
+    return { done: cruxes.filter((x) => result(key, x)).length, total: cruxes.length };
+  }
+  const items = (key) => { const t = read().tours[key]; return t ? t.items : {}; };
+
+  /* ── Daten der Stelle (nur lesen): Gelände, Bulletin, Risiko, Verhältnisse ──
+     an: Tour.analyze · x: Timeline.cruxes()[i] · ev: Finder.evaluate (für Neuschnee und Wind) oder null */
+  function facts(an, x, ev) {
+    const c = x.c, smp = an.samples[x.i] || {}, reg = smp.region && typeof smp.region === 'object' ? smp.region : null;
+    const problems = reg ? (reg.problems || []).filter((p) => p.type && p.level && !CFG.grmIgnore.includes(p.type)).map((p) => ({
+      type: p.type, label: p.label, level: p.level, sub: p.sub, aspects: p.aspects || [], elevMin: p.elevMin ?? null, elevMax: p.elevMax ?? null,
+      core: Risk.levelAt({ ...reg, problems: [p] }, c.aspect, c.elev).inCore,
+    })) : [];
+    const m = (ev && ev.facts && ev.facts.m) || null;
+    return {
+      n: x.n, maxSteep: c.maxSteep, aspect: c.aspect, elev: c.elev, elevMin: c.elevMin, len: c.len, zone: c.zone, r: c.r, lo: c.lo, hi: c.hi,
+      level: c.level, sub: c.sub, g: c.g, inCore: c.inCore, problem: c.problem, region: reg ? reg.name : c.region, regionLevel: reg ? reg.level : null, problems,
+      hn1: m ? m.hn1 : null, hn3: m ? m.hn3 : null, hn7: m ? m.hn7 : null, wind: m ? m.windAfter : null, windDir: m ? m.windDir : null, tSnow: m ? m.tSnow : null,
+      hasEv: !!m,
+    };
+  }
+  // Hangneigung entlang der Stelle ±CFG.check.profilePadM → {pts:[{d, slope, elev, inside}], d0, d1} für das kleine Profil
+  function profile(an, x) {
+    const s = an.samples, c = x.c, pad = C.profilePadM, out = [];
+    for (let i = 0; i < s.length; i++) {
+      if (s[i].gap || s[i].d < c.d0 - pad || s[i].d > c.d1 + pad) continue;
+      const v = s[i].steepUsed != null ? s[i].steepUsed : s[i].steep ? s[i].steep[CFG.grm.radiusM[0].m] : s[i].slope;
+      out.push({ d: s[i].d, slope: v, elev: s[i].elev, inside: i >= c.i0 && i <= c.i1 });
+    }
+    return { pts: out, d0: c.d0, d1: c.d1 };
+  }
+
+  /* ── Angaben ── */
+  const item = (k) => ITEMS.find((i) => i.k === k);
+  const yn = (it) => it.labels || ['Nein', 'Ja'];
+  // Antwortwert → Punkte (yn: pts bei 'ja', mit inverse bei 'nein'; seg: pts der Option; alarm: pts je Zeichen)
+  function pointsOf(it, v) {
+    if (v == null) return 0;
+    if (it.type === 'yn') return (it.inverse ? v === 'nein' : v === 'ja') ? it.pts : 0;
+    if (it.type === 'seg') { const o = it.opts.find((x) => x.v === v); return o && o.pts ? o.pts : 0; }
+    return 0;
+  }
+  const answered = (it, a) => (it.type === 'alarm' || it.type === 'multi' ? true : a[it.k] != null);
+
+  /* ── Vorschlag: Ausgangslage + Punkte je Angabe und Datenlage ──
+     → {level: 'go'|'measures'|'no', score, rows: [{id, kind: 'base'|'fact'|'ans', text, pts, why}], open: [Fragen ohne Antwort], total}
+     Nur Zahlen, die in CFG.check stehen; jede Zeile nennt ihren Grund (Merkblatt). */
+  function suggest(f, a = {}, mode = 'plan') {
+    const rows = [];
+    const add = (id, kind, text, pts, why) => { if (pts) rows.push({ id, kind, text, pts, why }); };
+    const veryHigh = f.level != null && f.level >= 5;
+    const base = veryHigh ? C.base.veryHigh : f.zone == null ? C.base.unknown : f.zone;
+    rows.push({
+      id: 'base', kind: 'base', pts: base,
+      text: veryHigh ? `Gefahrenstufe ${f.level}: ${M.levels[5].title}` : f.zone == null ? 'Ausgangslage unbekannt (kein Bulletin oder keine Höhendaten): defensiv angesetzt' : `Ausgangslage Planung: ${CFG.risk[f.zone].name} (Risiko ${Risk.rText(f.r)})`,
+      why: veryHigh ? M.levels[5].rec : f.zone == null ? 'Bei Unsicherheit defensiv entscheiden (Merkblatt)' : f.zone === 0 ? M.zones[0].lead : f.zone === 1 ? 'Erhöhte Gefahr: detaillierte Beurteilung, defensives Verhalten, risikomindernde Massnahmen (Merkblatt GRM)' : 'Hohe Gefahr: Verzicht empfohlen (Merkblatt GRM)',
+    });
+    const F = C.facts;
+    if (f.level != null && f.level === F.high.level) add('high', 'fact', `Gefahrenstufe ${f.level} (${CFG.levels[f.level].name})`, F.high.pts, F.high.why);
+    const weak = f.problems.find((p) => p.type === F.weak.type && p.core);
+    if (weak) add('weak', 'fact', 'Altschnee im Kernbereich', F.weak.pts, F.weak.why);
+    if (f.hn3 != null && f.hn3 >= F.newSnow.cm) add('newSnow', 'fact', `Neuschnee 3 Tage: ${U.fmt.num(f.hn3)} cm`, F.newSnow.pts, F.newSnow.why);
+    for (const it of ITEMS) {
+      if (it.type === 'alarm') {
+        for (const al of ALARM) if ((a.alarm || []).includes(al.id)) add(`alarm-${al.id}`, 'ans', al.text, it.pts[al.id] || 0, it.why);
+        continue;
+      }
+      if (it.when && a[it.when] !== 'ja') continue;
+      const v = a[it.k], p = pointsOf(it, v);
+      if (!p) continue;
+      const txt = it.type === 'yn' ? (it.inverse ? `${it.label}: Nein` : it.label) : `${it.label}: ${it.opts.find((o) => o.v === v).label}`;
+      add(it.k, 'ans', txt, p, it.why);
+    }
+    const score = rows.reduce((s, r) => s + r.pts, 0);
+    const level = score >= C.limit.no ? 'no' : score >= C.limit.measures ? 'measures' : 'go';
+    const open = ITEMS.filter((it) => !it.when && !(it.site && mode === 'plan') && !answered(it, a)).map((it) => it.label);
+    return { level, score, rows, open };
+  }
+
+  /* ── Massnahmen (Texte aus dem Merkblatt) ── */
+  const measureText = (m) => (m.src ? M.measures[m.src][m.i] : '');
+  const measureList = () => C.measures.map((m) => ({ id: m.id, text: measureText(m) }));
+  // vorgeschlagene Massnahmen: Grundsatz (base) und die, deren Bedingung auf die Angaben passt
+  const measuresFor = (a) => C.measures.filter((m) => m.base || (m.when && m.when(a))).map((m) => m.id);
+  const measureById = (id) => { const m = C.measures.find((x) => x.id === id); return m ? measureText(m) : ''; };
+
+  /* ── Zusammenfassung und GPX ── */
+  const modeLabel = (mode) => (C.modes.find((m) => m.v === mode) || {}).label || '';
+  function describeRec(rec, mode) {
+    if (!rec) return 'Noch nicht beurteilt';
+    const when = `${modeLabel(mode)}, ${U.fmt.date(rec.at)} ${U.fmt.time(rec.at)}`;
+    const ms = (rec.result === 'measures' ? rec.measures || [] : []).map(measureById).filter(Boolean);
+    return `${label(rec.result)} (${when})${ms.length ? `. Massnahmen: ${ms.join('; ')}` : ''}${rec.note ? `. Notiz: ${rec.note}` : ''}`;
+  }
+  // Wegpunkte für U.gpx: jede nummerierte Stelle mit Daten und Ergebnis (oder «Noch nicht beurteilt») als Beschreibung
+  function waypoints(key, cruxes) {
+    const t = read().tours[key];
+    return cruxes.map((x) => {
+      const c = x.c, k = slot(t, x), e = k ? t.items[k] : null, mode = e && e.site ? 'site' : 'plan', rec = current(e);
+      const data = `${U.fmt.deg(c.maxSteep)}${c.aspect != null ? ' ' + U.fmt.aspect(c.aspect) : ''}${c.elev != null ? ', ' + U.fmt.m(c.elev) : ''}, ${U.fmt.num(Math.round(c.len / 10) * 10)} m lang, Risiko ${Risk.rText(c.r)} (${CFG.risk[x.zone].name})`;
+      return { lat: x.s.lat, lon: x.s.lon, ele: x.s.elev, name: `Schlüsselstelle ${x.n}${rec ? `: ${label(rec.result)}` : ''}`, desc: `${data}\nBeurteilung: ${describeRec(rec, mode)}\n${C.disclaimer}` };
+    });
+  }
+
+  return { tourKey, hashLine, get: entry, current, result, label, save, remove, progress, items, facts, profile, item, yn, suggest, measureList, measuresFor, measureById, measureText, describeRec, modeLabel, waypoints, ORDER, RES };
 })();
 
 /* ── 49-eaws-icons.js ── */
@@ -5259,6 +5940,7 @@ const WinterLayers = (() => {
     if (mode === 'measure') {
       const v = variable();
       el('winter-title').textContent = v.id === 'newSnow' ? `${v.title} ${daysLabel(st.days)}` : v.title;
+      el('winter-title').dataset.short = Stations.info.at ? U.fmt.time(Stations.info.at) : '';   // eingeklappt: «Titel · 18:47» in einer Zeile
       el('winter-sub').textContent = Stations.info.at ? `Messungen vom ${U.fmt.dt(Stations.info.at)}` : 'Messungen werden geladen …';
       tabs.hidden = false;
       tabs.innerHTML = VARS.map((x) => `<button type="button" class="wt-tab" data-var="${x.id}" aria-pressed="${x.id === v.id}" aria-label="${U.esc(x.title)}" title="${U.esc(x.title)}">${Icons.icon(x.icon, 20)}</button>`).join('');
@@ -5269,6 +5951,7 @@ const WinterLayers = (() => {
       return;
     }
     el('winter-title').textContent = 'Neuschnee-Prognose';
+    el('winter-title').dataset.short = powder && powder.days.includes(st.powderDay) ? dayText(st.powderDay) : '';
     tabs.hidden = true;
     el('winter-scale').innerHTML = Charts.scaleLegend('newSnow');
     chips.hidden = !powder;
@@ -5308,7 +5991,10 @@ const WinterLayers = (() => {
   function init(m) {
     map = m;
     group = L.layerGroup().addTo(map);
-    U.collapsible(el('winter'), el('winter-toggle'), window.matchMedia('(max-width: 760px)').matches);
+    const setCollapsed = U.collapsible(el('winter'), el('winter-toggle'), window.matchMedia('(max-width: 760px)').matches);
+    // Auf Detail, Route und Check gehört die Karte der Route: die Messwerte-Karte klappt zur Zeile ein (wieder aufklappen bleibt möglich)
+    U.bus.on('sheet:page', (name) => { if (W.collapseOn.includes(name)) setCollapsed(true); });
+    U.$('.legend-text', el('winter')).addEventListener('click', () => { if (el('winter').classList.contains('collapsed')) setCollapsed(false); });   // eingeklappt ist die ganze Zeile ein Knopf
     el('winter').addEventListener('click', (e) => {
       const t = e.target.closest('[data-var],[data-days],[data-pday]');
       if (!t) return;
@@ -5559,6 +6245,26 @@ const MapView = (() => {
   }
 
   // onFix({lat, lon}) (optional): zusätzlich zum Ereignis 'point' für Aufrufer, die den Standort nur für sich brauchen
+  // Standort laufend verfolgen (Unterwegs, nur solange eingeschaltet): Marker 'gps' folgt, onFix({lat, lon}, genauigkeit m), onError(err); → stop()
+  function watch(onFix, onError) {
+    if (!navigator.geolocation) { toast('Standort wird von diesem Gerät nicht unterstützt', { error: true }); if (onError) onError({ code: 0 }); return () => {}; }
+    const id = navigator.geolocation.watchPosition((pos) => {
+      const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      marker('gps', p, '<div class="mk-gps"></div>', { size: [16, 16] });
+      if (typeof onFix === 'function') onFix(p, pos.coords.accuracy);
+    }, (err) => { if (onError) onError(err); else toast(err.code === 1 ? 'Der Zugriff auf den Standort wurde nicht erlaubt' : 'Standort ist gerade nicht verfügbar', { error: true }); },
+    { enableHighAccuracy: true, maximumAge: CFG.check.gps.maxAgeMs, timeout: CFG.check.gps.timeoutMs });
+    return () => { navigator.geolocation.clearWatch(id); clear('gps'); };
+  }
+  // Kleines Fenster an einem Punkt (el: DOM-Element, Inhalt); schliesst beim Antippen der Karte oder mit close()
+  let popup = null;
+  function popupAt(p, el) {
+    if (popup) popup.remove();
+    popup = L.popup({ className: 'ck-pop', closeButton: false, autoPan: false, offset: [0, -14], maxWidth: 260, minWidth: 180 }).setLatLng(ll(p)).setContent(el).openOn(map);
+    return popup;
+  }
+  const closePopup = () => { if (popup) { popup.remove(); popup = null; } };
+
   function locate(onFix) {
     if (!navigator.geolocation) { toast('Standort wird von diesem Gerät nicht unterstützt', { error: true }); return; }
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -5633,7 +6339,7 @@ const MapView = (() => {
     }
     // Schlüsselstellen: wichtigste zuerst (Zone, Risiko); nahe beieinander liegende verdecken sich nicht
     const pins = cruxes.map((x) => {
-      const m = L.marker(ll(x.s), { icon: L.divIcon({ className: 'mk', html: `<div class="tl-pin z${x.zone}">${x.n}</div>`, iconSize: [TL.cruxPx, TL.cruxPx] }), keyboard: !!onCrux, interactive: !!onCrux, zIndexOffset: 300 + x.zone * 100 });
+      const m = L.marker(ll(x.s), { icon: L.divIcon({ className: 'mk', html: `<div class="tl-pin z${x.zone}${x.ck ? ' ck-' + x.ck : ''}">${x.n}</div>`, iconSize: [TL.cruxPx, TL.cruxPx] }), keyboard: !!onCrux, interactive: !!onCrux, zIndexOffset: 300 + x.zone * 100 });
       if (onCrux) m.on('click', () => onCrux(x.n));
       return { m, x, p: null };
     });
@@ -5785,7 +6491,7 @@ const MapView = (() => {
     map.on('click', () => btn.setAttribute('aria-expanded', 'false'));
   }
 
-  return { init, flyTo, locate, setInsets, showSearch, drawRoute, tour, halo, clear, regionFill, fit, marker, setClickMode, toast, get map() { return map; } };
+  return { init, flyTo, locate, watch, popupAt, closePopup, setInsets, showSearch, drawRoute, tour, halo, clear, regionFill, fit, marker, setClickMode, toast, get map() { return map; } };
 })();
 
 /* ── 53-ui-sheet.js ── */
@@ -5802,6 +6508,8 @@ const Sheet = (() => {
   let app, sheet, stackEl, grab;
   let detent = 'peek', offset = 0, fullH = 0, viewH = 0, kb = 0, safeB = 0, wide = false, lock = null;
   let drag = null, dragged = false, anims = [], wheelAt = 0, suppressClick = false;
+  const embedded = window.self !== window.top;
+  const hostKb = () => { try { return Math.max(0, parseFloat(window.parent.document.documentElement.style.getPropertyValue('--kbd')) || 0); } catch { return 0; } };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const dur = () => (reduce.matches ? 0 : SH.dur);
 
@@ -5811,9 +6519,12 @@ const Sheet = (() => {
   const allowed = () => (lock ? [lock] : ORDER);
 
   function measure() {
+    // Bildschirmtastatur: Nur sie verkleinert den sichtbaren Ausschnitt. Eingebettet meldet visualViewport im iframe den Ausschnitt der ganzen Seite
+    // (auf dem iPhone-Home-Bildschirm um die Statusleiste kürzer als der iframe): daraus nie eine «Tastatur» ableiten, sondern den Wert der App (--kbd) nehmen.
     const vv = window.visualViewport;
-    viewH = vv ? vv.height : innerHeight;
-    kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    const raw = vv ? Math.round(innerHeight - vv.height - vv.offsetTop) : 0;
+    kb = embedded ? hostKb() : raw > SH.kbMin ? raw : 0;
+    viewH = innerHeight - kb;
     const cs = getComputedStyle(app);
     safeB = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;   // Home-Leiste (env(safe-area-inset-bottom), siehe CSS)
     const safeT = parseFloat(cs.paddingTop) || 0;
@@ -5899,6 +6610,7 @@ const Sheet = (() => {
     sheet.classList.toggle('no-grab', def.grabber === false);
     sheet.classList.toggle('grouped', !!def.grouped);
     sheet.dataset.page = name;
+    U.bus.emit('sheet:page', name);
   }
 
   /* Seite öffnen. replace: oberste Seite ersetzen (Überblendung); silent: Verlauf (history) nicht ändern. */
@@ -6076,6 +6788,8 @@ const Sheet = (() => {
     addEventListener('resize', relayout);
     addEventListener('orientationchange', relayout);
     if (window.visualViewport) { visualViewport.addEventListener('resize', relayout); visualViewport.addEventListener('scroll', relayout); }
+    // eingebettet: die App meldet die Tastatur über --kbd (nach ihrem eigenen Resize), dann neu bemessen
+    try { if (embedded && window.parent.visualViewport) window.parent.visualViewport.addEventListener('resize', () => setTimeout(relayout, SH.kbSyncMs)); } catch { /* anderer Ursprung */ }
     // Browser-Zurück: auf die Seite des Verlaufseintrags (Stapel) bzw. die Seite aus #hash
     window.addEventListener('popstate', (e) => {
       const st = e.state, idx = st && Number.isInteger(st.sh) ? st.sh : null;
@@ -6360,11 +7074,11 @@ const Timeline = (() => {
   }
 
   /* ── Zeilen des Fahrplans ──
-     opts: startMs, alt (Samples der anderen Linie, für «Alternative» bei Schlüsselstellen; sonst weglassen)
+     opts: startMs, alt (Samples der anderen Linie, für «Alternative» bei Schlüsselstellen; sonst weglassen), key (Check.tourKey: dann Beurteilen-Knopf und Abzeichen je Schlüsselstelle)
      → {items:[{kind: 'start'|'leg'|'crux'|'steep'|'summit', i (Sample), a, e, t (ms), zone, …}], cruxes}
      crux: Gruppe nummerierter Stellen (n … n1, count), steep: grüne steile Stelle ohne Nummer.
      Abschnitte: Zonenlauf ausserhalb der Schlüsselstellen; kürzer als CFG.timeline.minLegM entfallen (die Zeiten laufen weiter). */
-  function build(an, { startMs: t0, alt } = {}) {
+  function build(an, { startMs: t0, alt, key = null } = {}) {
     const s = an.samples, eta = an.time.eta, top = topOf(an), cx = cruxes(an), secs = Risk.sections(s, TL.minSectionM);
     const T = (i) => t0 + (eta[i] ?? 0) * 60e3;
     const items = [{ kind: 'start', i: 0, t: T(0), elev: s[0].elev, d: 0 }];
@@ -6394,24 +7108,39 @@ const Timeline = (() => {
     }
     if (top > pos) items.push(...legs(pos, top));
     items.push({ kind: 'summit', i: top, t: T(top), elev: s[top].elev, d: s[top].d });
-    return { items, cruxes: cx, top };
+    return { items, cruxes: cx, top, key };   // key: Schlüssel der Tour für die Beurteilungen (Check.tourKey), null = ohne Beurteilen-Knöpfe
   }
 
   /* ── Darstellung ── */
   const dur = (min) => (min < 1 ? '< 1 min' : min < 60 ? `${Math.round(min)} min` : U.fmt.dur(min));
   const dist = (m) => (m < 1000 ? `${U.fmt.num(Math.round(m / 10) * 10)} m` : U.fmt.km(m));
   const rText = Risk.rText;
-  function cruxRow(it, k, on) {
+  /* Einzelhang-Check in der Zeile: Abzeichen (✓ begehbar, ! mit Massnahmen, ✕ verzichten) und Knopf «Beurteilen» (data-ck = Nummer der Stelle); Antippen öffnet die Seite «check» */
+  const mark = (res) => `<i class="ck-mark ck-${res}" aria-hidden="true">${Icons.ui(Check.RES[res].ico, 12)}</i>`;
+  function ckRow(tl, it) {
+    const xs = tl.cruxes.filter((x) => x.n >= it.n && x.n <= it.n1), z = zoneCls(it.zone);
+    const btn = (x, single) => {
+      const e = Check.get(tl.key, x), rec = Check.current(e), res = rec ? rec.result : null, mode = e && e.site ? 'site' : 'plan';
+      if (single) {
+        return `<button type="button" class="ck-btn${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? `${mark(res)}<span class="ck-bt"><b>${esc(Check.label(res))}</b><small>${esc(Check.modeLabel(mode))}, ${U.fmt.date(rec.at)}</small></span><span class="ck-edit">Ändern</span>` : `${Icons.ui('target', 18)}<span class="ck-bt"><b>Beurteilen</b></span>`}</button>`;
+      }
+      return `<button type="button" class="ck-chip${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? mark(res) : ''}<b>${x.n}</b></button>`;
+    };
+    return `<div class="fp-act ${z}"><span class="fp-t"></span><span class="fp-rail"></span><span class="fp-ck">${xs.length === 1 ? btn(xs[0], true) : `<span class="ck-lbl">Beurteilen</span>${xs.map((x) => btn(x, false)).join('')}`}</span></div>`;
+  }
+  function cruxRow(it, k, on, tl) {
     const c = it.c, z = zoneCls(it.zone), grp = it.n1 > it.n;
     const chips = [c.elev != null ? (c.elevMin != null && c.elev - c.elevMin >= 40 ? `${U.fmt.num(c.elevMin)}–${U.fmt.m(c.elev)}` : U.fmt.m(c.elev)) : '', grp ? `${dist(c.len)} gesamt` : `${dist(c.len)} lang`, grp ? `max. ${U.fmt.deg(c.maxSteep)}` : ''].filter(Boolean);
     const alt = it.alt ? `<span class="fp-alt">${Icons.ui('route', 14)}<span>Alternative: Die optimierte Route weicht rund ${U.fmt.num(Math.round(it.alt.dist / 10) * 10)} m Richtung ${esc(it.alt.dir)} aus (Risiko ${rText(it.alt.rx)}).</span></span>` : '';
     const label = grp ? `Schlüsselstellen ${it.n}–${it.n1}` : `Schlüsselstelle ${it.n}`;
-    return `<button type="button" class="fp-row fp-cx ${z}" data-fp="${k}" aria-pressed="${on}" aria-label="${label}, ${esc(CFG.risk[it.zone].name)}">
+    const first = tl && tl.key && !grp ? Check.result(tl.key, tl.cruxes.find((x) => x.n === it.n)) : null;
+    const row = `<button type="button" class="fp-row fp-cx ${z}" data-fp="${k}" aria-pressed="${on}" aria-label="${label}, ${esc(CFG.risk[it.zone].name)}">
       <span class="fp-t">${U.fmt.time(it.t)}</span><span class="fp-rail"><b class="fp-num ${z}${grp ? ' grp' : ''}">${grp ? `${it.n}–${it.n1}` : it.n}</b></span>
-      <span class="fp-c"><span class="fp-ch"><b>${label}</b><span class="fp-risk ${z}">Risiko ${rText(c.r)}</span></span>
+      <span class="fp-c"><span class="fp-ch"><b>${label}${first ? mark(first) : ''}</b><span class="fp-risk ${z}">Risiko ${rText(c.r)}</span></span>
         <span class="fp-chips">${chips.map((x) => `<span>${esc(x)}</span>`).join('')}</span>
         <span class="fp-why">${esc(it.short)}</span><span class="fp-more">${esc(it.why)}</span>
         ${it.rec ? `<span class="fp-rec">${Icons.ui('alert', 14)}<span>${esc(it.rec)}</span></span>` : ''}${alt}</span></button>`;
+    return tl && tl.key ? `<div class="fp-cxw">${row}${ckRow(tl, it)}</div>` : row;
   }
   // steile Stelle ≥ 30° im grünen Bereich: nur eine kurze Zeile, keine Nummer
   function steepRow(it, k, on) {
@@ -6430,7 +7159,7 @@ const Timeline = (() => {
     const next = tl.items[1];
     return `<div class="fp" role="list">${tl.items.map((it, k) => {
       const on = k === sel;
-      if (it.kind === 'crux') return cruxRow(it, k, on);
+      if (it.kind === 'crux') return cruxRow(it, k, on, tl);
       if (it.kind === 'leg') return legRow(it, k, on);
       if (it.kind === 'steep') return steepRow(it, k, on);
       if (it.kind === 'start') return endRow(it, k, on, 'start', 'Start', '', next && next.zone != null ? next.zone : 0);
@@ -6455,6 +7184,149 @@ const Timeline = (() => {
   }
 
   return { day, startMs, topOf, cruxes, rowOf, isSpan, build, html, button3d, open3d };
+})();
+
+/* ── 57-ui-check.js ── */
+/* ══════════════════════════ 57 · Einzelhang-Check: gemeinsame Oberfläche (Detail, Route, Karte, Unterwegs) ══════════════════════════
+   Bausteine, die Detail (69), Route planen (70), die Karte und die Seite «check» (73) teilen. Logik und Speicher: Check (48).
+   spec = {key (Check.tourKey), name, an (Tour.analyze), ev (Finder.evaluate | null), cruxes (Timeline.cruxes: [{n, c, zone, i, s}]), openRoute? (Umgehen: Route optimieren)}
+   · sectionHtml(spec, {track}) → Abschnitt «Einzelhang-Check» mit Zähler («3 von 5 beurteilt»), Zeile je Stelle, Schalter «Unterwegs» (nur Detail)
+   · bind(root, getSpec) verdrahtet [data-ck] (Stelle beurteilen) und den Schalter; open(spec, n, mode) öffnet die Seite «check»
+   · pinPopup(spec, n) Fenster an der Nummer auf der Karte (Beurteilen / Ergebnis ändern)
+   · ring(spec, x) Ergebnis einer Stelle für MapView.tour (Ring um die Nummer)
+   · Track: «Unterwegs» (nur nach dem Einschalten im Detail, kein Dauer-GPS): MapView.watch; liegt eine Stelle näher als CFG.check.nearM, zeigt die Leiste
+     #ck-hint «Du bist bei Schlüsselstelle 3 (120 m)»; Antippen öffnet den Check im Modus «vor Ort». Endet beim Ausschalten, mit der Leiste (✕) oder bei einer anderen Tour. */
+const CheckUI = (() => {
+  const C = CFG.check, esc = U.esc;
+  const zoneCls = (z) => `z${z == null ? 0 : z}`;
+
+  /* ── Abzeichen und Zeilen ── */
+  const badge = (res, text) => `<span class="ck-badge ck-${res}">${Icons.ui(Check.RES[res].ico, 12)}<span>${esc(text || Check.label(res))}</span></span>`;
+  const cruxLine = (x) => {
+    const c = x.c;
+    return [`${U.fmt.deg(c.maxSteep)}${c.aspect != null ? ' ' + U.fmt.aspect(c.aspect) : ''}`, c.elev != null ? U.fmt.m(c.elev) : '', `${U.fmt.num(Math.round(c.len / 10) * 10)} m`].filter(Boolean).join(' · ');
+  };
+  const ring = (spec, x) => (spec.key ? Check.result(spec.key, x) : null);
+  const countText = (spec) => { const p = Check.progress(spec.key, spec.cruxes); return `${p.done} von ${p.total} ${p.total === 1 ? 'Schlüsselstelle' : 'Schlüsselstellen'} beurteilt`; };
+
+  function rowHtml(spec, x) {
+    const e = Check.get(spec.key, x), rec = Check.current(e), mode = e && e.site ? 'site' : 'plan';
+    return `<button type="button" class="vrow tight ck-row" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${rec ? 'ansehen' : 'beurteilen'}">
+      <span class="ck-num ${zoneCls(x.zone)}" aria-hidden="true">${x.n}</span>
+      <span class="vtext"><b>Schlüsselstelle ${x.n}</b><span>${esc(rec ? `${Check.modeLabel(mode)}, ${U.fmt.date(rec.at)} ${U.fmt.time(rec.at)}` : cruxLine(x))}</span></span>
+      ${rec ? badge(rec.result, Check.RES[rec.result].short) : '<span class="ck-todo">Beurteilen</span>'}${Icons.ui('next', 16, 'chev')}</button>`;
+  }
+  function sectionHtml(spec, { track = false } = {}) {
+    const rows = spec.cruxes.map((x) => rowHtml(spec, x)).join('');
+    const head = `<div class="vhead"><h2>Einzelhang-Check</h2></div>${spec.cruxes.length ? `<p class="ck-count" data-ck-count>${esc(countText(spec))}</p>` : ''}`;
+    if (!spec.cruxes.length) return `${head}<div class="vgroup"><div class="vnote">Diese Route hat keine orangen oder roten Schlüsselstellen. Grüne steile Stellen stehen im Fahrplan.</div></div>`;
+    const on = Track.active && Track.key === spec.key;
+    const tr = track ? `<div class="vrow tight ck-track"><span class="vic${on ? ' acc' : ''}">${Icons.ui('navigate', 16)}</span><span class="vtext"><b>Unterwegs</b><span>${on ? 'Standort an: Hinweis bei Schlüsselstellen unter ' + C.nearM + ' m' : 'Hinweis bei Schlüsselstellen in der Nähe (Standort nur solange eingeschaltet)'}</span></span>
+      <button type="button" class="vswitch" role="switch" aria-checked="${on}" aria-label="Unterwegs-Hinweise" data-ck-track><i></i></button></div>` : '';
+    return `${head}<div class="vgroup">${rows}${tr}</div><p class="dt-fine ck-fine">Planungshilfe nach Merkblatt «Achtung Lawinen!». Sie ersetzt die Beurteilung vor Ort nicht.</p>`;
+  }
+
+  /* ── Öffnen ── */
+  function open(spec, n, mode) {
+    const x = spec.cruxes.find((c) => c.n === n);
+    if (!x) return;
+    MapView.closePopup();
+    Sheet.open('check', { spec, n, mode: mode || null });
+  }
+  // Klicks auf [data-ck] und den Unterwegs-Schalter in root; getSpec() liefert den aktuellen spec
+  function bind(root, getSpec, { onTrack } = {}) {
+    root.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-ck], [data-ck-track]');
+      if (!t || !root.contains(t)) return;
+      const spec = getSpec();
+      if (!spec) return;
+      if (t.dataset.ck != null) { e.stopPropagation(); open(spec, +t.dataset.ck); return; }
+      const on = t.getAttribute('aria-checked') !== 'true';
+      if (on) Track.start(spec); else Track.end();
+      if (onTrack) onTrack();
+    });
+  }
+
+  /* ── Fenster an der Nummer auf der Karte ── */
+  function pinPopup(spec, n) {
+    const x = spec.cruxes.find((c) => c.n === n);
+    if (!x || !spec.key) return;
+    const rec = Check.current(Check.get(spec.key, x));
+    const el = U.h(`<div class="ck-pp"><div class="ck-pph"><span class="ck-num ${zoneCls(x.zone)}">${x.n}</span><span><b>Schlüsselstelle ${x.n}</b><small>${esc(cruxLine(x))}</small></span></div>
+      <button type="button" class="ck-ppb${rec ? ' has ck-' + rec.result : ''}">${rec ? `${badge(rec.result)}<span>Ändern</span>` : `${Icons.ui('target', 18)}<span>Beurteilen</span>`}</button></div>`);
+    U.$('.ck-ppb', el).addEventListener('click', () => open(spec, n));
+    MapView.popupAt(x.s, el);
+  }
+
+  /* ── GPX mit Ergebnissen als Wegpunkte ── */
+  function exportGpx(spec, name, samples, fallback) {
+    U.gpx.save(name, samples, fallback, { waypoints: spec && spec.key ? Check.waypoints(spec.key, spec.cruxes) : [] });
+  }
+
+  /* ── Unterwegs ── */
+  const Track = (() => {
+    let stop = null, spec = null, bar, main, near = null, fix = null;
+    const els = () => { if (!bar) { bar = U.$('#ck-hint'); main = U.$('#ck-hint-main'); } return !!bar; };
+    // Abstand (m) vom Standort zur Stelle: nächster Punkt der Linie innerhalb der Stelle
+    const distTo = (p, x) => {
+      const s = spec.an.samples; let best = Infinity;
+      for (let i = x.c.i0; i <= x.c.i1; i++) best = Math.min(best, U.geo.dist(p, s[i]));
+      return best;
+    };
+    // Die Leiste liegt über Karte und Sheet (fest an der Seite): bei vollem Sheet ganz oben, sonst unter den schwebenden Karten (Bulletin, Messwerte, Linienwahl)
+    const place = () => {
+      if (!bar) return;
+      if (bar.parentNode !== document.body) document.body.appendChild(bar);
+      const full = Sheet.detent === 'full' && !Sheet.wide, tl = U.$('.float-tl');
+      bar.style.setProperty('--ck-top', full || !tl ? 'calc(8px + var(--sat))' : `${Math.round(tl.getBoundingClientRect().bottom) + 8}px`);
+    };
+    function paint() {
+      if (!els()) return;
+      const on = !!spec;
+      bar.hidden = !on || Sheet.current === 'check';
+      if (!on) return;
+      place();
+      bar.classList.toggle('near', !!near);
+      const set = (n, t1, t2, go) => { U.$('.ck-hint-n', bar).textContent = n; U.$('.ck-hint-t b', bar).textContent = t1; U.$('.ck-hint-t span', bar).textContent = t2; U.$('.ck-hint-go', bar).textContent = go; };
+      if (!fix) { set('', 'Unterwegs', 'Standort wird gesucht …', ''); U.$('.ck-hint-n', bar).hidden = true; return; }
+      U.$('.ck-hint-n', bar).hidden = false;
+      if (near) { const rec = Check.current(Check.get(spec.key, near.x)); set(String(near.x.n), `Du bist bei Schlüsselstelle ${near.x.n} (${U.fmt.num(Math.round(near.d / 10) * 10)} m)`, `${rec ? `Zuletzt: ${Check.label(rec.result)}` : 'Noch nicht beurteilt'} · Tippen: vor Ort beurteilen`, ''); return; }
+      const nx = spec.cruxes.map((x) => ({ x, d: distTo(fix, x) })).sort((a, b) => a.d - b.d)[0];
+      set('', 'Unterwegs', nx ? `Nächste Schlüsselstelle ${nx.x.n}: ${nx.d >= 1000 ? U.fmt.km(nx.d) : U.fmt.num(Math.round(nx.d / 10) * 10) + ' m'}` : 'Keine Schlüsselstelle', '');
+      U.$('.ck-hint-n', bar).hidden = true;
+    }
+    function onFix(p) {
+      fix = p;
+      const all = spec.cruxes.map((x) => ({ x, d: distTo(p, x) })).sort((a, b) => a.d - b.d);
+      near = all.length && all[0].d < C.nearM ? all[0] : null;
+      paint();
+    }
+    function start(s) {
+      end();
+      spec = s; fix = null; near = null;
+      stop = MapView.watch(onFix, (err) => { MapView.toast(err && err.code === 1 ? 'Der Zugriff auf den Standort wurde nicht erlaubt' : 'Standort ist gerade nicht verfügbar', { error: true }); end(); U.bus.emit('check:track'); });
+      paint();
+      U.bus.emit('check:track');
+    }
+    function end() {
+      if (stop) stop();
+      stop = null; spec = null; near = null; fix = null;
+      if (els()) bar.hidden = true;
+      U.bus.emit('check:track');
+    }
+    function wire() {
+      if (!els()) return;
+      main.addEventListener('click', () => { if (spec && near) open(spec, near.x.n, 'site'); });
+      U.$('#ck-hint-x').addEventListener('click', end);
+      U.bus.on('sheet:page', () => paint());
+      U.bus.on('sheet:inset', () => { if (spec) place(); });
+      window.addEventListener('resize', () => { if (spec) place(); });
+      if (window.ResizeObserver && U.$('.float-tl')) new ResizeObserver(() => { if (spec) place(); }).observe(U.$('.float-tl'));
+    }
+    return { start, end, wire, paint, get active() { return !!spec; }, get key() { return spec ? spec.key : null; } };
+  })();
+
+  return { badge, cruxLine, ring, countText, sectionHtml, rowHtml, open, bind, pinPopup, exportGpx, Track };
 })();
 
 /* ── 60-panel-lage.js ── */
@@ -7198,10 +8070,15 @@ const ViewStart = (() => {
     const v = U.store.get('plan.saved', []);
     return (Array.isArray(v) ? v : Object.values(v || {})).filter((r) => r && (r.name || r.line));
   }
+  // «3 von 5 beurteilt» aus dem Einzelhang-Check (Beurteilungen bleiben bei der gespeicherten Tour)
+  function ckText(r) {
+    const p = r.ck ? Check.progress(r.ck) : null;
+    return p && p.done ? `${p.done}${p.total != null ? ` von ${p.total}` : ''} beurteilt` : '';
+  }
   function renderSaved() {
     const list = savedRoutes();
     const rows = list.map((r, i) => {
-      const t = `<span class="vic">${Icons.ui('draw', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc([SOURCE[r.source] || '', Array.isArray(r.line) ? `${r.line.length} Punkte` : ''].filter(Boolean).join(' · '))}</span></span>`;
+      const t = `<span class="vic">${Icons.ui('draw', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc([SOURCE[r.source] || '', Array.isArray(r.line) ? `${r.line.length} Punkte` : '', ckText(r)].filter(Boolean).join(' · '))}</span></span>`;
       return `<button type="button" class="vrow tight" data-saved="${i}">${t}${Icons.ui('next', 16, 'chev')}</button>`;
     }).join('');
     return `<div class="vhead"><h2>Meine Touren</h2>${list.length ? `<span>${list.length}</span>` : ''}</div>
@@ -7244,7 +8121,7 @@ const ViewStart = (() => {
       return;
     }
     if (t.dataset.saved != null) { const r = savedRoutes()[+t.dataset.saved]; if (!r) return;
-      if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff });
+      if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff, ck: r.ck });
       else Sheet.open('route', { saved: r.id ?? +t.dataset.saved });
       return; }
     switch (t.dataset.act) {
@@ -8060,13 +8937,16 @@ const ViewDetail = (() => {
       onHover: (s) => { if (s && !s.gap) MapView.marker(M.hover, s, '<div class="mk-dot"></div>', { size: [14, 14] }); else MapView.clear(M.hover); },
     });
   }
-  const buildPlan = () => { D.tl = Timeline.build(D.a, { startMs: startMs() }); };
+  const buildPlan = () => { D.tl = Timeline.build(D.a, { startMs: startMs(), key: D.ck }); };
+  // Einzelhang-Check (CheckUI 57): Tour, Linie, Bewertung und Schlüsselstellen des Fahrplans
+  const ckSpec = () => (D && D.a && D.tl ? { key: D.ck, name: D.meta.name, an: D.a, ev: D.ev, cruxes: D.tl.cruxes, openRoute } : null);
+  const renderCk = () => { const sp = ckSpec(); if (sp) setS('ck', CheckUI.sectionHtml(sp, { track: true })); };
   function planFrame() {
     return `<div class="vhead"><h2>Fahrplan</h2><span>Aufstieg bis zum Gipfel</span></div><div class="dt-card dt-plan">
       <div class="dt-sched-top"><div class="dt-seg" data-s="day"></div><label class="dt-time"><span>Start</span><span class="dt-sel"><select data-s="start" aria-label="Startzeit">${startOptions()}</select>${Icons.ui('down', 14)}</span></label></div>
       <div data-s="fp"></div></div>`;
   }
-  function renderPlan() { buildPlan(); setS('fp', Timeline.html(D.tl, selRow)); }
+  function renderPlan() { buildPlan(); setS('fp', Timeline.html(D.tl, selRow)); renderCk(); }
   // Zeile des Fahrplans antippen: Abschnitt auf Karte und Profil hervorheben, hinfliegen (nochmals antippen hebt die Auswahl auf)
   function selectRow(k, { scroll = false } = {}) {
     selRow = selRow === k ? -1 : k;
@@ -8261,13 +9141,13 @@ const ViewDetail = (() => {
       toast('Aus «Meine Touren» entfernt');
     } else {
       D.meta.savedId = D.meta.savedId || D.meta.id || 'u' + Date.now().toString(36);
-      const entry = { id: D.meta.savedId, name: D.meta.name, note: D.meta.note || '', source: D.meta.source, url: D.meta.url || null, diff: D.meta.diff || null, line: round5(D.a.line), distM: D.a.time.distM, upM: D.a.time.upM, at: Date.now() };
+      const entry = { id: D.meta.savedId, name: D.meta.name, note: D.meta.note || '', source: D.meta.source, url: D.meta.url || null, diff: D.meta.diff || null, ck: D.ck, line: round5(D.a.line), distM: D.a.time.distM, upM: D.a.time.upM, at: Date.now() };
       U.store.set(SAVED, [entry, ...list.filter((x) => x.id !== entry.id)].slice(0, DC.maxSaved));
       toast('Tour gespeichert');
     }
     setS('actions', actionRows());
   }
-  const exportGpx = () => U.gpx.save(D.meta.name, D.a.samples);
+  const exportGpx = () => CheckUI.exportGpx(ckSpec(), D.meta.name, D.a.samples);   // mit den Ergebnissen des Einzelhang-Checks als Wegpunkte
   async function share() {
     const t = D.a.time, text = `${D.meta.name}: ${U.fmt.num(t.upM)} Hm Aufstieg, ${U.fmt.dur(t.upMin)}, ${U.fmt.km(t.distM)}${D.ev ? `, ${U.fmt.num(D.ev.total)} Punkte (${D.ev.cond.label})` : ''}`;
     const url = D.meta.url || location.href.split('#')[0];
@@ -8300,8 +9180,8 @@ const ViewDetail = (() => {
     const a = D.a;
     clearMap();
     MapView.tour(M.route, a.samples, {
-      cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })),
-      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, { scroll: true }); } },
+      cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })),
+      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k); } CheckUI.pinPopup(ckSpec(), n); },   // Fenster «Beurteilen» an der Nummer; die Zeile scrollt nicht mit (das Sheet bliebe sonst nicht auf der Karte)
     });
     if (a.start) MapView.marker(M.start, a.start, '<div class="dt-start"></div>', { size: [14, 14] });
     if (a.summit) MapView.marker(M.summit, a.summit, `<div class="mk-icon dt-peak" title="Höchster Punkt">${Icons.icon('mountain', 16)}</div>`, { size: [28, 28] });
@@ -8310,16 +9190,17 @@ const ViewDetail = (() => {
   }
 
   /* ── Aufbau ── */
-  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
+  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'ck', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
   function skeletonBody() {
     return `<div class="dt-skel"><div class="dt-stats">${'<span class="dt-tile skel"></span>'.repeat(4)}</div><div class="skel" style="height:44px;border-radius:12px"></div><div class="skel" style="height:190px;border-radius:14px"></div><div class="skel" style="height:120px;border-radius:14px"></div></div>`;
   }
   function build() {
     bodyEl.innerHTML = SECTIONS.map((k) => `<div data-s="${k}"></div>`).join('') ;
+    D.ck = D.meta.ck || Check.tourKey({ id: D.meta.id, source: D.meta.source, line: D.a.line });   // Schlüssel der Beurteilungen
     buildPlan();
     setS('stats', statsHtml()); setS('risk', riskHtml()); setS('actions-top', actionsHtml());
     setS('profile', profileHtml()); renderProfile();
-    setS('plan', planFrame()); mountPlan();
+    setS('plan', planFrame()); mountPlan(); renderCk();
     setS('bulletin', bulletinHtml());
     setS('cond', condHtml()); setS('check', checkHtml());
     setS('sched', schedFrame()); renderSchedule();
@@ -8335,7 +9216,8 @@ const ViewDetail = (() => {
   const keyOf = (p) => (p.id ? `id:${p.id}` : `line:${(p.line || []).length}:${p.name}:${p.line && p.line[0] ? p.line[0].lat : ''}`);
   async function load(params) {
     const my = ++seq, key = keyOf(params);
-    selRow = -1; prof = null; MapView.clear(M.focus);
+    selRow = -1; prof = null; MapView.clear(M.focus); MapView.closePopup();
+    CheckUI.Track.end();                                                   // Unterwegs gilt für eine Tour: eine andere Tour beendet es
     prefs = readPrefs();
     let meta, a = null, ev = null, travelMin = null, regionName = '';
     const day = Timeline.day();
@@ -8345,11 +9227,11 @@ const ViewDetail = (() => {
       const r = Search.result(params.id);
       if (!r) { D = null; headEl.innerHTML = `<div class="dt-title"><h1>Tour</h1></div><button type="button" class="dt-close" data-act="close" aria-label="Schliessen">${Icons.ui('close', 14)}</button>`; bodyEl.innerHTML = Blocks.empty('Diese Tour ist nicht mehr in der Suche. Suche erneut starten.'); return; }
       const rt = r.route;
-      meta = { id: rt.id, name: rt.target || rt.name || 'Tour', note: rt.name && rt.name !== rt.target ? rt.name : '', source: 'sac', url: rt.url || null, diff: rt.diff || null, savedId: rt.id };
+      meta = { id: rt.id, name: rt.target || rt.name || 'Tour', note: rt.name && rt.name !== rt.target ? rt.name : '', source: 'sac', url: rt.url || null, diff: rt.diff || null, savedId: rt.id, ck: null };
       a = r.a; ev = r.evaluation; travelMin = r.travelMin; regionName = r.entry && r.entry.region ? r.entry.region : '';
       D = { key, meta, a, ev, travelMin, day, regionName, loading: false };
     } else {
-      meta = { id: params.savedId || null, name: params.name || 'Eigene Tour', note: params.note || '', source: params.source || 'gpx', url: params.url || null, diff: params.diff || null, savedId: params.savedId || null };
+      meta = { id: params.savedId || null, name: params.name || 'Eigene Tour', note: params.note || '', source: params.source || 'gpx', url: params.url || null, diff: params.diff || null, savedId: params.savedId || null, ck: params.ck || null };
       D = { key, meta, a: null, ev: null, travelMin: null, day, regionName: '', loading: true };
       headEl.innerHTML = headHtml();
       bodyEl.innerHTML = skeletonBody();
@@ -8401,6 +9283,8 @@ const ViewDetail = (() => {
     el.innerHTML = '<div class="dt-head sh-head"></div><div class="page-body dt-body"></div>';
     headEl = U.$('.dt-head', el); bodyEl = U.$('.dt-body', el);
     el.addEventListener('click', onClick);
+    CheckUI.bind(el, ckSpec, { onTrack: renderCk });
+    U.bus.on('check:track', () => { if (visible && D && D.tl) renderCk(); });
     // Filter geändert: Bewertung und Prüfung neu (die Suche rechnet ihre Liste selbst neu)
     U.bus.on('filter:changed', () => {
       if (!visible || !D || !D.a || D.loading) return;
@@ -8410,11 +9294,11 @@ const ViewDetail = (() => {
   function show(params = {}) {
     visible = true;
     const key = keyOf(params);
-    if (D && D.a && key === loadKey && !D.loading) { drawMap(); return; }     // zurück von Lage/Vor Ort: nur die Karte wieder aufbauen
+    if (D && D.a && key === loadKey && !D.loading) { if (D.tl) renderPlan(); drawMap(); return; }     // zurück von Lage/Vor Ort/Check: Fahrplan (Abzeichen) und Karte neu aufbauen
     if (key === loadKey && D && D.loading) return;
     load(params);
   }
-  function hide() { visible = false; clearMap(); }
+  function hide() { visible = false; clearMap(); MapView.closePopup(); }
 
   /* ── Ereignisse anderer Ansichten ── */
   U.bus.on('plan:open', (p) => { if (p && Array.isArray(p.line) && p.line.length > 1) Sheet.open('detail', { line: p.line, name: p.name, source: p.source, note: p.note, url: p.url, diff: p.diff }); });
@@ -8449,6 +9333,7 @@ const ViewRoute = (() => {
   let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
   let mode = 'tour', key = '', session = 0, keepDraw = false;
   let refLabel = 'SAC', name = '', goalName = '';
+  let refKey = null;                                // Schlüssel der Beurteilungen der Vergleichslinie (SAC-Tour bzw. gespeicherte Tour)
   let ref = null, opt = null;                      // {an} (Tour.analyze) der Vergleichslinie bzw. {an, turns} der optimierten Linie
   let track = U.store.get(RC.trackStore, true) !== false;   // Spur mit Spitzkehren (Stufe 2 des Routers)
   let startPt = null, goalPt = null, vias = [];    // [{lat, lon}]
@@ -8457,6 +9342,8 @@ const ViewRoute = (() => {
   let view = 'opt', active = false, loadSeq = 0;
   const cache = new Map();                         // Abschnitt (Schlüssel aus zwei Punkten und Spuranlage) → Linie [{lat, lon}]
   const cacheT = new Map();                        // dasselbe → Spitzkehren [{lat, lon, i}]
+  const cacheF = new Map();                        // dasselbe → unvermeidbares Rot [{lenM, reason, pct, …}]
+  const FORCED_MIN_M = 20;                         // kürzere unvermeidbare Stücke nicht nennen
   let seq = 0, ctrl = null, timer = 0, fitted = false;
   let lineGroup = null, drawn = [];                // Linien auf der Karte; ids der Marker
   let pendingImport = null, findSeq = 0, findTimer = 0;
@@ -8522,6 +9409,15 @@ const ViewRoute = (() => {
     return h + '</div>';
   }
 
+  /* Rot, das der Router nicht umgehen konnte (Router.route → forced, reason start|ziel|punkt|keine|umweg) */
+  function forcedText(lead = false) {
+    const f = (opt && opt.forced) || [];
+    if (!f.length) return '';
+    const items = f.map((x) => `${Math.round(x.lenM / 10) * 10}${NB}m (${(x.text || 'unvermeidbar').replace(/^./, (c) => c.toLowerCase())})`);
+    const t = `Unvermeidbar rot: ${items.join(', ')}.`;
+    return lead ? `${t} ` : ` ${t}`;
+  }
+
   /* ── Erklärung aus den Zahlen ── */
   function explain() {
     const O = metrics(opt.an);
@@ -8529,7 +9425,7 @@ const ViewRoute = (() => {
     const warn = lv != null && lv >= WARN_LEVEL && redShare > EQ.share / 2
       ? `Bei Gefahrenstufe ${lv} quert auch die optimierte Route Lawinengelände (${pct(redShare)}${NB}% rot). Verzicht prüfen.` : '';
     if (!ref) {
-      const t = `${U.fmt.km(O.distM)}, ${U.fmt.m(O.upM)} Aufstieg, rund ${U.fmt.dur(O.upMin)}. ${pct(O.share[1])}${NB}% im orangen und ${pct(O.share[2])}${NB}% im roten Gelände.`;
+      const t = forcedText(true) + `${U.fmt.km(O.distM)}, ${U.fmt.m(O.upM)} Aufstieg, rund ${U.fmt.dur(O.upMin)}. ${pct(O.share[1])}${NB}% im orangen und ${pct(O.share[2])}${NB}% im roten Gelände.`;
       return { text: t, warn };
     }
     const S = metrics(ref.an), parts = [];
@@ -8545,7 +9441,7 @@ const ViewRoute = (() => {
     parts.push(Math.abs(dt) < EQ.min ? 'gleich lang' : `${sgn(dt)}${minText(dt)}`);
     let text = `${parts.join(', ')}.`;
     if (O.reds.length && redShare > EQ.share / 2) text += Math.abs(S.share[2] - redShare) < EQ.share ? ` Rot-Anteil unverändert ${pct(redShare)}${NB}%.` : ` Rot-Anteil ${pct(S.share[2])} → ${pct(redShare)}${NB}%.`;
-    return { text, warn };
+    return { text: text + forcedText(), warn };
   }
 
   /* ── Karte ── */
@@ -8568,9 +9464,12 @@ const ViewRoute = (() => {
   // Fahrplan der gewählten Linie (bei der SAC-Linie mit der optimierten als Alternative)
   function plan() {
     const an = state === 'ready' && opt ? shown() : null;
-    tl = an ? Timeline.build(an, { startMs: Timeline.startMs(Timeline.day()), alt: primary() === 'sac' ? opt.an.samples : null }) : null;
+    tl = an ? Timeline.build(an, { startMs: Timeline.startMs(Timeline.day()), alt: primary() === 'sac' ? opt.an.samples : null, key: ckKey(an) }) : null;
     return tl;
   }
+  // Einzelhang-Check (CheckUI 57): die SAC-/gespeicherte Linie behält ihren Schlüssel, optimierte und gezeichnete Linien den Hash ihrer Linie
+  const ckKey = (an) => (an && an === (ref && ref.an) && refKey ? refKey : Check.tourKey({ line: an.line }));
+  const ckSpec = () => { if (!tl || !tl.key) return null; const an = shown() || (opt && opt.an); return an ? { key: tl.key, name: goalName || 'Route', an, ev: null, cruxes: tl.cruxes, openRoute: null } : null; };
   function drawLines() {
     if (lineGroup) { map().removeLayer(lineGroup); lineGroup = null; }
     MapView.clear(IDS.tour);
@@ -8582,7 +9481,7 @@ const ViewRoute = (() => {
       const an = shown(), other = primary() === 'opt' ? ref && ref.an : opt.an;
       if (other && an) addLine(runsOf(other.samples), 'rt-sac', LINE_W.sac, view !== 'both', true);
       plan();
-      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })), onCrux: (n) => pickCrux(n) }); }
+      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })), onCrux: (n) => { const k = Timeline.rowOf(tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k); } CheckUI.pinPopup(ckSpec(), n); } }); }
       return;
     }
     // Rechnen: Vergleichslinie grau; gerechnete Abschnitte aus dem Merker, noch fehlende gerade und gestrichelt (vorläufig)
@@ -8699,16 +9598,16 @@ const ViewRoute = (() => {
       for (const i of missing) {
         const res = await Router.route([pts[i], pts[i + 1]], { signal: c.signal, track, onProgress: (f) => { if (my === seq) setProgress((done + f) / missing.length, done + 1, missing.length); } });
         if (my !== seq) return;
-        cache.set(segKey(pts[i], pts[i + 1]), res.line); cacheT.set(segKey(pts[i], pts[i + 1]), track ? res.turns : []);
+        cache.set(segKey(pts[i], pts[i + 1]), res.line); cacheT.set(segKey(pts[i], pts[i + 1]), track ? res.turns : []); cacheF.set(segKey(pts[i], pts[i + 1]), res.forced || []);
         done++;
         drawLines();
       }
-      const line = [], turns = [];
-      for (let i = 0; i + 1 < pts.length; i++) { const k = segKey(pts[i], pts[i + 1]), l = cache.get(k); line.push(...(line.length ? l.slice(1) : l)); turns.push(...cacheT.get(k)); }
+      const line = [], turns = [], forced = [];
+      for (let i = 0; i + 1 < pts.length; i++) { const k = segKey(pts[i], pts[i + 1]), l = cache.get(k); line.push(...(line.length ? l.slice(1) : l)); turns.push(...cacheT.get(k)); forced.push(...(cacheF.get(k) || [])); }
       const an = await Tour.analyze(line, { orient: false, gaps: false });
       if (my !== seq) return;
       if (!an.summit) throw new Error('Kein Weg gefunden: Für diese Route liegen keine Höhendaten vor.');
-      opt = { an, turns: track ? turns : null }; state = 'ready';
+      opt = { an, turns: track ? turns : null, forced: forced.filter((f) => f.lenM >= FORCED_MIN_M) }; state = 'ready';
     } catch (e) {
       if (my !== seq) return;
       [errKind, errMsg] = classify(e); errTitle = 'Keine Route';
@@ -8773,14 +9672,17 @@ const ViewRoute = (() => {
     moreEl.innerHTML = `
       <h3 class="vlabel">Höhenprofil · ${isRef ? U.esc(refLabel) : 'Optimiert'}</h3><div class="rt-card"><div class="rt-prof"></div></div>
       <h3 class="vlabel">Fahrplan · Start ${U.fmt.time(t0)}</h3><div class="rt-card rt-plan">${Timeline.html(tl, selRow)}</div>
+      <div class="rt-ck"></div>
       ${viaRows ? `<h3 class="vlabel">Wegpunkte</h3><div class="vgroup">${viaRows}</div>` : ''}
       <div class="vgroup"><button type="button" class="vrow tight link" data-act="gpx"><span>GPX der optimierten Route</span>${Icons.ui('import', 18)}</button></div>
       <p class="vnote">Planungshilfe auf Grundlage von Lawinenbulletin und Gelände. Die Beurteilung vor Ort ersetzt sie nicht.</p>`;
+    renderCk();
     prof = Charts.profile(q('.rt-prof'), an.samples, {
       cruxes: tl.cruxes.map((x) => ({ n: x.n, d0: x.c.d0, d1: x.c.d1, zone: x.zone })), eta: an.time.eta,
       onHover: (s) => { if (s && !s.gap) MapView.marker(IDS.hover, s, '<div class="rt-hv"></div>', { size: [14, 14] }); else MapView.clear(IDS.hover); },
     });
   }
+  function renderCk() { const el = q('.rt-ck'), sp = ckSpec(); if (el && sp) el.innerHTML = CheckUI.sectionHtml(sp); }
   // Zeile des Fahrplans: Abschnitt auf Karte und Profil hervorheben und hinfliegen (nochmals antippen hebt auf)
   function selectRow(k, scroll = false) {
     selRow = selRow === k ? -1 : k;
@@ -8802,11 +9704,6 @@ const ViewRoute = (() => {
     }
     if (scroll) { const b = U.$(`[data-fp="${selRow}"]`, moreEl); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
-  function pickCrux(n) {
-    if (!tl) return;
-    const k = Timeline.rowOf(tl, n);
-    if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, true); }
-  }
   function render() {
     if (!root) return;
     subEl.textContent = goalName || (mode === 'draw' ? 'Eigene Route' : '');
@@ -8824,8 +9721,8 @@ const ViewRoute = (() => {
   /* ── Start der Seite ── */
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
-    cache.clear(); cacheT.clear();
-    ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
+    cache.clear(); cacheT.clear(); cacheF.clear();
+    refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
     state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
   }
@@ -8847,7 +9744,7 @@ const ViewRoute = (() => {
       if (params.id != null) {
         const r = Search.result(params.id);
         if (!r) throw new Error('Diese Tour ist in der Suche nicht mehr vorhanden. Bitte die Suche erneut öffnen.');
-        refLabel = 'SAC'; goalName = r.route.target || r.route.name || '';
+        refLabel = 'SAC'; goalName = r.route.target || r.route.name || ''; refKey = Check.tourKey({ id: r.route.id, source: 'sac', line: r.a.line });
         if (!(await adopt(r.a, my))) return;
       } else {
         let src = null;
@@ -8856,7 +9753,7 @@ const ViewRoute = (() => {
           src = arr.find((r) => r && r.id != null && String(r.id) === String(params.saved)) || arr[+params.saved] || null;
         } else if (pendingImport) { src = pendingImport; pendingImport = null; }
         if (!src || !Array.isArray(src.line) || src.line.length < 2) throw new Error('Keine Route zum Optimieren vorhanden.');
-        refLabel = 'Original'; goalName = src.name || 'Importierte Route';
+        refLabel = 'Original'; goalName = src.name || 'Importierte Route'; refKey = src.ck || null;
         const sac = src.source === 'sac';
         const an = await Tour.analyze(src.line.map(pt), { orient: true, gaps: sac });
         if (my !== loadSeq) return;
@@ -8896,7 +9793,7 @@ const ViewRoute = (() => {
     const k = params.mode === 'draw' ? `draw${session}` : params.id != null ? `id:${params.id}` : params.saved != null ? `saved:${params.saved}` : `import:${imp ? imp.name + imp.line.length : ''}`;
     floatEl.hidden = true;
     if (k === key && (ref || mode === 'draw')) {            // Rückkehr auf dieselbe Route: Zustand behalten
-      render(); drawMarkers(); syncClick();
+      render(); drawLines(); drawMarkers(); syncClick();     // drawLines: Ringe der Schlüsselstellen nach dem Check
       if (planned() && state !== 'ready') markDirty(0);
       return;
     }
@@ -8908,7 +9805,7 @@ const ViewRoute = (() => {
   function hide() {
     active = false;
     loadSeq++; abortRun(); seq++; clearTimeout(timer); clearTimeout(findTimer);
-    clearMap(); dim(false);
+    clearMap(); dim(false); MapView.closePopup();
     if (floatEl) floatEl.hidden = true;
   }
 
@@ -8931,7 +9828,7 @@ const ViewRoute = (() => {
   }
 
   /* ── GPX ── */
-  const exportGpx = () => { if (opt) U.gpx.save(`${goalName || 'Route'} (optimiert)`, opt.an.samples, 'route'); };
+  const exportGpx = () => { if (opt) CheckUI.exportGpx(ckSpec(), `${goalName || 'Route'} (optimiert)`, opt.an.samples, 'route'); };
 
   /* ── Aktionen ── */
   function adoptRoute() {
@@ -8973,12 +9870,14 @@ const ViewRoute = (() => {
     trackEl = U.$('.rt-track', sc.body); btnTrack = U.$('[data-act="track"]', sc.body);
     btnWp = U.$('[data-act="wp"]', sc.body); btnOk = U.$('[data-act="ok"]', sc.body);
     el.addEventListener('click', onClick);
+    CheckUI.bind(el, ckSpec);
+    U.bus.on('check:changed', () => { if (active && tl) { renderMore(); drawLines(); } });
     el.addEventListener('input', (e) => { if (e.target.matches('.rt-find input')) { clearTimeout(findTimer); const v = e.target.value; findTimer = setTimeout(() => find(v), FIND_DELAY_MS); } });
     // Umschalter über der Karte (Entwurf: schwebend unter der Kopfzeile)
     seg = Controls.segment({ label: 'Linie auf der Karte', options: VIEWS, value: view, cls: 'rt-seg', onChange: (v) => { view = v; selRow = -1; render(); } });
     floatEl = U.h('<div class="rt-float" hidden></div>');
     floatEl.appendChild(seg.el);
-    (U.$('.stage') || document.body).appendChild(floatEl);
+    (U.$('.float-tl') || U.$('.stage') || document.body).appendChild(floatEl);
   }
 
   return { mount, show, hide, detent: 'half' };
@@ -9472,6 +10371,254 @@ const View3D = (() => {
   return { open, close, isOpen: () => !!S };
 })();
 
+/* ── 73-view-check.js ── */
+/* ══════════════════════════ 73 · Ansicht «Einzelhang-Check» (Sheet-Seite «check», Detent full fest) ══════════════════════════
+   Eine Schlüsselstelle beurteilen (Merkblatt «Achtung Lawinen!», Einzelhang). Parameter: {spec, n, mode?} (spec: siehe CheckUI 57; n: Nummer der Stelle; mode 'plan' | 'site').
+   Aufbau: Modus (Planung | Vor Ort) · Ausgangslage aus den Daten (nur lesen: Gelände, Bulletin, Risiko, Verhältnisse, Hangprofil der Stelle) ·
+   Gruppen mit Angaben (einklappbar, grosse Tippflächen; Vor Ort steht «Alarmzeichen» zuoberst) · Ergebnis: Vorschlag mit Gründen (Check.suggest), Ergebnis frei wählen,
+   Massnahmen aus dem Merkblatt, Notiz · Speichern (Check.save, getrennt für Planung und Vor Ort). Fragen, Punkte und Texte: CFG.check; Logik: Check (48).
+   Zustand S: Angaben a, Ergebnis, Massnahmen (null = Vorschlag), Notiz, offene Gruppen, Entwürfe je Modus. */
+const ViewCheck = (() => {
+  const C = CFG.check, M = Merkblatt, esc = U.esc;
+  const ZONE_CLS = (z) => `z${z == null ? 0 : z}`;
+  let root, bodyEl, subEl, S = null;
+  const q = (sel) => U.$(sel, bodyEl);
+
+  /* ── Zustand ── */
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const siteOnly = new Set(C.groups.flatMap((g) => g.items).filter((i) => i.site).map((i) => i.k));
+  function todayAlarm() {   // Alarmzeichen von heute aus «Vor Ort» (nur lesen)
+    const v = U.store.get('vorort', null);
+    return v && v.day === U.zurichDay() && Array.isArray(v.alarm) ? v.alarm.filter((id) => M.alarm.some((x) => x.id === id)) : [];
+  }
+  function loadMode(mode) {
+    const e = Check.get(S.spec.key, S.x), rec = e && e[mode], draft = S.drafts[mode];
+    S.mode = mode; S.saved = rec || null; S.delArm = false; S.fromLog = false;
+    if (draft) { Object.assign(S, clone(draft)); return; }
+    if (rec) { S.a = clone(rec.ans); S.result = rec.result; S.measures = rec.measures && rec.measures.length ? [...rec.measures] : null; S.note = rec.note || ''; if (!S.a.alarm) S.a.alarm = []; return; }
+    S.a = { alarm: [] }; S.result = null; S.measures = null; S.note = '';
+    if (mode === 'site') {
+      // aus der Planung übernehmen, was am Hang gleich bleibt (nicht die vor Ort beobachteten Angaben)
+      if (e && e.plan) Object.entries(e.plan.ans || {}).forEach(([k, v]) => { if (k !== 'alarm' && !siteOnly.has(k)) S.a[k] = clone(v); });
+      S.a.alarm = todayAlarm(); S.fromLog = S.a.alarm.length > 0;
+    }
+  }
+  const stash = () => { S.drafts[S.mode] = clone({ a: S.a, result: S.result, measures: S.measures, note: S.note }); };
+  const openFor = (mode) => ({ alarm: mode === 'site', hang: true });
+
+  /* ── Ausgangslage (Daten, nur lesen) ── */
+  const tile = (l, v, cls = '') => `<span class="ck-tile${cls ? ' ' + cls : ''}"><span>${esc(l)}</span><b>${v}</b></span>`;
+  const DASH = '–';
+  function profileSvg(pf) {
+    const pts = pf.pts.filter((p) => p.slope != null);
+    if (pts.length < 2) return '';
+    const W = 320, H = 92, PL = 4, PR = 30, PT = 6, PB = 16;
+    const d0 = pts[0].d, d1 = pts[pts.length - 1].d, span = Math.max(1, d1 - d0);
+    const top = Math.max(45, Math.ceil((Math.max(...pts.map((p) => p.slope)) + 2) / 5) * 5);
+    const X = (d) => PL + ((d - d0) / span) * (W - PL - PR), Y = (v) => PT + (1 - v / top) * (H - PT - PB);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.d).toFixed(1)} ${Y(p.slope).toFixed(1)}`).join('');
+    const area = `${line}L${X(d1).toFixed(1)} ${Y(0)}L${X(d0).toFixed(1)} ${Y(0)}Z`;
+    const lim = [30, 35, 40].filter((v) => v < top);
+    const hi = `<rect class="ck-pf-hi" x="${X(Math.max(d0, pf.d0)).toFixed(1)}" y="${PT}" width="${Math.max(2, X(Math.min(d1, pf.d1)) - X(Math.max(d0, pf.d0))).toFixed(1)}" height="${H - PT - PB}"/>`;
+    const grid = lim.map((v) => `<line class="ck-pf-g${v === 30 ? ' m' : ''}" x1="${PL}" x2="${W - PR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="ck-pf-t" x="${W - PR + 4}" y="${(Y(v) + 3.5).toFixed(1)}">${v}°</text>`).join('');
+    const dist = (m) => (m >= 1000 ? U.fmt.km(m) : `${U.fmt.num(Math.round(m))} m`);
+    return `<svg class="ck-pf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hangneigung entlang der Stelle, hervorgehoben die Schlüsselstelle">${hi}${grid}<path class="ck-pf-a" d="${area}"/><path class="ck-pf-l" d="${line}"/>
+      <text class="ck-pf-t" x="${PL}" y="${H - 3}">${esc(dist(0))}</text><text class="ck-pf-t" text-anchor="end" x="${W - PR}" y="${H - 3}">${esc(dist(span))}</text></svg>`;
+  }
+  function dataHtml() {
+    const f = S.f, z = f.zone, lvl = f.level ? Icons.levelLabel(f.level, f.sub) : 'Keine Gefahrenstufe';
+    const prob = f.problem ? `${f.problem.label}, ${f.inCore ? 'im Kernbereich' : 'ausserhalb des Kernbereichs'}` : 'ohne Lawinenproblem im Bulletin';
+    const head = `<div class="ck-dh"><span class="ck-ampel ${ZONE_CLS(z)}" aria-hidden="true">${z == null ? DASH : Risk.rText(f.r)}</span>
+      <span class="ck-dt"><b>${z == null ? 'Risiko unbekannt' : `Risiko ${Risk.rText(f.r)} · ${esc(CFG.risk[z].name)}`}</b><span>${esc(lvl)} · ${esc(prob)}</span></span></div>`;
+    const dir = f.aspect == null ? DASH : `${U.fmt.aspect(f.aspect)} <small>${esc(CFG.labels.dir[CFG.aspects8.indexOf(Risk.sector8(f.aspect))])}</small>`;
+    const elev = f.elev == null ? DASH : f.elevMin != null && f.elev - f.elevMin >= 40 ? `${U.fmt.num(f.elevMin)}–${U.fmt.m(f.elev)}` : U.fmt.m(f.elev);
+    const wait = f.hasEv ? DASH : '…';
+    const cm = (v) => (v == null ? wait : `${U.fmt.num(v)} cm`);
+    const wind = f.wind == null ? wait : `${f.windDir != null ? U.fmt.aspect(f.windDir) + ' ' : ''}${U.fmt.num(f.wind)} km/h`;
+    const tiles = `<div class="ck-tiles">${tile('Neigung max.', U.fmt.deg(f.maxSteep))}${tile('Exposition', dir)}${tile('Höhe', esc(elev))}${tile('Länge', `${U.fmt.num(Math.round(f.len / 10) * 10)} m`)}
+      ${tile('Gefahrenstufe', f.level ? `${f.level}${Icons.subMark(f.sub)}` : DASH)}${tile('Risiko', z == null ? DASH : `${Risk.rText(f.r)} <small>${esc(CFG.labels.zone[z])}</small>`)}
+      ${tile('Wind seit Schnee', esc(wind))}${tile('Neuschnee 3 T', esc(cm(f.hn3)))}</div>`;
+    const probs = f.problems.length ? `<ul class="ck-probs">${f.problems.map((p) => `<li>${Icons.problem(p.type)}<span><b>${esc(p.label)}</b><small>${esc([p.aspects.length ? Filter.valueText('aspects', p.aspects) : '', U.fmt.elevRange(p.elevMin, p.elevMax)].filter(Boolean).join(' · '))}</small><small class="${p.core ? 'core' : ''}">${p.core ? 'Hang liegt im Kernbereich' : 'Hang liegt ausserhalb des Kernbereichs'}</small></span></li>`).join('')}</ul>` : '<p class="ck-none">Das Bulletin nennt für diese Region kein Lawinenproblem mit Gelände-Bezug.</p>';
+    return `${head}${tiles}<h4 class="ck-h">Lawinenprobleme im Bulletin${f.region ? ` · ${esc(f.region)}` : ''}</h4>${probs}
+      <h4 class="ck-h">Hangneigung entlang der Stelle</h4>${profileSvg(Check.profile(S.spec.an, S.x))}
+      <p class="ck-src">Quellen: Hangneigung swisstopo und Höhenmodell (steilste Stelle 20 × 20 m), Lawinenbulletin SLF${f.hasEv ? ', Messwerte SLF und Modell MeteoSchweiz ICON' : ''}. Nur lesen: Angaben unten sind deine.</p>`;
+  }
+
+  /* ── Gruppen mit Angaben ── */
+  const btn = (k, v, text, sub, on) => `<button type="button" role="radio" aria-checked="${on}" data-q="${k}" data-v="${v}"><b>${esc(text)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+  function itemHtml(it) {
+    const hintDrift = it.k === 'drift' && S.f.problems.some((p) => p.type === 'wind_slab') ? `<p class="ck-qh">Das Bulletin nennt ein Triebschnee-Problem.</p>` : '';
+    if (it.type === 'alarm') {
+      return `<div class="ck-q" data-item="alarm"><div class="vgroup ck-alarm">${M.alarm.map((al) => `<div class="vrow tight"><span class="vtext"><b>${esc(al.text)}</b></span><button type="button" class="vswitch" role="switch" aria-checked="false" aria-label="${esc(al.text)}" data-q="alarm" data-v="${al.id}"><i></i></button></div>`).join('')}</div>
+        <p class="ck-qh" data-s="alarmnote"></p></div>`;
+    }
+    if (it.type === 'seg') {
+      const n = it.opts.length, grid = it.cols || n;
+      return `<div class="ck-q" data-item="${it.k}"><div class="ck-ql" id="ql-${it.k}">${esc(it.label)}</div><div class="vseg cols ck-seg${it.opts.some((o) => o.sub) ? ' sub' : ''}" role="radiogroup" aria-labelledby="ql-${it.k}" style="--n:${grid}">${it.opts.map((o) => btn(it.k, o.v, o.label, o.sub, false)).join('')}</div>${it.note ? `<p class="ck-qh">${esc(it.note)}</p>` : ''}</div>`;
+    }
+    if (it.type === 'yn') {
+      const L = it.labels || ['Nein', 'Ja'];
+      return `<div class="ck-q" data-item="${it.k}"><div class="ck-ql" id="ql-${it.k}">${esc(it.label)}</div><div class="vseg cols ck-seg" role="radiogroup" aria-labelledby="ql-${it.k}" style="--n:2">${btn(it.k, 'nein', L[0], '', false)}${btn(it.k, 'ja', L[1], '', false)}</div>${hintDrift}</div>`;
+    }
+    return `<div class="ck-q" data-item="${it.k}"${it.when ? ' data-when="' + it.when + '"' : ''}><div class="ck-ql" id="ql-${it.k}">${esc(it.label)}</div><div class="ck-chips" role="group" aria-labelledby="ql-${it.k}">${it.opts.map((o) => `<button type="button" class="ck-ch" aria-pressed="false" data-q="${it.k}" data-v="${o.v}">${esc(o.label)}</button>`).join('')}</div></div>`;
+  }
+  function groupHtml(g) {
+    const lead = g.id === 'alarm' && S.mode === 'plan' ? 'Nur vor Ort zu beobachten' : g.lead;
+    return `<section class="ck-grp" data-g="${g.id}"><button type="button" class="ck-gh" data-gh="${g.id}" aria-expanded="false"><span class="ck-gt"><b>${esc(g.title)}</b><small data-sum="${g.id}">${esc(lead)}</small></span>${Icons.ui('down', 18, 'ck-chev')}</button>
+      <div class="ck-gb" hidden>${g.items.map(itemHtml).join('')}</div></section>`;
+  }
+  function summary(g) {
+    const out = [];
+    for (const it of g.items) {
+      if (it.when && S.a[it.when] !== 'ja') continue;
+      const v = S.a[it.k];
+      if (it.type === 'alarm') { if (S.a.alarm.length) out.push(`${S.a.alarm.length} beobachtet`); else if (S.mode === 'site') out.push('keine beobachtet'); continue; }
+      if (it.type === 'multi') { if (v && v.length) out.push(v.map((x) => it.opts.find((o) => o.v === x).label).join(', ')); continue; }
+      if (v == null) continue;
+      out.push(it.type === 'yn' ? (it.sum ? it.sum[v === 'ja' ? 1 : 0] : v) : it.opts.find((o) => o.v === v).label);
+    }
+    return out.join(' · ');
+  }
+
+  /* ── Ergebnis ── */
+  const pts = (v) => `${v > 0 ? '+' : ''}${U.fmt.num(v, Number.isInteger(v) ? 0 : 1)}`;
+  function resultHtml() {
+    const sg = S.sg = Check.suggest(S.f, S.a, S.mode), R = Check.RES[sg.level];
+    const rows = sg.rows.map((r) => `<tr><td><span>${esc(r.text)}</span><small>${esc(r.why)}</small></td><td class="num">${pts(r.pts)}</td></tr>`).join('');
+    const tiles = C.results.map((r) => `<button type="button" class="ck-rt ck-${r.v}" role="radio" aria-checked="${S.result === r.v}" data-res="${r.v}">${Icons.ui(r.ico, 22)}<b>${esc(r.label)}</b><small>${esc(r.hint)}</small>${sg.level === r.v ? '<i class="ck-sugtag">Vorschlag</i>' : ''}</button>`).join('');
+    const ms = Check.measureList(), cur = S.measures || Check.measuresFor(S.a), rec = new Set(Check.measuresFor(S.a));
+    const measures = S.result === 'measures' ? `<h4 class="ck-h">Massnahmen festlegen</h4><div class="vgroup ck-ms">${ms.map((m) => `<button type="button" class="vrow tight ck-m" role="checkbox" aria-checked="${cur.includes(m.id)}" data-meas="${m.id}"><span class="ck-box">${Icons.ui('check', 14)}</span><span class="vtext"><b>${esc(m.text)}</b>${rec.has(m.id) ? '<span class="ck-rec">empfohlen</span>' : ''}</span></button>`).join('')}</div>
+      <p class="ck-qh">Massnahmen kombinieren, um das Risiko zu senken (${esc(M.source)}).</p>` : '';
+    const detour = S.result === 'no' ? `<div class="ck-detour">${Icons.ui('route', 18)}<span>${esc(C.detour)}</span>${S.spec.openRoute ? '<button type="button" class="vbare" data-act="route">Route optimieren</button>' : ''}</div>` : '';
+    return `<section class="ck-card ck-res"><h3 class="ck-ch3">Ergebnis</h3>
+      <div class="ck-sug ck-${sg.level}"><span class="ck-sugi">${Icons.ui(R.ico, 22)}</span><span><b>Vorschlag: ${esc(R.label)}</b><small>Summe ${U.fmt.num(sg.score, 1)} · ab ${C.limit.measures} mit Massnahmen, ab ${C.limit.no} verzichten</small></span></div>
+      <details class="ck-why" open><summary>Warum dieser Vorschlag</summary><table class="ck-wt"><tbody>${rows}<tr class="sum"><td>Summe</td><td class="num">${U.fmt.num(sg.score, 1)}</td></tr></tbody></table>
+        ${sg.open.length ? `<p class="ck-open">Noch offen, zählt nicht mit: ${esc(sg.open.join(', '))}.</p>` : ''}</details>
+      <h4 class="ck-h">Dein Ergebnis</h4><div class="ck-pick" role="radiogroup" aria-label="Ergebnis">${tiles}</div>
+      ${measures}${detour}
+      <label class="ck-note"><span class="ck-ql">Notiz</span><textarea rows="2" maxlength="400" placeholder="z. B. Umgehung über den Rücken, Abstand 30 m" aria-label="Notiz">${esc(S.note)}</textarea></label>
+      <p class="ck-disc">${Icons.ui('info', 16)}<span>${esc(C.disclaimer)}</span></p></section>`;
+  }
+  function footHtml() {
+    const rec = S.saved, ok = !!S.result;
+    const info = rec ? `Gespeichert: ${Check.modeLabel(S.mode)}, ${U.fmt.date(rec.at)} ${U.fmt.time(rec.at)} · ${Check.label(rec.result)}` : ok ? `${Check.modeLabel(S.mode)}: bereit zum Speichern` : 'Ergebnis wählen, dann speichern';
+    return `<div class="ck-fi">${esc(info)}</div><div class="ck-fb"><button type="button" class="vcta" data-act="save" aria-disabled="${!ok}">${rec ? 'Beurteilung aktualisieren' : 'Beurteilung speichern'}</button>
+      ${rec ? `<button type="button" class="ck-del${S.delArm ? ' arm' : ''}" data-act="del">${S.delArm ? 'Wirklich löschen?' : 'Löschen'}</button>` : ''}</div>`;
+  }
+
+  /* ── Anzeige aktualisieren (Zustand → Bedienelemente) ── */
+  function paint() {
+    if (!S) return;
+    U.$$('[data-q]', bodyEl).forEach((b) => {
+      const k = b.dataset.q, v = b.dataset.v, a = S.a[k];
+      const on = k === 'alarm' ? S.a.alarm.includes(v) : Array.isArray(a) ? a.includes(v) : a === v;
+      if (b.classList.contains('ck-ch')) b.setAttribute('aria-pressed', String(on)); else b.setAttribute('aria-checked', String(on));
+    });
+    U.$$('[data-when]', bodyEl).forEach((el) => { el.hidden = S.a[el.dataset.when] !== 'ja'; });
+    C.groups.forEach((g) => { const el = q(`[data-sum="${g.id}"]`); if (el) { const t = summary(g); el.textContent = t || (g.id === 'alarm' && S.mode === 'plan' ? 'Nur vor Ort zu beobachten' : g.lead); el.classList.toggle('set', !!t); } });
+    const n = q('[data-s="alarmnote"]');
+    if (n) n.textContent = S.fromLog ? 'Aus «Vor Ort» von heute übernommen.' : '';
+    q('[data-s="res"]').innerHTML = resultHtml();
+    q('[data-s="foot"]').innerHTML = footHtml();
+  }
+  const setOpen = (gid, on) => {
+    const sec = q(`[data-g="${gid}"]`); if (!sec) return;
+    U.$('.ck-gh', sec).setAttribute('aria-expanded', String(on)); U.$('.ck-gb', sec).hidden = !on;
+  };
+
+  function build() {
+    const site = S.mode === 'site', groups = C.groups, alarm = groups.find((g) => g.id === 'alarm');
+    const modeSeg = Controls.segment({ label: 'Art der Beurteilung', options: C.modes, value: S.mode, cols: true, onChange: (m) => { if (m === S.mode) return; stash(); loadMode(m); build(); } });
+    bodyEl.innerHTML = `<div class="ck-mode" data-s="mode"></div><p class="ck-lead">${site ? 'Vor Ort: zuerst Alarmzeichen, dann den Hang beurteilen.' : 'Planung: Angaben aus Karte und Bulletin, die du kennst. Vor Ort lässt sich der Check wiederholen.'}</p>
+      ${site ? groupHtml(alarm) : ''}
+      <section class="ck-card ck-data" data-s="data">${dataHtml()}</section>
+      ${groups.filter((g) => g.id !== 'alarm').map(groupHtml).join('')}${site ? '' : groupHtml(alarm)}
+      <div data-s="res"></div><div class="ck-foot" data-s="foot"></div>`;
+    q('[data-s="mode"]').appendChild(modeSeg.el);
+    const open = openFor(S.mode);
+    C.groups.forEach((g) => setOpen(g.id, !!open[g.id] || !!S.open[g.id]));
+    paint();
+  }
+
+  async function loadEv() {
+    const my = S;
+    try {
+      const ctx = await Conditions.context();
+      if (S !== my || my.f.hasEv) return;
+      const ev = Finder.evaluate(ctx, my.spec.an, { day: Timeline.day(), travelMin: null, filter: Filter.get(), pref: Filter.get().pref });
+      my.f = Check.facts(my.spec.an, my.x, ev);
+      if (S === my) { q('[data-s="data"]').innerHTML = dataHtml(); paint(); }
+    } catch { /* Verhältnisse fehlen: Kacheln bleiben leer, der Vorschlag rechnet ohne Neuschnee */ }
+  }
+
+  /* ── Ereignisse ── */
+  function onClick(e) {
+    if (!S) return;
+    const gh = e.target.closest('[data-gh]');
+    if (gh) { const open = gh.getAttribute('aria-expanded') !== 'true'; setOpen(gh.dataset.gh, open); S.open[gh.dataset.gh] = open; return; }
+    const qb = e.target.closest('[data-q]');
+    if (qb) {
+      const k = qb.dataset.q, v = qb.dataset.v, it = Check.item(k);
+      if (k === 'alarm') S.a.alarm = S.a.alarm.includes(v) ? S.a.alarm.filter((x) => x !== v) : [...S.a.alarm, v];
+      else if (it.type === 'multi') { const cur = S.a[k] || []; S.a[k] = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; }
+      else S.a[k] = v;
+      if (k === 'alarm') S.fromLog = false;
+      if (S.measures && S.result === 'measures') S.measures = S.measures.filter((id) => C.measures.some((m) => m.id === id));
+      paint();
+      return;
+    }
+    const rs = e.target.closest('[data-res]');
+    if (rs) { S.result = rs.dataset.res; paint(); return; }
+    const ms = e.target.closest('[data-meas]');
+    if (ms) { const cur = S.measures || Check.measuresFor(S.a), id = ms.dataset.meas; S.measures = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]; paint(); return; }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'save') save();
+    else if (act.dataset.act === 'del') {
+      if (!S.delArm) { S.delArm = true; q('[data-s="foot"]').innerHTML = footHtml(); return; }
+      Check.remove(S.spec.key, S.x, S.mode);
+      MapView.toast('Beurteilung gelöscht');
+      Sheet.back();
+    } else if (act.dataset.act === 'route' && S.spec.openRoute) S.spec.openRoute();
+  }
+  function save() {
+    if (!S.result) { MapView.toast('Zuerst ein Ergebnis wählen', { error: true }); return; }
+    const sg = S.sg || Check.suggest(S.f, S.a, S.mode);
+    const note = (U.$('.ck-note textarea', bodyEl) || { value: S.note }).value.trim();
+    const rec = { result: S.result, suggest: sg.level, score: sg.score, ans: clone(S.a), measures: S.result === 'measures' ? [...(S.measures || Check.measuresFor(S.a))] : [], note };
+    Check.save(S.spec.key, S.spec.name, S.x, S.mode, rec, S.spec.cruxes.length);
+    MapView.toast(`Schlüsselstelle ${S.x.n}: ${Check.label(S.result)} gespeichert`);
+    S = null;
+    Sheet.back();
+  }
+
+  function mount(el) {
+    root = el;
+    const sc = Sheet.scaffold(el, { title: 'Einzelhang-Check' });
+    sc.title.classList.add('ck-title');
+    sc.title.innerHTML = 'Einzelhang-Check<small class="ck-sub"></small>';
+    subEl = U.$('.ck-sub', sc.title);
+    bodyEl = sc.body; bodyEl.classList.add('ck-body');
+    bodyEl.addEventListener('click', onClick);
+    bodyEl.addEventListener('input', (e) => { if (S && e.target.matches('.ck-note textarea')) S.note = e.target.value; });
+  }
+  function show(params = {}) {
+    if (S && S.params === params) { paint(); return; }          // zurück von «Route optimieren»: Zustand behalten
+    const spec = params.spec, x = spec && spec.cruxes.find((c) => c.n === params.n);
+    if (!x) { bodyEl.innerHTML = Blocks.empty('Diese Schlüsselstelle ist nicht mehr vorhanden.'); S = null; return; }
+    const e = Check.get(spec.key, x);
+    S = { params, spec, x, f: Check.facts(spec.an, x, spec.ev), drafts: {}, open: {}, a: { alarm: [] }, result: null, measures: null, note: '', saved: null, delArm: false, fromLog: false, sg: null };
+    loadMode(params.mode || (e && e.site ? 'site' : 'plan'));
+    subEl.textContent = `Schlüsselstelle ${x.n} · ${spec.name}`;
+    build();
+    bodyEl.scrollTop = 0;
+    if (!S.f.hasEv) loadEv();
+  }
+  function hide() { if (S) stash(); }
+
+  return { mount, show, hide, detent: 'full', lock: 'full', grouped: true };
+})();
+
 /* ── 90-main.js ── */
 /* ══════════════════════════ 90 · Start ══════════════════════════ */
 (() => {
@@ -9517,6 +10664,8 @@ const View3D = (() => {
   Sheet.register('treffer', ViewTreffer);
   Sheet.register('detail', ViewDetail);
   Sheet.register('route', ViewRoute);
+  Sheet.register('check', ViewCheck);
+  CheckUI.Track.wire();
 
   // Bestehende Panels als Seiten mit Kopfzeile «‹ Zurück · Titel»; Lage zeigt den Punkt, Vor Ort und Wissen wachsen mit dem Inhalt
   const legacy = (name, title, mod, detent) => Sheet.register(name, {

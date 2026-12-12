@@ -42,6 +42,8 @@
   Sheet.register('treffer', ViewTreffer);
   Sheet.register('detail', ViewDetail);
   Sheet.register('route', ViewRoute);
+  Sheet.register('check', ViewCheck);
+  CheckUI.Track.wire();
 
   // Bestehende Panels als Seiten mit Kopfzeile «‹ Zurück · Titel»; Lage zeigt den Punkt, Vor Ort und Wissen wachsen mit dem Inhalt
   const legacy = (name, title, mod, detent) => Sheet.register(name, {

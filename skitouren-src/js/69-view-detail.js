@@ -72,13 +72,16 @@ const ViewDetail = (() => {
       onHover: (s) => { if (s && !s.gap) MapView.marker(M.hover, s, '<div class="mk-dot"></div>', { size: [14, 14] }); else MapView.clear(M.hover); },
     });
   }
-  const buildPlan = () => { D.tl = Timeline.build(D.a, { startMs: startMs() }); };
+  const buildPlan = () => { D.tl = Timeline.build(D.a, { startMs: startMs(), key: D.ck }); };
+  // Einzelhang-Check (CheckUI 57): Tour, Linie, Bewertung und Schlüsselstellen des Fahrplans
+  const ckSpec = () => (D && D.a && D.tl ? { key: D.ck, name: D.meta.name, an: D.a, ev: D.ev, cruxes: D.tl.cruxes, openRoute } : null);
+  const renderCk = () => { const sp = ckSpec(); if (sp) setS('ck', CheckUI.sectionHtml(sp, { track: true })); };
   function planFrame() {
     return `<div class="vhead"><h2>Fahrplan</h2><span>Aufstieg bis zum Gipfel</span></div><div class="dt-card dt-plan">
       <div class="dt-sched-top"><div class="dt-seg" data-s="day"></div><label class="dt-time"><span>Start</span><span class="dt-sel"><select data-s="start" aria-label="Startzeit">${startOptions()}</select>${Icons.ui('down', 14)}</span></label></div>
       <div data-s="fp"></div></div>`;
   }
-  function renderPlan() { buildPlan(); setS('fp', Timeline.html(D.tl, selRow)); }
+  function renderPlan() { buildPlan(); setS('fp', Timeline.html(D.tl, selRow)); renderCk(); }
   // Zeile des Fahrplans antippen: Abschnitt auf Karte und Profil hervorheben, hinfliegen (nochmals antippen hebt die Auswahl auf)
   function selectRow(k, { scroll = false } = {}) {
     selRow = selRow === k ? -1 : k;
@@ -273,13 +276,13 @@ const ViewDetail = (() => {
       toast('Aus «Meine Touren» entfernt');
     } else {
       D.meta.savedId = D.meta.savedId || D.meta.id || 'u' + Date.now().toString(36);
-      const entry = { id: D.meta.savedId, name: D.meta.name, note: D.meta.note || '', source: D.meta.source, url: D.meta.url || null, diff: D.meta.diff || null, line: round5(D.a.line), distM: D.a.time.distM, upM: D.a.time.upM, at: Date.now() };
+      const entry = { id: D.meta.savedId, name: D.meta.name, note: D.meta.note || '', source: D.meta.source, url: D.meta.url || null, diff: D.meta.diff || null, ck: D.ck, line: round5(D.a.line), distM: D.a.time.distM, upM: D.a.time.upM, at: Date.now() };
       U.store.set(SAVED, [entry, ...list.filter((x) => x.id !== entry.id)].slice(0, DC.maxSaved));
       toast('Tour gespeichert');
     }
     setS('actions', actionRows());
   }
-  const exportGpx = () => U.gpx.save(D.meta.name, D.a.samples);
+  const exportGpx = () => CheckUI.exportGpx(ckSpec(), D.meta.name, D.a.samples);   // mit den Ergebnissen des Einzelhang-Checks als Wegpunkte
   async function share() {
     const t = D.a.time, text = `${D.meta.name}: ${U.fmt.num(t.upM)} Hm Aufstieg, ${U.fmt.dur(t.upMin)}, ${U.fmt.km(t.distM)}${D.ev ? `, ${U.fmt.num(D.ev.total)} Punkte (${D.ev.cond.label})` : ''}`;
     const url = D.meta.url || location.href.split('#')[0];
@@ -312,8 +315,8 @@ const ViewDetail = (() => {
     const a = D.a;
     clearMap();
     MapView.tour(M.route, a.samples, {
-      cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })),
-      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, { scroll: true }); } },
+      cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })),
+      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k); } CheckUI.pinPopup(ckSpec(), n); },   // Fenster «Beurteilen» an der Nummer; die Zeile scrollt nicht mit (das Sheet bliebe sonst nicht auf der Karte)
     });
     if (a.start) MapView.marker(M.start, a.start, '<div class="dt-start"></div>', { size: [14, 14] });
     if (a.summit) MapView.marker(M.summit, a.summit, `<div class="mk-icon dt-peak" title="Höchster Punkt">${Icons.icon('mountain', 16)}</div>`, { size: [28, 28] });
@@ -322,16 +325,17 @@ const ViewDetail = (() => {
   }
 
   /* ── Aufbau ── */
-  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
+  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'ck', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
   function skeletonBody() {
     return `<div class="dt-skel"><div class="dt-stats">${'<span class="dt-tile skel"></span>'.repeat(4)}</div><div class="skel" style="height:44px;border-radius:12px"></div><div class="skel" style="height:190px;border-radius:14px"></div><div class="skel" style="height:120px;border-radius:14px"></div></div>`;
   }
   function build() {
     bodyEl.innerHTML = SECTIONS.map((k) => `<div data-s="${k}"></div>`).join('') ;
+    D.ck = D.meta.ck || Check.tourKey({ id: D.meta.id, source: D.meta.source, line: D.a.line });   // Schlüssel der Beurteilungen
     buildPlan();
     setS('stats', statsHtml()); setS('risk', riskHtml()); setS('actions-top', actionsHtml());
     setS('profile', profileHtml()); renderProfile();
-    setS('plan', planFrame()); mountPlan();
+    setS('plan', planFrame()); mountPlan(); renderCk();
     setS('bulletin', bulletinHtml());
     setS('cond', condHtml()); setS('check', checkHtml());
     setS('sched', schedFrame()); renderSchedule();
@@ -347,7 +351,8 @@ const ViewDetail = (() => {
   const keyOf = (p) => (p.id ? `id:${p.id}` : `line:${(p.line || []).length}:${p.name}:${p.line && p.line[0] ? p.line[0].lat : ''}`);
   async function load(params) {
     const my = ++seq, key = keyOf(params);
-    selRow = -1; prof = null; MapView.clear(M.focus);
+    selRow = -1; prof = null; MapView.clear(M.focus); MapView.closePopup();
+    CheckUI.Track.end();                                                   // Unterwegs gilt für eine Tour: eine andere Tour beendet es
     prefs = readPrefs();
     let meta, a = null, ev = null, travelMin = null, regionName = '';
     const day = Timeline.day();
@@ -357,11 +362,11 @@ const ViewDetail = (() => {
       const r = Search.result(params.id);
       if (!r) { D = null; headEl.innerHTML = `<div class="dt-title"><h1>Tour</h1></div><button type="button" class="dt-close" data-act="close" aria-label="Schliessen">${Icons.ui('close', 14)}</button>`; bodyEl.innerHTML = Blocks.empty('Diese Tour ist nicht mehr in der Suche. Suche erneut starten.'); return; }
       const rt = r.route;
-      meta = { id: rt.id, name: rt.target || rt.name || 'Tour', note: rt.name && rt.name !== rt.target ? rt.name : '', source: 'sac', url: rt.url || null, diff: rt.diff || null, savedId: rt.id };
+      meta = { id: rt.id, name: rt.target || rt.name || 'Tour', note: rt.name && rt.name !== rt.target ? rt.name : '', source: 'sac', url: rt.url || null, diff: rt.diff || null, savedId: rt.id, ck: null };
       a = r.a; ev = r.evaluation; travelMin = r.travelMin; regionName = r.entry && r.entry.region ? r.entry.region : '';
       D = { key, meta, a, ev, travelMin, day, regionName, loading: false };
     } else {
-      meta = { id: params.savedId || null, name: params.name || 'Eigene Tour', note: params.note || '', source: params.source || 'gpx', url: params.url || null, diff: params.diff || null, savedId: params.savedId || null };
+      meta = { id: params.savedId || null, name: params.name || 'Eigene Tour', note: params.note || '', source: params.source || 'gpx', url: params.url || null, diff: params.diff || null, savedId: params.savedId || null, ck: params.ck || null };
       D = { key, meta, a: null, ev: null, travelMin: null, day, regionName: '', loading: true };
       headEl.innerHTML = headHtml();
       bodyEl.innerHTML = skeletonBody();
@@ -413,6 +418,8 @@ const ViewDetail = (() => {
     el.innerHTML = '<div class="dt-head sh-head"></div><div class="page-body dt-body"></div>';
     headEl = U.$('.dt-head', el); bodyEl = U.$('.dt-body', el);
     el.addEventListener('click', onClick);
+    CheckUI.bind(el, ckSpec, { onTrack: renderCk });
+    U.bus.on('check:track', () => { if (visible && D && D.tl) renderCk(); });
     // Filter geändert: Bewertung und Prüfung neu (die Suche rechnet ihre Liste selbst neu)
     U.bus.on('filter:changed', () => {
       if (!visible || !D || !D.a || D.loading) return;
@@ -422,11 +429,11 @@ const ViewDetail = (() => {
   function show(params = {}) {
     visible = true;
     const key = keyOf(params);
-    if (D && D.a && key === loadKey && !D.loading) { drawMap(); return; }     // zurück von Lage/Vor Ort: nur die Karte wieder aufbauen
+    if (D && D.a && key === loadKey && !D.loading) { if (D.tl) renderPlan(); drawMap(); return; }     // zurück von Lage/Vor Ort/Check: Fahrplan (Abzeichen) und Karte neu aufbauen
     if (key === loadKey && D && D.loading) return;
     load(params);
   }
-  function hide() { visible = false; clearMap(); }
+  function hide() { visible = false; clearMap(); MapView.closePopup(); }
 
   /* ── Ereignisse anderer Ansichten ── */
   U.bus.on('plan:open', (p) => { if (p && Array.isArray(p.line) && p.line.length > 1) Sheet.open('detail', { line: p.line, name: p.name, source: p.source, note: p.note, url: p.url, diff: p.diff }); });

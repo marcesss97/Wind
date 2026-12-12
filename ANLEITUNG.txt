@@ -12,6 +12,13 @@ Inhalt dieses Ordners (Version 16.17)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
 
+Neu in Version 16.18
+- Tourenplaner, Einzelhang-Check: Bei jeder Schlüsselstelle «Beurteilen». Vorausgefüllt mit Neigung, Exposition, Höhe, Gefahrenstufe, Risiko, Wind und Neuschnee; dazu deine Angaben nach «Achtung Lawinen!» (Hangform, Grösse, Geländefallen, Alarmzeichen, Triebschnee, Spuren, Sicht). Vorschlag begehbar / mit Massnahmen / verzichten mit Begründung; das Ergebnis wählst du selbst. Gespeichert pro Tour, sichtbar im Fahrplan und auf der Karte, im GPX als Wegpunkte.
+- «Unterwegs»: meldet «Du bist bei Schlüsselstelle n», sobald du näher als 150 m bist, und öffnet den Check vor Ort.
+- Routenplaner: Karte, Linie und Berechnung bewerten das Risiko gleich. Die Route umgeht Rot, wenn der Umweg höchstens etwa 50 % länger ist; verbleibendes Rot wird als «unvermeidbar» mit Grund genannt. Meidet in steilem Gelände Mulden und Rinnen, Spitzkehren auch beim Zeichnen.
+- Bedingungen: Wind auf dem Neuschnee wird je Schneetag bewertet (auch Sturm vor dem letzten Schneefall) und mit der Höhe verstärkt; verblasener Schnee gibt «Windgepresst».
+- Anzeige: Messwerte-Legende als schmale Pille, Sheet sitzt im iPhone-Homescreen-App bündig unten.
+
 Neu in Version 16.17
   Ersetzen auf GitHub: index.html UND skitouren.html.
   - Tourenplaner: Bewertung wie bei Skitourenguru. Das Lawinenrisiko ist ein Index mit Ampel (grün, orange, rot) und steht getrennt von

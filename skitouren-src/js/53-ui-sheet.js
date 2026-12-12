@@ -11,6 +11,8 @@ const Sheet = (() => {
   let app, sheet, stackEl, grab;
   let detent = 'peek', offset = 0, fullH = 0, viewH = 0, kb = 0, safeB = 0, wide = false, lock = null;
   let drag = null, dragged = false, anims = [], wheelAt = 0, suppressClick = false;
+  const embedded = window.self !== window.top;
+  const hostKb = () => { try { return Math.max(0, parseFloat(window.parent.document.documentElement.style.getPropertyValue('--kbd')) || 0); } catch { return 0; } };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const dur = () => (reduce.matches ? 0 : SH.dur);
 
@@ -20,9 +22,12 @@ const Sheet = (() => {
   const allowed = () => (lock ? [lock] : ORDER);
 
   function measure() {
+    // Bildschirmtastatur: Nur sie verkleinert den sichtbaren Ausschnitt. Eingebettet meldet visualViewport im iframe den Ausschnitt der ganzen Seite
+    // (auf dem iPhone-Home-Bildschirm um die Statusleiste kürzer als der iframe): daraus nie eine «Tastatur» ableiten, sondern den Wert der App (--kbd) nehmen.
     const vv = window.visualViewport;
-    viewH = vv ? vv.height : innerHeight;
-    kb = vv ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    const raw = vv ? Math.round(innerHeight - vv.height - vv.offsetTop) : 0;
+    kb = embedded ? hostKb() : raw > SH.kbMin ? raw : 0;
+    viewH = innerHeight - kb;
     const cs = getComputedStyle(app);
     safeB = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;   // Home-Leiste (env(safe-area-inset-bottom), siehe CSS)
     const safeT = parseFloat(cs.paddingTop) || 0;
@@ -108,6 +113,7 @@ const Sheet = (() => {
     sheet.classList.toggle('no-grab', def.grabber === false);
     sheet.classList.toggle('grouped', !!def.grouped);
     sheet.dataset.page = name;
+    U.bus.emit('sheet:page', name);
   }
 
   /* Seite öffnen. replace: oberste Seite ersetzen (Überblendung); silent: Verlauf (history) nicht ändern. */
@@ -285,6 +291,8 @@ const Sheet = (() => {
     addEventListener('resize', relayout);
     addEventListener('orientationchange', relayout);
     if (window.visualViewport) { visualViewport.addEventListener('resize', relayout); visualViewport.addEventListener('scroll', relayout); }
+    // eingebettet: die App meldet die Tastatur über --kbd (nach ihrem eigenen Resize), dann neu bemessen
+    try { if (embedded && window.parent.visualViewport) window.parent.visualViewport.addEventListener('resize', () => setTimeout(relayout, SH.kbSyncMs)); } catch { /* anderer Ursprung */ }
     // Browser-Zurück: auf die Seite des Verlaufseintrags (Stapel) bzw. die Seite aus #hash
     window.addEventListener('popstate', (e) => {
       const st = e.state, idx = st && Number.isInteger(st.sh) ? st.sh : null;

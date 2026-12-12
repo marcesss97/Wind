@@ -167,18 +167,20 @@ const U = (() => {
     };
   }
 
-  // Schwebende Karte (card) mit Knopf (btn) ein- und ausklappen: Klasse «collapsed» auf card, aria-expanded am Knopf
+  // Schwebende Karte (card) mit Knopf (btn) ein- und ausklappen: Klasse «collapsed» auf card, aria-expanded am Knopf → set(collapsed)
   function collapsible(card, btn, collapsed = false) {
     const set = (c) => { card.classList.toggle('collapsed', c); btn.setAttribute('aria-expanded', String(!c)); };
     btn.addEventListener('click', () => set(!card.classList.contains('collapsed')));
     set(collapsed);
+    return set;   // set(true|false): von aussen ein- oder ausklappen
   }
 
   /* ── GPX: Track speichern (Samples aus Tour.analyze; Lücken `gap` teilen den Track) und lesen ── */
   const gpx = (() => {
     const fileName = (name, fallback) => (String(name).normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || fallback) + '.gpx';
     // → Dateiinhalt (GPX 1.1)
-    function build(name, samples) {
+    // opts.waypoints: [{lat, lon, ele?, name, desc?}] als <wpt> vor dem Track (GPX 1.1: metadata, wpt, trk)
+    function build(name, samples, { waypoints = [] } = {}) {
       const segs = [];
       let cur = null;
       samples.forEach((s) => {
@@ -187,10 +189,11 @@ const U = (() => {
         cur.push(`<trkpt lat="${s.lat.toFixed(6)}" lon="${s.lon.toFixed(6)}">${s.elev != null ? `<ele>${s.elev.toFixed(1)}</ele>` : ''}</trkpt>`);
       });
       const n = esc(name);
-      return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="${CFG.gpx.creator}" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${n}</name></metadata>\n<trk><name>${n}</name>\n${segs.map((g) => `<trkseg>\n${g.join('\n')}\n</trkseg>`).join('\n')}\n</trk>\n</gpx>\n`;
+      const wpts = waypoints.map((w) => `<wpt lat="${w.lat.toFixed(6)}" lon="${w.lon.toFixed(6)}">${Number.isFinite(w.ele) ? `<ele>${w.ele.toFixed(1)}</ele>` : ''}<name>${esc(w.name)}</name>${w.desc ? `<desc>${esc(w.desc)}</desc>` : ''}</wpt>\n`).join('');
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="${CFG.gpx.creator}" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${n}</name></metadata>\n${wpts}<trk><name>${n}</name>\n${segs.map((g) => `<trkseg>\n${g.join('\n')}\n</trkseg>`).join('\n')}\n</trk>\n</gpx>\n`;
     }
-    function save(name, samples, fallback = 'tour') {
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([build(name, samples)], { type: 'application/gpx+xml' })), download: fileName(name, fallback) });
+    function save(name, samples, fallback = 'tour', opts = {}) {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([build(name, samples, opts)], { type: 'application/gpx+xml' })), download: fileName(name, fallback) });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
