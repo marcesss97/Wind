@@ -2,7 +2,9 @@
    Eine ausgewertete Linie (Tour.analyze) als senkrechte Zeile: Start → Abschnitte (Zonenfarbe, Länge, Hm, Dauer) → Schlüsselstellen (Ampel,
    Kerndaten, Begründung, Empfehlung) → Gipfel, mit Uhrzeiten ab der Startzeit des Zeitplans. Die Abschnitte sind dieselben wie in der farbigen
    Linie (MapView.tour) und im Zonenband des Profils (Charts.profile): Risk.sections mit CFG.timeline.minSectionM. Nummern der Schlüsselstellen
-   überall gleich: cruxes(an) (nur Stellen bis zum Gipfel). Der Fahrplan endet am Gipfel (die Abfahrt steht im Zeitplan).
+   überall gleich: cruxes(an) (nur orange und rote Stellen bis zum Gipfel, nummeriert ab 1; grüne steile Stellen ≥ 30° haben keine Nummer und stehen
+   nur im Fahrplan als kurze Zeile). Im Fahrplan werden benachbarte Stellen (Abstand < CFG.timeline.mergeGapM, gleiche Ampel, Exposition ± mergeAspectDeg)
+   zu einer Zeile «Schlüsselstellen 3–5» zusammengefasst; Karte und Profil zeigen weiter jede Nummer. Der Fahrplan endet am Gipfel (die Abfahrt steht im Zeitplan).
    Ohne Zustand: Detail (69) und Route planen (70) rufen build/html auf und verdrahten das Antippen selbst. Konstanten: CFG.timeline, CFG.views.detail. */
 const Timeline = (() => {
   const TL = CFG.timeline, DC = CFG.views.detail, PREFS = 'plan.prefs', esc = U.esc;
@@ -20,13 +22,33 @@ const Timeline = (() => {
 
   /* ── Index des Gipfelsamples und Schlüsselstellen bis dorthin, nummeriert ab 1 ── */
   const topOf = (an) => { const i = an.summit ? an.samples.indexOf(an.summit) : -1; return i >= 0 ? i : an.samples.length - 1; };
-  // → [{n, c (Crux), zone, i (mittleres Sample), s (dieses Sample)}]
-  function cruxes(an) {
-    const top = topOf(an);
-    return an.assess.cruxes.filter((c) => c.i0 <= top).map((c, k) => {
-      const i = (c.i0 + c.i1) >> 1;
-      return { n: k + 1, c, zone: c.zone == null ? 0 : c.zone, i, s: an.samples[i] };
+  // alle Stellen bis zum Gipfel → [{n (nur orange/rot, sonst null), c (Crux), zone, i (mittleres Sample), s (dieses Sample)}]
+  function allCruxes(an) {
+    const top = topOf(an); let k = 0;
+    return an.assess.cruxes.filter((c) => c.i0 <= top).map((c) => {
+      const i = (c.i0 + c.i1) >> 1, zone = c.zone == null ? 0 : c.zone;
+      return { n: zone >= 1 ? ++k : null, c, zone, i, s: an.samples[i] };
     });
+  }
+  // nummerierte Stellen (orange, rot): Profil, Karte, 3D
+  const cruxes = (an) => allCruxes(an).filter((x) => x.n != null);
+
+  const aspectNear = (a, b) => a == null || b == null || Math.abs(((a - b + 540) % 360) - 180) <= TL.mergeAspectDeg;
+  // benachbarte Stellen mit gleicher Ampel und ähnlicher Exposition zusammenfassen → [[x, x, …], …]
+  function groupOf(list) {
+    const out = [];
+    for (const x of list) {
+      const g = out[out.length - 1], p = g && g[g.length - 1];
+      if (g && p.zone === x.zone && x.c.d0 - p.c.d1 < TL.mergeGapM && aspectNear(p.c.aspect, x.c.aspect)) g.push(x); else out.push([x]);
+    }
+    return out;
+  }
+  // Zeile für eine Gruppe: zusammengesetzte Crux (Länge gesamt, steilste, höchste r), massgebendes Mitglied für den Text
+  function merged(g) {
+    const rep = g.reduce((b, x) => ((x.c.r ?? -1) > (b.c.r ?? -1) || ((x.c.r ?? -1) === (b.c.r ?? -1) && x.c.maxSteep > b.c.maxSteep) ? x : b), g[0]);
+    const cs = g.map((x) => x.c), mx = (k) => Math.max(...cs.map((c) => c[k] ?? -Infinity)), mn = (k) => Math.min(...cs.map((c) => c[k] ?? Infinity));
+    const c = { ...rep.c, i0: mn('i0'), i1: mx('i1'), d0: mn('d0'), d1: mx('d1'), len: cs.reduce((a, b) => a + b.len, 0), maxSteep: mx('maxSteep'), elev: mx('elev'), elevMin: mn('elevMin'), r: rep.c.r };
+    return { rep, c, n: g[0].n, n1: g[g.length - 1].n, count: g.length };
   }
 
   /* Hm (Summe der Anstiege, Hysterese 5 m wie Risk.time) zwischen zwei Samples */
@@ -42,7 +64,8 @@ const Timeline = (() => {
 
   /* ── Zeilen des Fahrplans ──
      opts: startMs, alt (Samples der anderen Linie, für «Alternative» bei Schlüsselstellen; sonst weglassen)
-     → {items:[{kind: 'start'|'leg'|'crux'|'summit', i (Sample), a, e, t (ms), zone, …}], cruxes}
+     → {items:[{kind: 'start'|'leg'|'crux'|'steep'|'summit', i (Sample), a, e, t (ms), zone, …}], cruxes}
+     crux: Gruppe nummerierter Stellen (n … n1, count), steep: grüne steile Stelle ohne Nummer.
      Abschnitte: Zonenlauf ausserhalb der Schlüsselstellen; kürzer als CFG.timeline.minLegM entfallen (die Zeiten laufen weiter). */
   function build(an, { startMs: t0, alt } = {}) {
     const s = an.samples, eta = an.time.eta, top = topOf(an), cx = cruxes(an), secs = Risk.sections(s, TL.minSectionM);
@@ -62,11 +85,15 @@ const Timeline = (() => {
       }));
     };
     let pos = 0;
-    for (const x of cx) {
-      if (x.c.i0 > pos) items.push(...legs(pos, x.c.i0));
-      const sec = alt ? Risk.detour(x.c, s, alt) : null;
-      items.push({ kind: 'crux', n: x.n, c: x.c, zone: x.zone, a: x.c.i0, e: x.c.i1, i: x.i, t: T(x.c.i0), d0: x.c.d0, d1: x.c.d1, min: (eta[x.c.i1] ?? 0) - (eta[x.c.i0] ?? 0), alt: sec, ...Risk.describe(x.c) });
-      pos = Math.max(pos, x.c.i1);
+    for (const g of groupOf(allCruxes(an))) {
+      const m = merged(g), c = m.c, numbered = m.n != null;
+      if (c.i0 > pos) items.push(...legs(pos, c.i0));
+      const base = { c, zone: g[0].zone, a: c.i0, e: c.i1, i: m.rep.i, t: T(c.i0), d0: c.d0, d1: c.d1, min: (eta[c.i1] ?? 0) - (eta[c.i0] ?? 0), count: m.count };
+      if (numbered) {
+        const sec = alt ? Risk.detour(m.rep.c, s, alt) : null;
+        items.push({ kind: 'crux', n: m.n, n1: m.n1, ...base, alt: sec, ...Risk.describe(m.rep.c) });
+      } else items.push({ kind: 'steep', ...base });
+      pos = Math.max(pos, c.i1);
     }
     if (top > pos) items.push(...legs(pos, top));
     items.push({ kind: 'summit', i: top, t: T(top), elev: s[top].elev, d: s[top].d });
@@ -78,15 +105,21 @@ const Timeline = (() => {
   const dist = (m) => (m < 1000 ? `${U.fmt.num(Math.round(m / 10) * 10)} m` : U.fmt.km(m));
   const rText = Risk.rText;
   function cruxRow(it, k, on) {
-    const c = it.c, z = zoneCls(it.zone);
-    const chips = [c.elev != null ? (c.elevMin != null && c.elev - c.elevMin >= 40 ? `${U.fmt.num(c.elevMin)}–${U.fmt.m(c.elev)}` : U.fmt.m(c.elev)) : '', `${dist(c.len)} lang`, c.inCore ? 'Kernbereich' : c.problem ? 'ausserhalb Kernbereich' : ''].filter(Boolean);
+    const c = it.c, z = zoneCls(it.zone), grp = it.n1 > it.n;
+    const chips = [c.elev != null ? (c.elevMin != null && c.elev - c.elevMin >= 40 ? `${U.fmt.num(c.elevMin)}–${U.fmt.m(c.elev)}` : U.fmt.m(c.elev)) : '', grp ? `${dist(c.len)} gesamt` : `${dist(c.len)} lang`, grp ? `max. ${U.fmt.deg(c.maxSteep)}` : ''].filter(Boolean);
     const alt = it.alt ? `<span class="fp-alt">${Icons.ui('route', 14)}<span>Alternative: Die optimierte Route weicht rund ${U.fmt.num(Math.round(it.alt.dist / 10) * 10)} m Richtung ${esc(it.alt.dir)} aus (Risiko ${rText(it.alt.rx)}).</span></span>` : '';
-    return `<button type="button" class="fp-row fp-cx ${z}" data-fp="${k}" aria-pressed="${on}" aria-label="Schlüsselstelle ${it.n}, ${esc(CFG.risk[it.zone].name)}">
-      <span class="fp-t">${U.fmt.time(it.t)}</span><span class="fp-rail"><b class="fp-num ${z}">${it.n}</b></span>
-      <span class="fp-c"><span class="fp-ch"><b>Schlüsselstelle ${it.n}</b><span class="fp-risk ${z}">Risiko ${rText(c.r)}</span></span>
+    const label = grp ? `Schlüsselstellen ${it.n}–${it.n1}` : `Schlüsselstelle ${it.n}`;
+    return `<button type="button" class="fp-row fp-cx ${z}" data-fp="${k}" aria-pressed="${on}" aria-label="${label}, ${esc(CFG.risk[it.zone].name)}">
+      <span class="fp-t">${U.fmt.time(it.t)}</span><span class="fp-rail"><b class="fp-num ${z}${grp ? ' grp' : ''}">${grp ? `${it.n}–${it.n1}` : it.n}</b></span>
+      <span class="fp-c"><span class="fp-ch"><b>${label}</b><span class="fp-risk ${z}">Risiko ${rText(c.r)}</span></span>
         <span class="fp-chips">${chips.map((x) => `<span>${esc(x)}</span>`).join('')}</span>
-        <span class="fp-why">${esc(it.why)}</span>
+        <span class="fp-why">${esc(it.short)}</span><span class="fp-more">${esc(it.why)}</span>
         ${it.rec ? `<span class="fp-rec">${Icons.ui('alert', 14)}<span>${esc(it.rec)}</span></span>` : ''}${alt}</span></button>`;
+  }
+  // steile Stelle ≥ 30° im grünen Bereich: nur eine kurze Zeile, keine Nummer
+  function steepRow(it, k, on) {
+    const c = it.c, txt = [it.count > 1 ? 'steile Stellen, grün' : 'steile Stelle, grün', dist(c.len), `bis ${U.fmt.deg(c.maxSteep)}`].join(' · ');
+    return `<button type="button" class="fp-row fp-st z0" data-fp="${k}" aria-pressed="${on}"><span class="fp-t">${U.fmt.time(it.t)}</span><span class="fp-rail"><i class="fp-tick"></i></span><span class="fp-c"><span class="fp-lt">${esc(txt)}</span></span></button>`;
   }
   function legRow(it, k, on) {
     const z = zoneCls(it.zone);
@@ -102,10 +135,16 @@ const Timeline = (() => {
       const on = k === sel;
       if (it.kind === 'crux') return cruxRow(it, k, on);
       if (it.kind === 'leg') return legRow(it, k, on);
+      if (it.kind === 'steep') return steepRow(it, k, on);
       if (it.kind === 'start') return endRow(it, k, on, 'start', 'Start', '', next && next.zone != null ? next.zone : 0);
       return endRow(it, k, on, 'summit', 'Gipfel', Icons.icon('mountain', 14), null);
     }).join('')}</div>`;
   }
+
+  // Zeile des Fahrplans, die die Nummer n (Karte, Profil) enthält; -1 wenn keine
+  const rowOf = (tl, n) => tl.items.findIndex((it) => it.kind === 'crux' && n >= it.n && n <= it.n1);
+  // Zeile, die einen Abschnitt (a … e) hervorhebt (Abschnitt, Schlüsselstelle, steile Stelle); Start und Gipfel nur als Punkt
+  const isSpan = (it) => it.kind === 'leg' || it.kind === 'crux' || it.kind === 'steep';
 
   /* ── 3D-Ansicht (View3D, Modul von Agent C): Knopf nur, wenn das Modul da ist; Schlüsselstellen mit den Nummern des Fahrplans ── */
   const has3d = () => typeof View3D !== 'undefined';
@@ -118,5 +157,5 @@ const Timeline = (() => {
     });
   }
 
-  return { day, startMs, topOf, cruxes, build, html, button3d, open3d };
+  return { day, startMs, topOf, cruxes, rowOf, isSpan, build, html, button3d, open3d };
 })();

@@ -134,7 +134,7 @@ button.tr-card:active { background: var(--fill); }
 .dt-grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dt-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px; border-radius: 10px; background: var(--group); }
 .dt-tile > span { font-size: 11px; line-height: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-tile > b { font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-tile > b { font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dt-tile > b small { margin-left: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .dt-tile.snow > b { font-size: 14px; }
 .dt-more { justify-content: center; color: var(--acc-ink); font-weight: 600; font-size: 15px; }

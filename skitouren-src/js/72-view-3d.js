@@ -111,7 +111,7 @@ const View3D = (() => {
       <div class="v3d-top">
         <button class="v3d-btn" type="button" data-act="close" aria-label="3D-Ansicht schliessen">${Icons.ui('close', 22)}</button>
         <div class="v3d-title"></div>
-        <button class="v3d-btn v3d-compass" type="button" data-act="north" aria-label="Nach Norden ausrichten"><span class="v3d-needle"><b>N</b><i></i></span></button>
+        <button class="v3d-btn v3d-compass" type="button" data-act="north" aria-label="Nach Norden ausrichten">${Icons.ui('compass', 28, 'v3d-needle')}</button>
       </div>
       <div class="v3d-layers"></div>
       <div class="v3d-bottom" hidden>
@@ -284,8 +284,10 @@ const View3D = (() => {
     const x = (d) => (d / (S.total || 1)) * W, y = (e) => H - 5 - ((e - lo) / (hi - lo || 1)) * (H - 12);
     const area = `M0,${H} ` + P.map((p) => `L${x(p.d).toFixed(1)},${y(p.elev).toFixed(1)}`).join(' ') + ` L${W},${H} Z`;
     const col = runs(P).map((r) => `<polyline points="${r.pts.map((p) => `${x(p.d).toFixed(1)},${y(p.elev).toFixed(1)}`).join(' ')}" style="stroke:${r.zone < 0 ? 'var(--acc)' : Icons.zoneColor(r.zone)}"/>`).join('');
+    // Lücken (Sprung > 500 m, keine Bewertung) bleiben im Profil sichtbar: gestrichelt in neutraler Farbe, damit die ganze Linie zu sehen ist
+    const bridge = P.map((p, i) => (i && (p.gap || P[i - 1].gap) ? `<line class="v3d-gap" x1="${x(P[i - 1].d).toFixed(1)}" y1="${y(P[i - 1].elev).toFixed(1)}" x2="${x(p.d).toFixed(1)}" y2="${y(p.elev).toFixed(1)}"/>` : '')).join('');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `<path class="v3d-area" d="${area}"/>${col}`;
+    svg.innerHTML = `<path class="v3d-area" d="${area}"/>${bridge}${col}`;
   }
 
   function wireStrip() {

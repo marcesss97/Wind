@@ -264,7 +264,7 @@ const MapView = (() => {
      CSS-Klassen .tl-seg.z0/1/2 (Tokens --zone0…2); Zonenwechsel als kleine Punkte und Richtungspfeile ab CFG.timeline.arrowZoom,
      Schlüsselstellen als nummerierte Marker (cruxes [{n, zone, s (Sample)}], gleiche Nummern wie im Fahrplan; überdeckte Marker treten zurück).
      onCrux(n) beim Antippen. clear(id) entfernt alles. */
-  function tour(id, samples, { cruxes = [], onCrux, weight = CFG.timeline.lineW, arrows = true } = {}) {
+  function tour(id, samples, { cruxes = [], onCrux, weight = CFG.timeline.lineW, arrows = true, turns = [] } = {}) {
     clear(id);
     const TL = CFG.timeline, g = L.layerGroup().addTo(map), n = samples.length;
     const secs = Risk.sections(samples, TL.minSectionM).filter((r) => r.zone != null);
@@ -287,6 +287,9 @@ const MapView = (() => {
       const p = mid(samples[a.i1], samples[b.i0]);
       L.circleMarker(ll(p), { pane: 'routes', interactive: false, radius: TL.dotPx, className: `tl-dot z${b.zone}` }).addTo(dotGroup);
     }
+    // Spitzkehren (Spuranlage des Routers): kleine Punkte ab turnZoom
+    const turnGroup = L.layerGroup();
+    turns.forEach((p) => L.circleMarker(ll(p), { pane: 'routes', interactive: false, radius: TL.turnPx, className: 'tl-turn' }).addTo(turnGroup));
     // Richtungspfeile
     const arrowGroup = L.layerGroup();
     if (arrows && n > 4) {
@@ -308,6 +311,7 @@ const MapView = (() => {
       if (!map.hasLayer(g)) return;
       const close = map.getZoom() >= TL.arrowZoom;
       [dotGroup, ...(arrows ? [arrowGroup] : [])].forEach((q) => (close ? g.addLayer(q) : g.removeLayer(q)));
+      if (turns.length) (map.getZoom() >= TL.turnZoom ? g.addLayer(turnGroup) : g.removeLayer(turnGroup));
       const shown = [];
       [...pins].sort((a, b) => (b.x.zone - a.x.zone) || ((b.x.r || 0) - (a.x.r || 0)) || (a.x.n - b.x.n)).forEach((q) => {
         const p = map.latLngToContainerPoint(ll(q.x.s));

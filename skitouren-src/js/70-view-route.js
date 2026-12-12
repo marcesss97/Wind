@@ -6,7 +6,9 @@
    Wegpunkte: «Wegpunkt setzen», nächster Kartenklick fügt ihn in den nächstliegenden Abschnitt ein; ziehbar, lange drücken/Rechtsklick
    (oder «Entfernen» in der Liste) löscht. Je Abschnitt (zwei aufeinanderfolgende Punkte) wird das Router-Ergebnis gemerkt; nach einer
    Änderung werden nur die betroffenen Abschnitte neu gerechnet (gedrosselt). Beide Linien werden mit Tour.analyze ausgewertet.
-   «Übernehmen» → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
+   Router.route liefert {line (Spur mit Spitzkehren), base (Linie ohne Spuranlage), turns:[{lat, lon, i}]}: die optimierte Linie ist die Spur, die Spitzkehren
+   erscheinen als kleine Punkte (MapView.tour, ab CFG.timeline.turnZoom) und als Zeile «Spitzkehren» der Tabelle; Schalter «Spur mit Spitzkehren» (U.store
+   CFG.route.trackStore) → aus: Router.route(…, {track: false}). «Übernehmen» übergibt die Spur → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
    Die gewählte Linie ist nach Zone gefärbt (MapView.tour) mit nummerierten Schlüsselstellen; die andere Linie liegt grau gestrichelt darunter.
    Unter dem Profil steht der Fahrplan der gewählten Linie (Timeline; bei der SAC-Linie mit «Alternative» der optimierten Route); «3D» → View3D.
    Konstanten: CFG.route, CFG.timeline; Wörter: CFG.labels. */
@@ -19,15 +21,17 @@ const ViewRoute = (() => {
   const MINUS = '−';
   const IDS = { start: 'rt-start', goal: 'rt-goal', via: 'rt-wp', tour: 'rt-tour', focus: 'rt-focus', hover: 'rt-hover' };
 
-  let warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
+  let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
   let mode = 'tour', key = '', session = 0, keepDraw = false;
   let refLabel = 'SAC', name = '', goalName = '';
-  let ref = null, opt = null;                      // {an} (Tour.analyze) der Vergleichslinie bzw. der optimierten Linie
+  let ref = null, opt = null;                      // {an} (Tour.analyze) der Vergleichslinie bzw. {an, turns} der optimierten Linie
+  let track = U.store.get(RC.trackStore, true) !== false;   // Spur mit Spitzkehren (Stufe 2 des Routers)
   let startPt = null, goalPt = null, vias = [];    // [{lat, lon}]
   let editIdx = 0, armed = false;
   let errTitle = 'Keine Route', state = 'idle', prog = { f: 0, k: 0, m: 0 }, errMsg = '', errKind = '';
   let view = 'opt', active = false, loadSeq = 0;
-  const cache = new Map();                         // Abschnitt (Schlüssel aus zwei Punkten) → Linie [{lat, lon}]
+  const cache = new Map();                         // Abschnitt (Schlüssel aus zwei Punkten und Spuranlage) → Linie [{lat, lon}]
+  const cacheT = new Map();                        // dasselbe → Spitzkehren [{lat, lon, i}]
   let seq = 0, ctrl = null, timer = 0, fitted = false;
   let lineGroup = null, drawn = [];                // Linien auf der Karte; ids der Marker
   let pendingImport = null, findSeq = 0, findTimer = 0;
@@ -43,7 +47,7 @@ const ViewRoute = (() => {
   const sgn = (d) => (d < 0 ? MINUS : '+');
   const pct = (v) => U.fmt.num(v * 100);
   const NB = '\u00a0';                          // geschütztes Leerzeichen vor «%»
-  const segKey = (a, b) => `${a.lat.toFixed(5)},${a.lon.toFixed(5)}>${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
+  const segKey = (a, b) => `${track ? 't' : 'p'}|${a.lat.toFixed(5)},${a.lon.toFixed(5)}>${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
   const allPts = () => (startPt && goalPt ? [startPt, ...vias, goalPt] : []);
   const planned = () => allPts().length >= 2;
   const dirWord = (deg) => (deg == null ? '' : ASPECT_WORD[CFG.aspects8.indexOf(Risk.sector8(deg))] || '');
@@ -61,8 +65,9 @@ const ViewRoute = (() => {
     }
     return best;
   }
-  function metrics(an) {
+  function metrics(an, turns = null) {
     return {
+      turns: turns ? turns.length : null,
       distM: an.time.distM, upM: an.time.upM, upMin: an.time.upMin, steep: steepest(an), share: an.assess.share, r: an.assess.r, cls: an.assess.cls,
       reds: an.assess.cruxes.filter((c) => c.zone === 2),
     };
@@ -76,13 +81,14 @@ const ViewRoute = (() => {
     { label: 'Zeit', val: (m) => U.fmt.dur(m.upMin), d: (o, s) => { const d = o.upMin - s.upMin; return Math.abs(d) < EQ.min ? null : [d, `${sgn(d)}${minText(d)}`]; } },
     { label: 'Steilste', val: (m) => (m.steep ? `${U.fmt.deg(m.steep.deg)}${m.steep.aspect != null ? ' ' + U.fmt.aspect(m.steep.aspect) : ''}` : '–'),
       d: (o, s) => { if (!o.steep || !s.steep) return null; const d = o.steep.deg - s.steep.deg; return Math.abs(d) < EQ.deg ? null : [d, `${sgn(d)}${U.fmt.num(Math.abs(d))}°`]; } },
+    { label: 'Spitzkehren', val: (m) => (m.turns == null ? '–' : U.fmt.num(m.turns)), d: () => null },
     { label: 'Rot / Orange', val: (m) => `${pct(m.share[2])} / ${pct(m.share[1])} %`,
       d: (o, s) => { const d = o.share[1] + o.share[2] - s.share[1] - s.share[2]; return Math.abs(d) < EQ.share ? null : [d, `${sgn(d)}${U.fmt.num(Math.abs(d) * 100)} %`]; } },
     { label: 'Risiko', val: (m) => (m.cls == null ? '–' : `<i class="rdot r${m.cls}"></i>${Risk.rText(m.r)}<small>${RISK_WORD[m.cls]}</small>`),
       d: (o, s) => { if (o.r == null || s.r == null) return null; const d = o.r - s.r; return Math.abs(d) < EQ.r ? null : [d, `${sgn(d)}${Risk.rText(Math.abs(d))}`]; } },
   ];
   function tableHtml() {
-    const O = metrics(opt.an), S = ref ? metrics(ref.an) : null;
+    const O = metrics(opt.an, opt.turns), S = ref ? metrics(ref.an) : null;
     let h = `<div class="rt-tbl${S ? '' : ' one'}" role="table" aria-label="Vergleich der Routen"><span class="h" role="columnheader"></span><b class="h opt" role="columnheader">Optimiert</b>${S ? `<b class="h" role="columnheader">${U.esc(refLabel)}</b>` : ''}`;
     for (const r of ROWS) {
       const d = S ? r.d(O, S) : null;
@@ -151,7 +157,7 @@ const ViewRoute = (() => {
       const an = shown(), other = primary() === 'opt' ? ref && ref.an : opt.an;
       if (other && an) addLine(runsOf(other.samples), 'rt-sac', LINE_W.sac, view !== 'both', true);
       plan();
-      if (an) { MapView.tour(IDS.tour, an.samples, { cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })), onCrux: (n) => pickCrux(n) }); }
+      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })), onCrux: (n) => pickCrux(n) }); }
       return;
     }
     // Rechnen: Vergleichslinie grau; gerechnete Abschnitte aus dem Merker, noch fehlende gerade und gestrichelt (vorläufig)
@@ -266,18 +272,18 @@ const ViewRoute = (() => {
     try {
       let done = 0;
       for (const i of missing) {
-        const res = await Router.route([pts[i], pts[i + 1]], { signal: c.signal, onProgress: (f) => { if (my === seq) setProgress((done + f) / missing.length, done + 1, missing.length); } });
+        const res = await Router.route([pts[i], pts[i + 1]], { signal: c.signal, track, onProgress: (f) => { if (my === seq) setProgress((done + f) / missing.length, done + 1, missing.length); } });
         if (my !== seq) return;
-        cache.set(segKey(pts[i], pts[i + 1]), res.line);
+        cache.set(segKey(pts[i], pts[i + 1]), res.line); cacheT.set(segKey(pts[i], pts[i + 1]), track ? res.turns : []);
         done++;
         drawLines();
       }
-      const line = [];
-      for (let i = 0; i + 1 < pts.length; i++) { const l = cache.get(segKey(pts[i], pts[i + 1])); line.push(...(line.length ? l.slice(1) : l)); }
+      const line = [], turns = [];
+      for (let i = 0; i + 1 < pts.length; i++) { const k = segKey(pts[i], pts[i + 1]), l = cache.get(k); line.push(...(line.length ? l.slice(1) : l)); turns.push(...cacheT.get(k)); }
       const an = await Tour.analyze(line, { orient: false, gaps: false });
       if (my !== seq) return;
       if (!an.summit) throw new Error('Kein Weg gefunden: Für diese Route liegen keine Höhendaten vor.');
-      opt = { an }; state = 'ready';
+      opt = { an, turns: track ? turns : null }; state = 'ready';
     } catch (e) {
       if (my !== seq) return;
       [errKind, errMsg] = classify(e); errTitle = 'Keine Route';
@@ -322,6 +328,10 @@ const ViewRoute = (() => {
     whyEl.hidden = false; whyEl.innerHTML = U.esc(text);
     warnEl.hidden = !warn; warnEl.textContent = warn;
   }
+  function syncTrack() {
+    btnTrack.setAttribute('aria-checked', String(track));
+    trackEl.hidden = !planned();
+  }
   function syncArm() {
     btnWp.setAttribute('aria-pressed', String(armed));
     btnWp.textContent = armed ? 'Auf Karte tippen …' : 'Wegpunkt setzen';
@@ -354,7 +364,8 @@ const ViewRoute = (() => {
     if (prof) { prof.focus(null); prof.cursor(null); }
     if (selRow < 0 || !tl) return;
     const it = tl.items[selRow], an = shown() || opt.an, sm = an.samples;
-    if (it.kind === 'leg' || it.kind === 'crux') {
+    if (!Sheet.wide && Sheet.detent === 'full') Sheet.setDetent('half');   // Karte sichtbar machen
+    if (Timeline.isSpan(it)) {
       const part = sm.slice(it.a, it.e + 1);
       MapView.halo(IDS.focus, part);
       MapView.fit(part, { maxZoom: FLY_ZOOM });
@@ -368,7 +379,7 @@ const ViewRoute = (() => {
   }
   function pickCrux(n) {
     if (!tl) return;
-    const k = tl.items.findIndex((it) => it.kind === 'crux' && it.n === n);
+    const k = Timeline.rowOf(tl, n);
     if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, true); }
   }
   function render() {
@@ -379,7 +390,7 @@ const ViewRoute = (() => {
     plan(); renderPane(); renderWhy(); renderMore();
     btnOk.disabled = state !== 'ready';
     const b3 = U.$('[data-act="3d"]', root); if (b3) b3.disabled = state !== 'ready';
-    syncArm();
+    syncArm(); syncTrack();
     floatEl.hidden = !(active && ref);
     seg.set(view);
     if (active) drawLines();
@@ -388,7 +399,7 @@ const ViewRoute = (() => {
   /* ── Start der Seite ── */
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
-    cache.clear();
+    cache.clear(); cacheT.clear();
     ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
     state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
@@ -509,6 +520,7 @@ const ViewRoute = (() => {
     if (t.dataset.fp != null) { selectRow(+t.dataset.fp); return; }
     const i = +t.dataset.i;
     switch (t.dataset.act) {
+      case 'track': track = !track; U.store.set(RC.trackStore, track); syncTrack(); if (planned()) markDirty(0); break;
       case 'wp': armed = !armed; syncArm(); syncClick(); break;
       case 'ok': adoptRoute(); break;
       case 'cancel': clearTimeout(timer); abortRun(); seq++; state = 'cancelled'; opt = null; render(); break;
@@ -529,10 +541,11 @@ const ViewRoute = (() => {
     titleEl.innerHTML = 'Route planen<small class="rt-sub" hidden></small>';
     subEl = U.$('.rt-sub', titleEl);
     sc.body.classList.add('rt-body');
-    sc.body.innerHTML = `<div class="rt-pane"></div><p class="rt-why" hidden></p>
+    sc.body.innerHTML = `<div class="rt-pane"></div><div class="vgroup rt-track" hidden><div class="vrow tight"><span class="vtext"><b>Spur mit Spitzkehren</b><span>Steile Hänge in Kehren statt gerade</span></span><button type="button" class="vswitch" role="switch" aria-checked="true" aria-label="Spur mit Spitzkehren" data-act="track"><i></i></button></div></div><p class="rt-why" hidden></p>
       <div class="rt-actions"><button type="button" class="rt-btn soft" data-act="wp" aria-pressed="false">Wegpunkt setzen</button>${Timeline.button3d('rt-btn soft sq')}<button type="button" class="rt-btn pri" data-act="ok" disabled>Übernehmen</button></div>
       <p class="rt-warnp" role="note" hidden></p><div class="rt-more" hidden></div>`;
     paneEl = U.$('.rt-pane', sc.body); whyEl = U.$('.rt-why', sc.body); actEl = U.$('.rt-actions', sc.body); moreEl = U.$('.rt-more', sc.body); warnEl = U.$('.rt-warnp', sc.body);
+    trackEl = U.$('.rt-track', sc.body); btnTrack = U.$('[data-act="track"]', sc.body);
     btnWp = U.$('[data-act="wp"]', sc.body); btnOk = U.$('[data-act="ok"]', sc.body);
     el.addEventListener('click', onClick);
     el.addEventListener('input', (e) => { if (e.target.matches('.rt-find input')) { clearTimeout(findTimer); const v = e.target.value; findTimer = setTimeout(() => find(v), FIND_DELAY_MS); } });

@@ -7,27 +7,29 @@ Entwicklung: Teildateien in diesem Ordner, `node build.mjs [ziel]` setzt sie zus
 shell.html          Gerüst: <head>, Karte (#map), schwebende Knöpfe, Ebenen-Card, Sheet (#sheet), Platzhalter /*@@CSS@@*/ und /*@@JS@@*/
 styles.css          Design-Tokens (:root hell, :root[data-theme=dark]) + Komponenten + Karte; styles-*.css danach, alphabetisch:
                     styles-detail.css (Treffer, Detail), styles-route.css (Routenplaner), styles-sheet.css (Sheet, Zeilen, Bedienelemente, Ebenen-Card),
+                    styles-timeline.css (Bewertung: Risiko-/Bedingungen-Kacheln, Tourenlinie, Profilmarken, Fahrplan), styles-3d.css (3D-Ansicht),
                     styles-vorort.css (Vor Ort, Wissen), styles-winter.css (Winter-Ebenen der Karte)
 js/00-config.js     CFG: alle URLs, Konstanten, Wortlisten, Farben der Gefahrenstufen/Risiken – sonst nirgends Literale
 js/10-util.js       U: DOM, Formatierung, fetchJSON, Speicher, Geometrie, GPX, Event-Bus
 js/20–28-data-*.js  Datenquellen (je Quelle ein Modul): Bulletin (20), Stations (21), Routes (22), Weather (23), Webcams/Accidents/Places (24),
                     Merkblatt (25, reine Texte), Wx14 (26), Powder (27), Travel (28)
 js/30-terrain.js    Terrain: Höhe, Neigung, Exposition, Hangneigungsklasse aus Kacheln; Linien abtasten
-js/40-risk.js       Risk: Gefahrenstufe am Ort, GRM-Zone, Routenrisiko 0–3, Schlüsselstellen, Gehzeit
+js/40-risk.js       Risk: Gefahrenstufe am Ort, GRM-Zone, Risikoindex R der Route (Ampel), Schlüsselstellen, Abschnitte nach Zone, Gehzeit
 js/41-tour.js       Tour: Auswertung einer Linie (einzige Stelle)
 js/42-conditions.js Conditions: Schneequalität (einzige Bewertung)
 js/43-finder.js     Finder: Logik der Tourensuche (Regionen, Routen im Umkreis, Warteschlange, Bewertung, Anreise)
 js/44-filter.js     Filter: Parameter der Tourensuche (Grenzen/Vorlieben), Prüfung einer Tour
 js/45-grmlayer.js   GrmLayer: Leaflet-Kartenebene «Risiko nach GRM» (pro Pixel)
-js/46-router.js     Router: günstigste Aufstiegsspur (A* über Geländeraster)
+js/46-router.js     Router: günstigste Aufstiegsspur, zweistufig (Stufe 1 Routenwahl A*, Stufe 2 Spuranlage mit Spitzkehren)
 js/47-search.js     Search: Ablaufsteuerung der Suche (Auftrag → Routen → Auswertung → Zustand), ohne Oberfläche
 js/49-eaws-icons.js EAWS: Icons der Lawinenprobleme (Bilddaten)
-js/50-ui-icons.js   Icons; js/51-ui-charts.js Charts; js/51-ui-winter-layers.js WinterLayers
+js/50-ui-icons.js   Icons; js/51-ui-charts.js Charts; js/51-ui-winter-layers.js WinterLayers; js/56-ui-timeline.js Timeline (Fahrplan der Tour)
 js/52-ui-map.js     MapView: Karte, Ebenen, Marker, Linien, Suchgebiet
 js/53-ui-sheet.js   Sheet: Bottom-Sheet (Detents peek/half/full), Seitenstapel, Router der Seiten
 js/54-ui-blocks.js  Blocks: gemeinsame HTML-Bausteine; js/55-ui-controls.js Controls: Segment, Regler, Schalter
 js/60,63,64-panel-*.js  Lage, Vor Ort, Wissen (ältere Panels, als Sheet-Seiten «lage», «vorort», «info» eingehängt)
 js/65–70-view-*.js  Seiten des Sheets: Start (65), Wohin (66), Parameter (67), Treffer (68), Detail (69), Route planen (70)
+js/72-view-3d.js    View3D: 3D-Ansicht einer Tour (Vollbild-Overlay, CesiumJS wird beim ersten Öffnen nachgeladen)
 js/90-main.js       Start: Thema, Einbettung, Seiten registrieren, erste Seite, Suche starten
 ```
 
@@ -77,8 +79,8 @@ Die umgebende App kann per `postMessage {type: 'skitouren:open', page, params}` 
 | `wohin` | 66 | Suche (Orte, Gipfel, Regionen), «Umkreis um Ort» / «Ziel direkt», Umkreis-Regler mit Kreis auf der Karte, Tag | full |
 | `filter` | 67 | Parameter: Presets, Gruppen mit Zeilen, Grenze/Vorliebe | full (fest) |
 | `treffer` | 68 | Liste (Punkte, Route · Region · Schwierigkeit, Schneeart, Exposition, Anreise, Aufstieg, Risiko), Sortierung, «N ausgeschlossen»; Karte mit Tourmarkern und Regionsflächen | half → full |
-| `detail` | 69 | Kennzahlen, Profil, Schlüsselstellen, Bulletin, Bedingungen, Filter-Prüfung, Zeitplan, Messwerte, Webcams, Unfälle, Speichern, GPX, Teilen | half → full |
-| `route` | 70 | Routenplaner: optimierte Route gegen SAC-/Originallinie, Wegpunkte, Zeichnen, «Übernehmen» | half |
+| `detail` | 69 | Kennzahlen, Bewertung (Kachel Lawinenrisiko mit Ampel, Kachel Bedingungen, getrennt), farbige Linie, Profil, Fahrplan (Timeline), Bulletin, Bedingungen, Filter-Prüfung, Zeitplan, Messwerte, Webcams, Unfälle, Speichern, GPX, Teilen, 3D | half → full |
+| `route` | 70 | Routenplaner: optimierte Spur (mit Spitzkehren, Schalter) gegen SAC-/Originallinie, Tabelle, Profil, Fahrplan, Wegpunkte, Zeichnen, 3D, «Übernehmen» | half |
 | `lage`, `vorort`, `info` | 60, 63, 64 | Panels der Lage am Punkt, Vor-Ort-Check, Wissen (Merkblatt) | half/full |
 
 **Einbettung in die App** (`index.html`): iframe `#skt-frame` füllt den Inhaltsbereich unter der Kopfzeile der App (Klasse `skt-on` auf der Ansicht blendet deren Teile-Leiste aus).
@@ -91,7 +93,7 @@ Vollbild der Karte meldet der Planer per `postMessage {type: 'skitouren:fullscre
 ### CFG (00-config.js)
 `CFG.url.*`, `CFG.levels[1..5] = {key, name, color}`, `CFG.risk = [{max, name, color}]`, `CFG.labels = {dir[8] ('Nord'…), zone[3] ('grün', 'orange', 'rot')}` (eine Quelle; «Nordhang» = `dir + 'hang'`),
 `CFG.scales` (Messwert-Farbskalen), `CFG.cond` (`rank`, `types`, `short`), `CFG.finder` (`kmDefault`, `maxRoutes`, `moreRoutes`, `parallel`), `CFG.filter`, `CFG.router`, `CFG.travel`, `CFG.search`, `CFG.sheet`,
-`CFG.views.{start,wohin,filter,treffer,detail}`, `CFG.route` (Routenplaner: Takte, Masse, Linienstärken, Schwellen der Erklärung, Umschalter), `CFG.places` (Kantone, Objektarten), `CFG.gpx`,
+`CFG.views.{start,wohin,filter,treffer,detail}`, `CFG.router` (Stufe 1 und `track` der Spuranlage), `CFG.timeline` (Linie, Fahrplan, Zusammenfassen), `CFG.grm.index` (Risikoindex), `CFG.wmts(layer, ext)` (swisstopo-WMTS-URL, Karte und 3D), `CFG.view3d` (3D-Ansicht), `CFG.route` (Routenplaner: Takte, Masse, Linienstärken, Schwellen der Erklärung, Umschalter), `CFG.places` (Kantone, Objektarten), `CFG.gpx`,
 `CFG.winter`, `CFG.bulletinFill`, `CFG.msToKmh`, `CFG.grmLayerMinZoom`, `CFG.slopeClasses`, `CFG.grm`, `CFG.time`, `CFG.aspects8`, `CFG.aspectDe`.
 
 ### U (10-util.js)
@@ -140,19 +142,25 @@ Vollbild der Karte meldet der Planer per `postMessage {type: 'skitouren:fullscre
 ### Risk (40-risk.js) – Logik von Opus, nicht ändern ohne Rücksprache
 - `Risk.levelAt(region, aspectDeg, elev) → {g, inCore, problem|null}`
 - `Risk.grm(steep, g) → {zone: 0|1|2, r: 0–3}`, `Risk.limits(g) → {lo, hi}` (Grenzen grün/orange, orange/rot in °), `Risk.radiusFor(g)`, `Risk.steepFor(sample, g)`, `Risk.sector8(deg)`, `Risk.split(g) → {level, sub}` (Gefahrenwert → Stufe + 'minus'|'neutral'|'plus')
-- `Risk.assess(samples, regionAt) → {samples (mit g, zone, r), r, cls 0|1|2, cruxes:[Crux], share:[g,o,r]}`
-  `Crux = {i0, i1, d0, d1, maxSteep, aspect, elev, r, zone, cls 1–3, region}`
+- `Risk.assess(samples, regionAt) → {samples (mit g, zone, r, rx), r, rPeak, redM, cls 0|1|2, cruxes:[Crux], share:[g,o,r], step}`
+  Sample: `zone` 0|1|2 (grün, orange, rot; null ohne Daten), `r` GRM-Wert 0–3 (geklemmt: Karte, Router), `rx` derselbe Wert bis `CFG.grm.index.cap` (Index).
+  **Risikoindex R** (`r`) = Spitze (`rPeak`: Mittel der riskantesten `CFG.grm.routeWindowM` m) + `CFG.grm.index.redPerKm` × km im roten Gelände (`redM`); Ampel `cls` über `CFG.risk[].max` (grün < 1, orange 1–2, rot > 2), `Risk.zoneOf(r)`, Text `Risk.rText(r)`.
+  Risiko (Gefahrenstufe und Gelände, Index mit Ampel) und Bedingungen (Schnee 0–100) werden nie verrechnet und getrennt gezeigt.
+  `Crux = {i0, i1, d0, d1, len, maxSteep, aspect, elev, elevMin, r, zone, cls 1–3, region, g, level, sub, inCore, problem, lo, hi}` (zusammenhängende Stücke mit steilster Stelle ≥ 30°)
+- `Risk.sections(samples, minM) → [{zone|null, i0, i1, d0, d1}]` (Läufe gleicher Zone; kürzere als `minM` gehen im Nachbarn auf; Linie, Profilband und Fahrplan nutzen dieselben)
+- `Risk.describe(crux) → {why, short, rec}` (Begründung lang/kurz, Empfehlung; Wörter `CFG.grm.text`, `CFG.grm.advice`), `Risk.detour(crux, samples, other) → {dist, dir, rx}|null` (Alternative der anderen Linie)
 - `Risk.time(samples, prefs = CFG.time, {roundTrip}) → {distM, upM, downM, upMin, downMin, totalMin, eta:[min je Sample]}`
 
 ### UI
 Farben nie im JS: CSS-Klassen/-Variablen (styles.css). 90-main setzt `--lv1…5`, `--nolevel` (aus `CFG.levels`) und `--risk0…2` (aus `CFG.risk`); Karten stellen mit Klasse `lv-N` (0–5) `--lc` (Stufenfarbe), `--lt` (Textfarbe), `--lb` (Badge-Hintergrund) bereit.
 - **Tokens** (`styles.css`, je hell und dunkel): Flächen `--bg --surface --group --fill --hair`, Text `--ink --ink-2 --muted`, Akzent `--acc --acc-ink --acc-soft --on-acc`, Hinweise `--ok-bg --warn-bg --err-bg --error --success --warning`,
+  Risikoampel `--zone0…2` (Fläche, aus `--risk0…2`), `--zoneN-ink` (Text), `--zoneN-bg` (Hinweisfläche) – je Thema,
   Schneearten `--snow-*`, Punktzahl `--score-1…5`, Karte `--map-ink --map-white` (Karte bleibt in beiden Themen hell), Routenplaner `--rt-opt --rt-sac --rt-opt-ink --rt-soft-ink`,
   `--risk-op` (Deckkraft der GRM-Ebene; die Hangneigungsebene wird im Routenplaner mit demselben Faktor gedämpft), `--sat`/`--sab` (Sicherheitsränder), `--inset-b/-l` (vom Sheet verdeckter Bereich, setzt `MapView.setInsets`).
 - Icons (alle liefern SVG-Strings): `danger(level, sub)` (Zahl-Badge, Farben über `.lv-N` der umgebenden Karte), `rose(aspects, size=64)`, `elev(min, max, size=64)` (min = «ab», max = «bis», beide null = ganz gefüllt), `problem(type)` (48×48), `crux(cls)` (1–3), `icon(name, size?)` (16-px-Strichicons der Panels: layers search locate plus minus close chevron info route mountain clock arrow-up arrow-down camera station warning download upload trash edit gps), `ui(name, size=20, extra='')` (24-px-Icons der Sheet-Seiten, Farbe `currentColor`: back next info layers navigate search filter place peak pin check expand collapse plus minus close draw import mountain book target save car pt sort down warn alert route share link; **hier und nirgends sonst** neue Icons anlegen), `hydrate(root)` (füllt `[data-icon]` und `[data-ui]`), `levelName(level)` «Erheblich», `levelLabel(level, sub)` «Erheblich (3-)», `subMark(sub)`, `zoneColor(zone)` (CFG.risk).
-- Charts: `profile(el, samples, {onHover(sample, i), marks:[{d0, d1}], eta:[min]})` (Bänder GRM-Zone und Hangneigungsklasse; responsiv), `grm(el, points:[{g, steep, label}])`, `spark(values, {w, h, cls}) → SVG-String`, `scale(name, v) → {color, dark}` (Farbskalen `CFG.scales`), `scaleLegend(name) → HTML`.
+- Charts: `profile(el, samples, {onHover(sample, i), cruxes:[{n, d0, d1, zone}], eta:[min]})` → `{cursor(d), focus(d0, d1)}` (Zonenband und Hangneigungsklasse; Nummern nur für orange und rote Schlüsselstellen; responsiv), `grm(el, points:[{g, steep, label}])`, `spark(values, {w, h, cls}) → SVG-String`, `scale(name, v) → {color, dark}` (Farbskalen `CFG.scales`), `scaleLegend(name) → HTML`.
 - MapView (52): `init(el)`, `map` (Leaflet), `flyTo(lat, lon, zoom?)`, `locate(onFix?)`, `setInsets({bottom, left})`, `showSearch(p, km, {fit})` (Suchgebiet: Mittelpunkt `search-origin` und gestrichelter Umkreis `search-radius`; `fit` passt den Ausschnitt an, sobald das Sheet Platz lässt; `p = null` entfernt es),
-  `drawRoute(id, samples|pts, {byRisk, weight=4})` (Primärblau oder Zonenfarbe, weisse Umrandung; Lücken `gap` unterbrechen), `clear(id)` (Route oder Marker), `fit(pts, {maxZoom})`,
+  `tour(id, samples, {cruxes:[{n, zone, s, r}], onCrux(n), turns:[{lat, lon}], arrows, weight})` (Tourenlinie nach Zone gefärbt mit weissem Rand, Zonenpunkte und Richtungspfeile ab `CFG.timeline.arrowZoom`, Spitzkehren ab `turnZoom`, nummerierte Schlüsselstellen), `halo(id, pts)` (Abschnitt hervorheben), `drawRoute(id, samples|pts, {byRisk, weight=4})` (Primärblau oder Zonenfarbe, weisse Umrandung; Lücken `gap` unterbrechen), `clear(id)` (Route oder Marker), `fit(pts, {maxZoom})`,
   `regionFill(items|null, {onClick(id), selectedId})` (Bulletin-Regionen einfärben: items `[{id, region, color, label}]`; eigener Pane `fit`),
   `marker(id, {lat, lon}, html, {size, onClick, draggable, onMove({lat, lon}, final)})`, `setClickMode(fn|null)` (Klick-Modus, z. B. Zeichnen: `fn({lat, lon})` erhält alle Kartenklicks, kein Pin, Klasse `click-mode`), `toast(msg, {error})`.
   Klick auf die Karte setzt den Pin `sel` und sendet `point`. Ebenen: Zustand in `U.store 'layers'` {base, on, winter}; die **Ebenen-Card ist die einzige Stelle zum Ein-/Ausschalten** (Grundkarte, «Schnee und Wetter» = `WinterLayers.modes`, Ebenen: Hangneigung, Skirouten, Wildruhezonen, ATH/CAT, Bulletin, Webcams, Lawinenunfälle, GRM).
@@ -183,13 +191,31 @@ Zustand `U.store 'filter'` = `{preset, pref ('egal'|'pulver'|'firn'), params: {k
 `get()`, `set(k, v)`, `setHard(k, bool)`, `setPref(p)`, `preset(name)`, `reset()`, `activeCount()`, `label(k)`, `valueText(k, v)`, `check(facts, state) → {ok, factor, misses:[{k, hard, degree, text}], unknown}` (harte Verfehlung → ausgeschlossen, weiche → Abzug); Ereignis `filter:changed`.
 Standard: `level` ≤ 3 und `risk` ≤ orange sind **Grenzen**; bei Gefahrenstufe ≥ 4 ist deshalb jede Tour ausgeschlossen, bis die Grenzen gelockert werden.
 
-### Router (46-router.js) – günstigste Aufstiegsspur
-`Router.route(points:[{lat, lon}], {onProgress(f 0–1), signal}) → Promise<{line, …}>` (A* über Raster `CFG.router.cellM`; Kosten: Gehzeit, Spitzkehren, Steilheit, Risiko nach GRM; Abschnitte höchstens `maxSpanM`; Abbruch über `signal`, Fehler «Abgebrochen»,
-«Gebiet zu gross», «Kein Weg gefunden»). ViewRoute rechnet je Abschnitt (zwei aufeinanderfolgende Punkte) und merkt das Ergebnis; nach einer Änderung (Wegpunkt) nur die betroffenen Abschnitte, gedrosselt (`CFG.route.solveDelayMs`).
+### Router (46-router.js) – günstigste Aufstiegsspur, zweistufig
+`Router.route(points:[{lat, lon}], {onProgress(f 0–1), signal, track}) → Promise<{line, base, turns:[{lat, lon, i}], overSteps, …}>`
+- **Stufe 1 (Routenwahl)**: A* über Raster `CFG.router.cellM` (Kosten: Gehzeit, Steilheit, Risiko nach GRM; Abschnitte höchstens `maxSpanM`); Ergebnis `base` (Linie ohne Spuranlage).
+- **Stufe 2 (Spuranlage)**: wo `base` steiler als `maxDeg` steigt, wird die Spur in einem Korridor um `base` als Zickzack mit Spitzkehren neu gelegt (Hybrid-A* mit Kurs; Kosten Länge × Neigungsfaktor, Richtungswechsel, Kehrenstrafe, Risiko; in rotem Gelände keine Kehren).
+  Ergebnis `line` (die Spur) und `turns` (Lage der Spitzkehren; `i` = Index in `line`); `overSteps` = Stücke, die trotz Kehren steiler als `maxDeg + overDeg` bleiben.
+  Vorgaben im Router (`TRACK`), überschreibbar über `CFG.router.track = {maxDeg, corridorM, minLegM, kehreM, redRunM, minPieceM}` und `opts.track`; `track: false` → nur Stufe 1 (`line` = `base`, `turns` leer).
+- Abbruch über `signal`, Fehler «Abgebrochen», «Gebiet zu gross», «Kein Weg gefunden». ViewRoute rechnet je Abschnitt (zwei aufeinanderfolgende Punkte) und merkt das Ergebnis (Schlüssel enthält die Spuranlage); nach einer Änderung (Wegpunkt) nur die betroffenen Abschnitte, gedrosselt (`CFG.route.solveDelayMs`).
+- ViewRoute zeigt die Spur als optimierte Linie, die Kehren als kleine Punkte (`MapView.tour(…, {turns})`, ab `CFG.timeline.turnZoom`), in der Tabelle die Zeile «Spitzkehren»; Schalter «Spur mit Spitzkehren» (`U.store 'route.track'`, Standard an) → aus: `track: false`. Zeit und Risiko stets aus `Tour.analyze` der gezeigten Linie.
+
+### Timeline (56-ui-timeline.js) – Fahrplan der Tour, ohne Zustand
+Eine Linie aus `Tour.analyze` als Fahrplan (Start → Abschnitte nach Zone → Schlüsselstellen → Gipfel, mit Uhrzeit ab Startzeit; er endet am Gipfel). Abschnitte, Linie (`MapView.tour`) und Zonenband des Profils sind dieselben (`Risk.sections`, `CFG.timeline.minSectionM`).
+- `cruxes(an) → [{n, c, zone, i, s}]`: nur **orange und rote** Stellen bis zum Gipfel, nummeriert ab 1; diese Nummern stehen überall gleich (Fahrplan, Profil, Karte, 3D). Grüne steile Stellen (≥ 30°) haben keine Nummer und stehen nur im Fahrplan als Zeile «steile Stelle, grün».
+- `build(an, {startMs, alt}) → {items, cruxes, top}`; Zeilen `kind` `start | leg | crux | steep | summit`. Benachbarte Stellen (Abstand < `CFG.timeline.mergeGapM`, gleiche Ampel, Exposition ± `mergeAspectDeg`) bilden **eine** Zeile (`crux`: `n … n1`, `count`, Länge gesamt, grösste Neigung); `alt` (Samples der anderen Linie) fügt «Alternative» hinzu.
+- `html(tl, sel) → HTML` (Zeilen `<button data-fp="k">`; Begründung einzeilig, ganzer Text bei Antippen), `rowOf(tl, n)` (Zeile, die die Nummer n enthält), `isSpan(item)`, `startMs(day, start)`, `day()`, `topOf(an)`.
+- `button3d(cls)`, `open3d(an, name)` → `View3D.open` mit den Schlüsselstellen `{n, zone, i, i0, i1, d0, d1, r, maxSteep, aspect, elev, lat, lon, why, short, rec}`.
+Detail (69) und Route planen (70) rufen `build`/`html` auf und verdrahten das Antippen (Abschnitt auf Karte und Profil hervorheben) selbst.
+
+### View3D (72-view-3d.js) – 3D-Ansicht einer Tour
+`View3D.open({line, samples?, cruxes?, name?})`, `close()`, `isOpen()`. Vollbild-Overlay (`position: fixed`, im iframe der App über dem Inhalt unter der Kopfzeile) mit Schliessen-Kreuz, Kompass (`Icons.ui('compass')`), Ebenen (Karte, Luftbild, Hangneigung), Abflug (`Abfliegen`, 1×/2×/4×) und Profilstreifen (ziehen setzt die Position).
+CesiumJS (`CFG.view3d.cesium`) wird erst beim ersten Öffnen nachgeladen (nicht Teil der Datei; Fehler → «Erneut versuchen»); Gelände swisstopo Terrain Service (Quantized Mesh), Bilder `CFG.wmts` – kein Token. Alle Konstanten in `CFG.view3d`. Ausserhalb der Schweiz und ohne WebGL: Hinweis statt Ansicht.
+Nur ein `history`-Eintrag (Browser-Zurück schliesst). Schlüsselstellen mit `lat, lon, n, zone, maxSteep` als nummerierte Marker (Farbe nach Ampel).
 
 ### Seiten (65–70) und Panels (60, 63, 64)
 Jede Seite `{mount, show, hide, detent, …}` (siehe Sheet), eine eigene Kartenschicht (Marker-IDs mit festem Präfix: `tr-pin-`, `tr-hl`, `dt-*`, `rt-*`) und räumt sie in `hide()` ab.
-Route planen (70): Parameter `{id}` (SAC-Route aus `Search.result`), `{saved}`, `{mode:'draw'}`, `{mode:'import'}`; Linien über Klassen `.rt-*` (Farben nur in CSS); Umschalter «Optimiert · SAC · Beide» schwebt über der Karte; Konstanten `CFG.route`.
+Route planen (70): Parameter `{id}` (SAC-Route aus `Search.result`), `{saved}`, `{mode:'draw'}`, `{mode:'import'}`; «Übernehmen» übergibt die optimierte Spur (`line` mit Spitzkehren); Linien über Klassen `.rt-*` (Farben nur in CSS); Umschalter «Optimiert · SAC · Beide» schwebt über der Karte; Konstanten `CFG.route`.
 Detail (69): Parameter `{id}` oder `{line, name, source?, savedId?, note?, url?, diff?}`; Zeitplan: Startzeit als `<select>` (`CFG.views.detail.startTimes`), gespeichert in `U.store 'plan.prefs'`; gespeicherte Touren in `U.store 'plan.saved'`.
 Start (65): Anzeige nur aus `'search:update'` und `U.store 'search'`; Änderungen gehen als `'search:set'` hinaus.
 

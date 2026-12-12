@@ -46,6 +46,11 @@
 @media (min-height: 800px) and (max-width: 899px) { .rt-tbl > * { padding-top: 5px; padding-bottom: 5px; } .rt-tbl > .h { padding-top: 8px; padding-bottom: 8px; } }
 @media (max-height: 839px) and (max-width: 899px) { .rt-why { order: 3; margin-top: 18px; } .rt-warnp { order: 3; } .rt-more { order: 4; } }
 
+/* Schalter «Spur mit Spitzkehren» */
+.rt-track { flex: none; }
+.rt-track[hidden] { display: none; }
+.rt-track .vrow { cursor: pointer; }
+
 /* Knöpfe (Entwurf: 44 px, Radius 12, weich + Primär) */
 .rt-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; font: 600 15px/20px var(--font); white-space: nowrap; }
 .rt-btn.soft { background: var(--acc-soft); color: var(--rt-soft-ink); }

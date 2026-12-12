@@ -88,10 +88,10 @@ const ViewDetail = (() => {
     if (selRow < 0) return;
     const it = D.tl.items[selRow], sm = D.a.samples;
     if (!Sheet.wide && Sheet.detent === 'full') Sheet.setDetent('half');
-    if (it.kind === 'leg' || it.kind === 'crux') {
+    if (Timeline.isSpan(it)) {
       const part = sm.slice(it.a, it.e + 1);
       MapView.halo(M.focus, part);
-      MapView.fit(part, { maxZoom: it.kind === 'crux' ? DC.cruxZoom : DC.fitMax });
+      MapView.fit(part, { maxZoom: it.kind !== 'leg' ? DC.cruxZoom : DC.fitMax });
       if (prof) prof.focus(sm[it.a].d, sm[it.e].d);
     } else {
       const p = sm[it.i];
@@ -313,12 +313,12 @@ const ViewDetail = (() => {
     clearMap();
     MapView.tour(M.route, a.samples, {
       cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })),
-      onCrux: (n) => { const k = D.tl.items.findIndex((it) => it.kind === 'crux' && it.n === n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, { scroll: true }); } },
+      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, { scroll: true }); } },
     });
     if (a.start) MapView.marker(M.start, a.start, '<div class="dt-start"></div>', { size: [14, 14] });
     if (a.summit) MapView.marker(M.summit, a.summit, `<div class="mk-icon dt-peak" title="Höchster Punkt">${Icons.icon('mountain', 16)}</div>`, { size: [28, 28] });
     if (fit) MapView.fit(a.samples.filter((s) => !s.gap), { maxZoom: DC.fitMax });
-    if (selRow >= 0) { const it = D.tl.items[selRow]; if (it && (it.kind === 'leg' || it.kind === 'crux')) MapView.halo(M.focus, a.samples.slice(it.a, it.e + 1)); }
+    if (selRow >= 0) { const it = D.tl.items[selRow]; if (it && Timeline.isSpan(it)) MapView.halo(M.focus, a.samples.slice(it.a, it.e + 1)); }
   }
 
   /* ── Aufbau ── */

@@ -118,7 +118,7 @@ const CFG = (() => {
     },
     /* Tourenlinie, Profil und Fahrplan (Timeline, MapView.tour, Charts.profile): Abschnitte nach Zone kürzer als minSectionM werden
        mit dem Nachbarn vereint; Fahrplan lässt Abschnitte unter minLegM weg; Zonenpunkte und Richtungspfeile (alle arrowEveryM m) ab Zoomstufe arrowZoom. */
-    timeline: { minSectionM: 60, minLegM: 80, mergeGapM: 150, mergeAspectDeg: 45, arrowEveryM: 450, arrowZoom: 13, lineW: 5, casingExtra: 4, haloExtra: 10, dotPx: 4, cruxPx: 24, arrowPx: 14, laneH: 20, cruxLaneGapPx: 20 },
+    timeline: { minSectionM: 60, minLegM: 80, mergeGapM: 150, mergeAspectDeg: 45, arrowEveryM: 450, arrowZoom: 13, turnZoom: 14, turnPx: 3.5, lineW: 5, casingExtra: 4, haloExtra: 10, dotPx: 4, cruxPx: 24, arrowPx: 14, laneH: 20, cruxLaneGapPx: 20 },
     risk: [
       { max: 1, name: 'geringes Risiko', color: '#3aa35b' },
       { max: 2, name: 'erhöhtes Risiko', color: '#f08c00' },
@@ -263,6 +263,7 @@ const CFG = (() => {
       eq: { distM: 50, upM: 10, min: 3, deg: 1, share: 0.01, r: 0.05 },   // Unterschiede darunter gelten als «gleich»
       warnLevel: 4,                      // ab dieser Gefahrenstufe Hinweis bei Rot-Anteil
       shareGain: 0.03,                   // so viel weniger Rot/Orange (Anteil) ist eine Erwähnung wert
+      trackStore: 'route.track',          // «Spur mit Spitzkehren» (U.store), Standard an
       views: [{ v: 'opt', label: 'Optimiert' }, { v: 'sac', label: 'SAC' }, { v: 'both', label: 'Beide' }],
     },
 
