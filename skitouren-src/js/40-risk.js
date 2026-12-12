@@ -109,14 +109,16 @@ const Risk = (() => {
   }
 
   /* Begründung und Empfehlung einer Schlüsselstelle aus ihren Daten (Wörter: CFG.grm.text, advice; keine Empfehlung bei grün).
-     why: «38° NO im Kernbereich Triebschnee bei Stufe 3 – rot ab 36°»; rec: «Verzicht empfohlen, sonst einzeln begehen». */
+     why: «38° NO im Kernbereich Triebschnee bei Stufe 3 – rot ab 36°»; short: «38° NO · Triebschnee, Kernbereich»; rec: «Verzicht empfohlen, sonst einzeln begehen». */
   function describe(c) {
     const T = G.text, asp = c.aspect != null ? ' ' + U.fmt.aspect(c.aspect) : '';
     const lvl = c.level ? ` ${T.level} ${c.level}${CFG.subLabel[c.sub] || ''}` : '';
     const prob = c.problem ? `${c.inCore ? T.core : T.outside} ${c.problem.label}${c.level ? ' bei' + lvl : ''}` : `${T.noProblem}${c.level ? ',' + lvl : ''}`;
     const lim = c.zone === 2 && c.hi != null ? ` – ${CFG.labels.zone[2]} ${T.from} ${U.fmt.deg(c.hi)}` : c.zone === 1 && c.lo != null ? ` – ${CFG.labels.zone[1]} ${T.from} ${U.fmt.deg(c.lo)}` : '';
     const adv = c.r == null ? null : G.advice.find((a) => c.r >= a.min);
-    return { why: `${U.fmt.deg(c.maxSteep)}${asp} ${prob}${lim}`, rec: adv ? adv.text : '' };
+    // short: eine Zeile (Handy): «38° NO · Triebschnee, Kernbereich» (Rest steht in why)
+    const short = `${U.fmt.deg(c.maxSteep)}${asp} · ${c.problem ? `${c.problem.label}, ${c.inCore ? T.coreShort : T.outsideShort}` : T.noProblemShort}`;
+    return { why: `${U.fmt.deg(c.maxSteep)}${asp} ${prob}${lim}`, short, rec: adv ? adv.text : '' };
   }
 
   /* Weicht die andere Linie dieser Schlüsselstelle aus? Nächster Punkt der anderen Linie zur Mitte der Stelle; liegt er mindestens CFG.grm.detourM

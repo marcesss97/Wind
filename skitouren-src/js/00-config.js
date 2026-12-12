@@ -108,7 +108,7 @@ const CFG = (() => {
       detourGain: 0.3,   // … und ist um so viel geringer im Risiko
       /* Hinweis zur Schlüsselstelle (Risk.describe): Wörter der Begründung und Empfehlung nach Risikowert rx (grösster passender min zuerst).
          Inhalt sinngemäss nach Merkblatt «Achtung Lawinen!»: orange = detaillierte Beurteilung, defensives Verhalten; rot = Verzicht empfohlen. */
-      text: { core: 'im Kernbereich', outside: 'ausserhalb des Kernbereichs', noProblem: 'ohne Lawinenproblem im Bulletin', level: 'Stufe', from: 'ab' },
+      text: { core: 'im Kernbereich', outside: 'ausserhalb des Kernbereichs', noProblem: 'ohne Lawinenproblem im Bulletin', coreShort: 'Kernbereich', outsideShort: 'ausserhalb Kern', noProblemShort: 'ohne Problem', level: 'Stufe', from: 'ab' },
       advice: [
         { min: 3, text: 'Meiden oder umgehen' },
         { min: 2, text: 'Verzicht empfohlen, sonst einzeln begehen' },
@@ -118,7 +118,7 @@ const CFG = (() => {
     },
     /* Tourenlinie, Profil und Fahrplan (Timeline, MapView.tour, Charts.profile): Abschnitte nach Zone kürzer als minSectionM werden
        mit dem Nachbarn vereint; Fahrplan lässt Abschnitte unter minLegM weg; Zonenpunkte und Richtungspfeile (alle arrowEveryM m) ab Zoomstufe arrowZoom. */
-    timeline: { minSectionM: 60, minLegM: 80, arrowEveryM: 450, arrowZoom: 13, lineW: 5, casingExtra: 4, haloExtra: 10, dotPx: 4, cruxPx: 24, arrowPx: 14, laneH: 20, cruxLaneGapPx: 20 },
+    timeline: { minSectionM: 60, minLegM: 80, mergeGapM: 150, mergeAspectDeg: 45, arrowEveryM: 450, arrowZoom: 13, lineW: 5, casingExtra: 4, haloExtra: 10, dotPx: 4, cruxPx: 24, arrowPx: 14, laneH: 20, cruxLaneGapPx: 20 },
     risk: [
       { max: 1, name: 'geringes Risiko', color: '#3aa35b' },
       { max: 2, name: 'erhöhtes Risiko', color: '#f08c00' },
