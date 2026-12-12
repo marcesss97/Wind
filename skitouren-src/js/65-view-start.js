@@ -1,10 +1,11 @@
 /* ══════════════════════════ 65 · Ansicht «Start» (Sheet-Seite) ══════════════════════════
    Suchfeld, Chip-Reihe (Ausgangsort, Tag, Schnee, Filter), die besten Touren des Suchauftrags, «Meine Touren»,
    Route zeichnen / GPX importieren, Hilfsmittel (Lage, Vor Ort, Wissen).
-   Daten: U.bus 'search:update' {origin, goal, km, day, mode, results:[{id, name, total, cond, aspect, travelMin, travelMode, ascM, cls, level, excluded}], progress}
+   Zeile: Risikokachel (Index R mit Ampel) links, Bedingungen 0–100 rechts (zwei getrennte Werte); Reihenfolge = Finder.compare.
+   Daten: U.bus 'search:update' {origin, goal, km, day, mode, results:[{id, name, total (Bedingungen), R, cls (Ampel), cond, aspect, travelMin, travelMode, ascM, level, excluded}], progress}
    und U.store 'search' {mode, origin|goal {label, lat, lon, kind}, km, day}. Änderungen gehen als 'search:set' hinaus. */
 const ViewStart = (() => {
-  const VC = CFG.views.start;                              // show, scoreSteps, days, defaultDay, prefs, prefChip, source, modeLabel
+  const VC = CFG.views.start;                              // show, days, defaultDay, prefs, prefChip, source, modeLabel
   const SHOW = VC.show, DAYS = VC.days, DEFAULT_DAY = VC.defaultDay, PREFS = VC.prefs, PREF_CHIP = VC.prefChip, SOURCE = VC.source;
   const STORE = CFG.search.store.req;
 
@@ -34,7 +35,6 @@ const ViewStart = (() => {
   }
 
   /* ── Trefferliste (beste 3) ── */
-  const scoreClass = (t) => (VC.scoreSteps.find(([min]) => t >= min) || [0, 's1'])[1];
   const aspectText = (a) => (typeof a === 'number' ? U.fmt.aspect(a) : a ? (CFG.aspectDe[a] || String(a)) : '');
   function sub(r) {
     const travel = Number.isFinite(r.travelMin) ? `${U.fmt.dur(r.travelMin)} ${VC.modeLabel[r.travelMode === 'pt' ? 'pt' : 'car']}` : '';
@@ -42,16 +42,15 @@ const ViewStart = (() => {
     return [r.cond && (CFG.cond.short[r.cond.type] || r.cond.label), aspectText(r.aspect), travel, asc].filter(Boolean).map((t) => t.replace(/ /g, '\u00a0')).join(' · ');   // Umbruch nur zwischen den Angaben
   }
   function tourRow(r) {
-    const risk = CFG.risk[r.cls];
     return `<button type="button" class="vrow" data-tour="${U.esc(r.id)}">
-      <span class="score ${scoreClass(r.total)}" aria-label="${Math.round(r.total)} Punkte">${Math.round(r.total)}</span>
+      ${Blocks.riskTile(r.R, r.cls)}
       <span class="vtext"><b>${U.esc(r.name)}</b><span class="vsub2">${U.esc(sub(r))}</span></span>
-      ${risk ? `<span class="rdot r${r.cls}" role="img" aria-label="${U.esc(risk.name)}"></span>` : ''}</button>`;
+      ${Blocks.condNum(r.total)}</button>`;
   }
   function renderList() {
     const s = stored() || {}, day = DAYS[dayOf()] || DAYS[DEFAULT_DAY];
     const hasSearch = !!(s.origin || s.goal);
-    const all = update && Array.isArray(update.results) ? update.results.filter((r) => !r.excluded).sort((a, b) => b.total - a.total) : [];
+    const all = update && Array.isArray(update.results) ? update.results.filter((r) => !r.excluded && r.total != null).sort(Finder.compare) : [];
     const pr = update && update.progress, running = pr && pr.total > pr.done + (pr.failed || 0);
     let h = '';
     if (!hasSearch) {
@@ -184,5 +183,5 @@ const ViewStart = (() => {
   }
   const detent = () => (update && update.results && update.results.some((r) => !r.excluded) ? 'half' : 'peek');
 
-  return { mount, show, detent, hide() {}, grabber: true, scoreClass };
+  return { mount, show, detent, hide() {}, grabber: true };
 })();

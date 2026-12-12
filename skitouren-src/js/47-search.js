@@ -57,7 +57,7 @@ const Search = (() => {
       total: ev.total, base: ev.base, excluded: ev.excluded, reasons,
       cond: { type: ev.cond.type, label: ev.cond.label }, aspect: ev.cond.aspect,
       travelMin: travel.has(r.id) ? travel.get(r.id) : null, travelMode,
-      ascM: f.asc, upMin: f.upMin, maxSteep: f.maxSteep, cls: a.assess.cls,
+      ascM: f.asc, upMin: f.upMin, maxSteep: f.maxSteep, cls: a.assess.cls, R: a.assess.r, share: a.assess.share,
       lat: top.lat, lon: top.lon, start: { lat: a.start.lat, lon: a.start.lon }, line: a.line,
       goalDist: req && req.goal && req.mode === 'goal' ? Math.round(U.geo.dist(req.goal, top)) : null,
     };
@@ -66,7 +66,7 @@ const Search = (() => {
   function build() {
     const gid = regionGoalId();
     const all = cands.filter((c) => { if (gid == null) return true; const x = Finder.result(c.route.id); return !x || !x.a || x.regionId === gid; }).map(entryOf);
-    const done = all.filter((e) => e.total != null).sort((a, b) => (a.excluded - b.excluded) || b.total - a.total || a.cls - b.cls || a.name.localeCompare(b.name));
+    const done = all.filter((e) => e.total != null).sort((a, b) => Finder.compare(a, b) || a.name.localeCompare(b.name));
     const pending = all.filter((e) => e.pending), failed = all.filter((e) => e.failed);
     const pr = Finder.progress(routesOf());
     return {
@@ -106,7 +106,7 @@ const Search = (() => {
   // Beste Routen nach bisheriger Bewertung (für ÖV): nicht ausgeschlossene zuerst
   function topRoutes(n) {
     return cands.filter((c) => evalMap.has(c.route.id))
-      .sort((a, b) => (evalMap.get(a.route.id).excluded - evalMap.get(b.route.id).excluded) || evalMap.get(b.route.id).total - evalMap.get(a.route.id).total)
+      .sort((a, b) => Finder.compare(evalMap.get(a.route.id), evalMap.get(b.route.id)))
       .slice(0, n);
   }
   async function loadTravel(my, { reset = false } = {}) {

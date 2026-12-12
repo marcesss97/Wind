@@ -1,0 +1,91 @@
+/* ══════════ Bewertung, Tourenlinie und Fahrplan (Timeline 56, MapView.tour, Charts.profile, Blocks.riskTile/condNum) ══════════
+   Zwei getrennte Werte: Risiko = Index R mit Ampel (Klasse r0 grün, r1 orange, r2 rot; Tokens --zone0…2), Bedingungen = Schnee 0–100.
+   Farben nur über Tokens (styles.css: --zone0…2, --zoneN-ink, --zoneN-bg); die Karte bleibt in beiden Themen hell (--map-ink, --map-white). */
+
+/* Risikokachel (Listen) und Bedingungen */
+.rk { --zc: var(--nolevel); --zt: #fff; flex: none; display: flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 5px; border-radius: 12px; background: var(--zc); color: var(--zt); font-size: 17px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rk.r0 { --zc: var(--zone0); } .rk.r1 { --zc: var(--zone1); --zt: var(--map-ink); } .rk.r2 { --zc: var(--zone2); }
+.cn { flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 56px; }
+.cn b { font-size: 17px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cn small { font-size: 10px; line-height: 12px; letter-spacing: .02em; color: var(--muted); }
+
+/* Detail: Bewertung in zwei Karten */
+.rk-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rk-card { --zc: var(--ink); display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 10px 12px 12px; border-radius: 14px; background: var(--group); }
+.rk-card.r0 { --zc: var(--zone0-ink); background: var(--zone0-bg); } .rk-card.r1 { --zc: var(--zone1-ink); background: var(--zone1-bg); } .rk-card.r2 { --zc: var(--zone2-ink); background: var(--zone2-bg); }
+.rk-card.cond { background: var(--sb, var(--group)); --zc: var(--si, var(--ink)); }
+.rk-l { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+.rk-big { font-size: 36px; line-height: 40px; font-weight: 700; color: var(--zc); font-variant-numeric: tabular-nums; }
+.rk-big small { margin-left: 3px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rk-w { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--zc); }
+.rk-bar { display: flex; gap: 1px; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--hair); }
+.rk-bar i { display: block; min-width: 2px; }
+.rk-bar i.z0 { background: var(--zone0); } .rk-bar i.z1 { background: var(--zone1); } .rk-bar i.z2 { background: var(--zone2); }
+.rk-s { margin-top: 4px; font-size: 11px; line-height: 15px; color: var(--ink-2); }
+
+/* Tourenlinie auf der Karte: weisser Rand, Abschnitte nach Zone, Zonenwechsel als Punkte, Pfeile, Schlüsselstellen */
+path.tl-casing { fill: none; stroke: var(--map-white); stroke-opacity: 1; }
+path.tl-seg { fill: none; stroke-opacity: 1; }
+path.tl-seg.z0 { stroke: var(--zone0); } path.tl-seg.z1 { stroke: var(--zone1); } path.tl-seg.z2 { stroke: var(--zone2); }
+path.tl-dot { fill: var(--map-white); fill-opacity: 1; stroke: var(--map-ink); stroke-opacity: .8; stroke-width: 1.5px; }
+path.tl-turn { fill: var(--map-ink); fill-opacity: .85; stroke: var(--map-white); stroke-opacity: 1; stroke-width: 1.4px; }
+path.tl-halo { fill: var(--acc); fill-opacity: .4; stroke: var(--acc); stroke-opacity: .42; }
+.tl-arrow { pointer-events: none; }
+.tl-arrow svg { display: block; overflow: visible; }
+.tl-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tl-arrow path.o { stroke: var(--map-ink); stroke-opacity: .5; stroke-width: 3.6; }
+.tl-arrow path.w { stroke: var(--map-white); stroke-width: 1.9; }
+.tl-pin { --pc: var(--zone0); --pt: var(--map-white); box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--pc); color: var(--pt); border: 2.5px solid var(--map-white); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; }
+.tl-pin.z1 { --pc: var(--zone1); --pt: var(--map-ink); } .tl-pin.z2 { --pc: var(--zone2); }
+
+/* Profil: Schlüsselstellen über dem Diagramm, hervorgehobener Abschnitt, Wischen (Berührung bleibt für senkrechtes Scrollen frei) */
+.ch-cx line { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 2; opacity: .55; }
+.ch-cx circle { fill: var(--zone0); stroke: var(--surface); stroke-width: 1.5; }
+.ch-cx text { fill: var(--map-white); font-size: 11px; font-weight: 700; }
+.ch-cx.z1 circle { fill: var(--zone1); } .ch-cx.z1 text { fill: var(--map-ink); }
+.ch-cx.z2 circle { fill: var(--zone2); }
+.ch-hit { touch-action: pan-y; cursor: crosshair; }
+
+/* Fahrplan: Zeit | Linie | Inhalt; die Linie läuft in der Zonenfarbe durch die Zeilen (wie die Linie eines ÖV-Fahrplans) */
+.fp { display: flex; flex-direction: column; }
+.fp-row { --zc: var(--nolevel); --zi: var(--ink-2); display: grid; grid-template-columns: 40px 24px minmax(0, 1fr); column-gap: 8px; width: 100%; padding: 0 4px 0 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; text-align: left; }
+.fp-row.z0 { --zc: var(--zone0); --zi: var(--zone0-ink); } .fp-row.z1 { --zc: var(--zone1); --zi: var(--zone1-ink); } .fp-row.z2 { --zc: var(--zone2); --zi: var(--zone2-ink); }
+.fp-row:active { background: var(--fill); }
+.fp-row[aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--acc); }
+.fp-t { padding-top: 9px; font-size: 12px; line-height: 18px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fp-rail { position: relative; }
+.fp-rail::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 5px; margin-left: -2.5px; background: var(--zc); }
+.fp-start .fp-rail::before { top: 16px; }
+.fp-summit .fp-rail::before { bottom: auto; height: 16px; }
+.fp-node { position: absolute; left: 50%; top: 6px; width: 18px; height: 18px; margin-left: -9px; border: 3.5px solid var(--zc); border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.fp-summit .fp-node { width: 24px; height: 24px; margin-left: -12px; top: 5px; border: 0; background: var(--ink); color: var(--surface); }
+.fp-summit .fp-node .icon { width: 14px; height: 14px; }
+.fp-num { position: absolute; left: 50%; top: 6px; width: 26px; height: 26px; margin-left: -13px; border: 2.5px solid var(--group); border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--zc); color: var(--map-white); font-size: 13px; line-height: 1; font-weight: 700; font-style: normal; }
+.fp-row.z1 .fp-num { color: var(--map-ink); }
+.fp-row[aria-pressed="true"] .fp-num { border-color: var(--surface); }
+.fp-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 7px 0 9px; }
+.fp-start .fp-c, .fp-summit .fp-c { justify-content: flex-start; padding-top: 6px; }
+.fp-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.fp-ch b { font-size: 15px; line-height: 22px; font-weight: 700; }
+.fp-el { font-size: 13px; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fp-leg { min-height: 36px; }
+.fp-leg .fp-c { justify-content: center; padding: 6px 0; }
+.fp-lt { font-size: 13px; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fp-risk { flex: none; padding: 1px 9px; border-radius: 11px; background: var(--zc); color: var(--map-white); font-size: 12px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fp-row.z1 .fp-risk { color: var(--map-ink); }
+.fp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.fp-chips span { padding: 0 7px; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-strong); font-size: 12px; line-height: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fp-why { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.fp-more { display: none; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.fp-row[aria-pressed="true"] .fp-why { display: none; }
+.fp-row[aria-pressed="true"] .fp-more { display: block; }
+.fp-num.grp { width: auto; min-width: 26px; padding: 0 6px; border-radius: 13px; transform: translateX(-50%); margin-left: 0; font-size: 11px; white-space: nowrap; }
+.fp-st { min-height: 32px; }
+.fp-st .fp-c { justify-content: center; padding: 5px 0; }
+.fp-st .fp-lt { font-size: 12px; line-height: 16px; }
+.fp-tick { position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 3px; transform: rotate(45deg); background: var(--zone0); border: 2px solid var(--surface); box-sizing: border-box; }
+.fp-rec { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--zi); }
+.fp-rec .ui-ic { flex: none; margin-top: 2px; }
+.fp-alt { display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--ok-bg); font-size: 12px; line-height: 16px; color: var(--ink); }
+.fp-alt .ui-ic { flex: none; color: var(--success); }
+@media (prefers-reduced-motion: no-preference) { .fp-row { transition: background-color .15s; } }

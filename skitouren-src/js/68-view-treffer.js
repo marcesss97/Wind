@@ -3,7 +3,8 @@
    results[], excluded, candidates, travelMode, regions[]).
    Sheet: Zusammenfassungsleiste (Ort · km · Tag → wohin, Filter N → filter), Kopf «N Touren» mit Sortierung (Pull-down-Menü),
    Fortschrittsbalken, Karten je Tour, Abschnitt «N ausgeschlossen» (zugeklappt), Hinweise (alles ausgeschlossen, Fehler).
-   Karte: Regionsflächen (Gefahrenstufenfarbe), Tour-Marker mit Punktzahl (Farbe nach Risikoklasse, ausgeschlossene grau und klein), Suchgebiet.
+   Karte: Regionsflächen (Gefahrenstufenfarbe), Tour-Marker mit Risikoindex R (Ampelfarbe; ausgeschlossene grau und klein), Suchgebiet.
+   Karte der Liste: Kachel = Risikoindex mit Ampel, daneben Bedingungen 0–100 (zwei getrennte Werte); Sortierung «Empfehlung» = Finder.compare.
    Marker antippen: Liste scrollt zur Karte der Tour und hebt sie hervor; zweites Antippen öffnet das Detail. Konstanten: CFG.views.treffer. */
 const ViewTreffer = (() => {
   const TC = CFG.views.treffer, DAYS = CFG.views.start.days, MODE = CFG.views.start.modeLabel;
@@ -16,7 +17,6 @@ const ViewTreffer = (() => {
   if (!TC.sorts.some((s) => s.k === sortKey)) sortKey = TC.sorts[0].k;
 
   const reqKey = () => (st && st.req ? JSON.stringify([st.req.mode, st.req.origin, st.req.goal, st.req.km, st.req.day]) : '');
-  const scoreCls = (t) => ViewStart.scoreClass(t);
   const aspectText = (a) => (typeof a === 'number' ? U.fmt.aspect(a) : a ? CFG.aspectDe[a] || String(a) : '');
   const isRunning = () => !!st && (st.status.routes === 'loading' || st.status.regions === 'loading' || st.progress.total > st.progress.done + st.progress.failed);
 
@@ -31,17 +31,17 @@ const ViewTreffer = (() => {
   }
   const num = (v, dflt) => (v == null || !Number.isFinite(v) ? dflt : v);
   const SORTERS = {
-    rec: (a, b) => b.total - a.total,
+    rec: Finder.compare,
     travel: (a, b) => num(a.travelMin, Infinity) - num(b.travelMin, Infinity),
     asc: (a, b) => num(a.ascM, Infinity) - num(b.ascM, Infinity),
     snow: (a, b) => num(snowOf(b), -1) - num(snowOf(a), -1),
   };
-  const sortList = (list) => [...list].sort((a, b) => SORTERS[sortKey](a, b) || b.total - a.total || a.name.localeCompare(b.name, 'de'));
+  const sortList = (list) => [...list].sort((a, b) => SORTERS[sortKey](a, b) || Finder.compare(a, b) || a.name.localeCompare(b.name, 'de'));
 
   /* ── Karten ── */
   function tags(e) {
     const t = [];
-    if (e.cond) t.push(`<span class="tr-snow t-${esc(e.cond.type)}">${esc(e.cond.label)}</span>`);
+    if (e.cond) t.push(`<span class="tr-snow t-${esc(e.cond.type)}" aria-label="${esc(e.cond.label)}, Bedingungen ${Math.round(e.total)} von 100">${esc(e.cond.label)}<b>${Math.round(e.total)}</b></span>`);
     if (sortKey === 'snow' && snowOf(e) != null) t.push(`<span class="tr-tag">${U.fmt.num(snowOf(e))} cm / ${TC.snowDays} T</span>`);
     const asp = aspectText(e.aspect);
     if (asp) t.push(`<span class="tr-tag">${esc(asp)}</span>`);
@@ -50,10 +50,10 @@ const ViewTreffer = (() => {
     if (Number.isFinite(e.upMin)) t.push(`<span class="tr-tag">${esc(U.fmt.dur(e.upMin))}</span>`);
     return t.join('');
   }
-  // Risikozone der Route in Worten: «Risiko grün» (Reihenfolge wie CFG.risk)
-  const riskWord = (cls) => CFG.labels.zone[cls];
+  // Anteil rotes Gelände als Marke (nur wenn vorhanden)
   function riskTag(e) {
-    return CFG.risk[e.cls] ? `<span class="tr-tag" title="${esc(CFG.risk[e.cls].name)}"><i class="tr-rdot r${e.cls}"></i>Risiko ${riskWord(e.cls)}</span>` : '';
+    const red = e.share ? Math.round(e.share[2] * 100) : 0;
+    return red >= 1 ? `<span class="tr-tag" title="Anteil der Strecke im roten Gelände"><i class="tr-rdot r2"></i>${red} % rot</span>` : '';
   }
   function card(e) {
     // zweite Zeile: Route (Ausgangsort, «Von Klosters Dorf über Schlappin») vor Region und Schwierigkeit – gleichnamige Touren bleiben so unterscheidbar
@@ -61,15 +61,15 @@ const ViewTreffer = (() => {
     const why = e.reasons && e.reasons.length ? `<span class="tr-why">${Icons.ui('warn', 14)}<span>${esc(e.reasons[0])}${e.reasons.length > 1 ? ` <em>+${e.reasons.length - 1}</em>` : ''}</span></span>` : '';
     const lv = e.level ? `<span class="tr-lv lv-${e.level}" role="img" aria-label="Gefahrenstufe ${e.level}">${e.level}</span>` : '';
     return `<button type="button" class="tr-card${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}">
-      <span class="tr-row"><span class="score ${scoreCls(e.total)}" aria-label="${Math.round(e.total)} Punkte">${Math.round(e.total)}</span>
+      <span class="tr-row">${Blocks.riskTile(e.R, e.cls)}
         <span class="tr-main"><b>${esc(e.name)}</b>${sub ? `<span class="tr-sub">${esc(sub)}</span>` : ''}</span>${lv}</span>
       <span class="tr-tags">${tags(e)}${riskTag(e)}</span>${why}</button>`;
   }
   function exRow(e) {
-    return `<button type="button" class="tr-ex${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}"><span class="score ex" aria-label="${Math.round(e.total)} Punkte">${Math.round(e.total)}</span>
+    return `<button type="button" class="tr-ex${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}">${Blocks.riskTile(e.R, e.cls, 'ex')}
       <span class="tr-main"><b>${esc(e.name)}</b><span class="tr-bad">${esc((e.reasons && e.reasons[0]) || 'Ausserhalb der Grenzen')}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
   }
-  const skeleton = () => `<div class="tr-card sk" aria-hidden="true"><span class="tr-row"><span class="score skel"></span><span class="tr-main"><i class="skel"></i><i class="skel s"></i></span></span><span class="tr-tags"><i class="skel t"></i><i class="skel t"></i><i class="skel t"></i></span></div>`;
+  const skeleton = () => `<div class="tr-card sk" aria-hidden="true"><span class="tr-row"><span class="rk skel"></span><span class="tr-main"><i class="skel"></i><i class="skel s"></i></span></span><span class="tr-tags"><i class="skel t"></i><i class="skel t"></i><i class="skel t"></i></span></div>`;
 
   /* ── Hinweise ── */
   function notes(done, fresh) {
@@ -166,7 +166,7 @@ const ViewTreffer = (() => {
 
   /* ── Karte ── */
   function pinHtml(e, hl) {
-    return e.excluded ? `<div class="tr-pin ex${hl ? ' hl' : ''}"></div>` : `<div class="tr-pin r${e.cls}${hl ? ' hl' : ''}">${Math.round(e.total)}</div>`;
+    return e.excluded ? `<div class="tr-pin ex${hl ? ' hl' : ''}"></div>` : `<div class="tr-pin r${e.cls}${hl ? ' hl' : ''}">${Risk.rText(e.R)}</div>`;
   }
   function drawPins() {
     if (!visible || !st) return;
@@ -174,11 +174,11 @@ const ViewTreffer = (() => {
     st.results.filter((e) => e.total != null && Number.isFinite(e.lat)).forEach((e) => want.set(e.id, e));
     for (const id of [...pins.keys()]) if (!want.has(id)) { MapView.clear(PIN + id); pins.delete(id); }
     for (const [id, e] of want) {
-      const hl = id === selId, sig = `${e.excluded}|${e.cls}|${Math.round(e.total)}|${hl}`;
+      const hl = id === selId, sig = `${e.excluded}|${e.cls}|${Risk.rText(e.R)}|${hl}`;
       if (pins.get(id) === sig) continue;
-      const size = e.excluded ? [16, 16] : [30, 30];
+      const size = e.excluded ? [16, 16] : [38, 26];
       const m = MapView.marker(PIN + id, { lat: e.lat, lon: e.lon }, pinHtml(e, hl), { size, onClick: () => onPin(id) });
-      if (m && m.setZIndexOffset) m.setZIndexOffset(hl ? 2000 : e.excluded ? 0 : 500 + Math.round(e.total));
+      if (m && m.setZIndexOffset) m.setZIndexOffset(hl ? 2000 : e.excluded ? 0 : 500 + Math.round(e.total) - (e.cls || 0) * 100);
       pins.set(id, sig);
     }
   }

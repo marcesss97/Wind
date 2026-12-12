@@ -3,7 +3,8 @@
    · Eignung aller Bulletin-Regionen (Conditions.forRegion) und die Regionen im Umkreis,
    · Routen im Umkreis, nach Region und Distanz geordnet (CFG.cond.rank),
    · Warteschlange der Routenauswertung (Tour.analyze, CFG.finder.parallel gleichzeitig, Ergebnis je Route gemerkt),
-   · Gesamtpunktzahl einer Tour = Schneequalität × Risikofaktor (CFG.cond.rank) × Filterfaktor (Filter.check),
+   · Bewertung einer Tour = zwei getrennte Werte: Risiko (Routenindex R mit Ampel, Risk.assess) und Bedingungen (Schneequalität × Filterfaktor), nie verrechnet;
+     Reihenfolge «Empfehlung» = compare (Ampel, dann Bedingungen),
    · Tourfakten (facts) und Anreise (travelFor) für den Filter.
    Hinweis zur Ladereihenfolge: 44-filter.js wird nach diesem Modul geladen; Finder benutzt Filter nur zur Laufzeit
    (innerhalb von Funktionen), nie beim Laden des Moduls. Das ist zulässig, weil alle Module in einem Script stehen.
@@ -79,15 +80,17 @@ const Finder = (() => {
   function forgetFailed(routes) { routes.forEach((r) => { const x = results.get(r.id); if (x && x.error) results.delete(r.id); }); }
 
   /* ── Bewertung einer ausgewerteten Tour ── */
-  // Risikofaktor nach Zone der Route (CFG.cond.rank.risk)
-  const riskFactor = (a) => RK.risk[Math.min(a.assess.cls, RK.risk.length - 1)];
+  /* Empfehlung: ausgeschlossene zuletzt, dann Ampel (grün vor orange vor rot), innerhalb nach Bedingungen (höher zuerst), dann nach Index R.
+     a, b: Einträge der Suche oder Ergebnisse von evaluate (Felder excluded, cls, total, R). */
+  const num = (v, d) => (v == null || !Number.isFinite(v) ? d : v);
+  const compare = (a, b) => (Number(!!a.excluded) - Number(!!b.excluded)) || (num(a.cls, 9) - num(b.cls, 9)) || (num(b.total, -1) - num(a.total, -1)) || (num(a.R, 99) - num(b.R, 99));
 
   /* Tourfakten für Filter.check aus einem Tour.analyze-Ergebnis a.
      opts = {day, cond (bereits berechnetes Conditions.forTour, spart die zweite Rechnung)}; travelMin setzt der Aufrufer.
      Metrik-Punkt wie Conditions.forTour: Gipfel, Höhe Mitte des obersten Drittels, Hauptexposition dieses Drittels. */
   function facts(ctx, a, { day = 0, cond = null } = {}) {
     const ss = a.samples.filter((x) => x.elev != null);
-    const t = { asc: a.time.upM, upMin: a.time.upMin, travelMin: null, aspect: null, maxSteep: null, level: null, cls: a.assess.cls, m: null };
+    const t = { asc: a.time.upM, upMin: a.time.upMin, travelMin: null, aspect: null, maxSteep: null, level: null, cls: a.assess.cls, R: a.assess.r, m: null };
     // grösste Steilheit: Schlüsselstellen, sonst steilste Stelle der Samples (ohne Schlüsselstelle < 30°)
     const cr = a.assess.cruxes || [];
     if (cr.length) t.maxSteep = Math.max(...cr.map((c) => c.maxSteep));
@@ -107,17 +110,19 @@ const Finder = (() => {
     return t;
   }
 
-  /* → {cond (Conditions.forTour), total (0–100), base, facts, check (Filter.check), excluded}
+  /* → {cond (Conditions.forTour), total (Bedingungen 0–100), base (Schneequalität), R (Risikoindex), cls (Ampel 0–2), facts, check (Filter.check), excluded}
      opts = {day, pref (sonst Filter.get().pref), travelMin, filter (Zustand, sonst Filter.get())}
-     base = Schneequalität × Risikofaktor; total = round(base × check.factor); bei harter Verfehlung excluded (total bleibt). */
+     Bedingungen = Schneequalität × Filterfaktor; Abzüge der Risiko-Filter (CFG.finder.riskKeys, als Vorliebe) zählen hier nicht (das Risiko sortiert über die Ampel).
+     bei harter Verfehlung excluded (total bleibt). */
   function evaluate(ctx, a, opts = {}) {
     const st = opts.filter || Filter.get();
     const cond = Conditions.forTour(ctx, a, { ...opts, pref: opts.pref || st.pref });
     if (!cond) return null;
     const t = facts(ctx, a, { day: opts.day, cond });
     t.travelMin = opts.travelMin ?? null;
-    const check = Filter.check(t, st), base = Math.round(cond.score * riskFactor(a));
-    return { cond, base, total: Math.round(base * check.factor), facts: t, check, excluded: !check.ok };
+    const check = Filter.check(t, st);
+    const factor = check.misses.filter((x) => !x.hard && !F.riskKeys.includes(x.k)).reduce((f, x) => f * (1 - CFG.filter.penalty[x.k] * x.degree), 1);
+    return { cond, base: Math.round(cond.score), total: Math.round(cond.score * factor), R: a.assess.r, cls: a.assess.cls, facts: t, check, excluded: !check.ok };
   }
 
   /* Anreisezeit je Route: cands = [{route, …}] oder Routen; Start = a.start der ausgewerteten Route, sonst erster Punkt der Linie.
@@ -135,5 +140,5 @@ const Finder = (() => {
     return out;
   }
 
-  return { assessRegions, nearRegions, routesNear, order, run, stop, result, progress, forgetFailed, riskFactor, evaluate, travelFor };
+  return { assessRegions, nearRegions, routesNear, order, run, stop, result, progress, forgetFailed, compare, evaluate, travelFor };
 })();

@@ -5,6 +5,8 @@ const CFG = (() => {
   // Lawinengelände des SLF (ATH: Anriss, Auslauf, Folgen · CAT: Anriss- und Auslaufzonen); Kachelordnung z/y/x
   const slfTiles = (id) => `https://map.slf.ch/public/mapcache/wmts/1.0.0/${id}/default/GoogleMapsCompatible/{z}/{y}/{x}.png`;
   const wmts = (layer, ext) => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
+  const CESIUM = '1.147.0';   // 3D-Ansicht (View3D): nachgeladene CesiumJS-Version
+  const CES = `https://cdn.jsdelivr.net/npm/cesium@${CESIUM}/Build/Cesium/`;
   const ZONE_WORDS = ['grün', 'orange', 'rot'];   // Risikozonen als Farbwort (Reihenfolge risk)
   const PULVER_ASPECTS = ['NW', 'N', 'NE', 'E'];   // Expositionen des Presets «Pulver sicher» und Vorgabe beim Einschalten der Zeile
   return Object.freeze({
@@ -93,9 +95,30 @@ const CFG = (() => {
         { gMax: 9, m: 80 },    // ganzer Hang inkl. Auslauf (Näherung)
       ],
       windowM: 20,       // steilste Stelle ca. 20 × 20 m: Mittelwert der Neigung im Fenster (nicht Einzelpixel)
-      routeWindowM: 250, // Routenwert = Mittel über die riskantesten 250 m (Schmudlach & Köhler, ISSW 2016)
+      routeWindowM: 250, // Spitzenwert der Route = Mittel über die riskantesten 250 m (Schmudlach & Köhler, ISSW 2016)
+      /* Routen-Risikoindex R (eine Zahl, Ampel wie Skitourenguru: grün < 1, orange 1–2, rot > 2; CFG.risk[].max):
+           R = Spitze + redPerKm · (Länge im roten Gelände in km)
+         Spitze = Mittel des ungeklemmten Risikowerts rx über die riskantesten routeWindowM m. rx = Wert der GRM-Skala ohne obere Grenze
+         (r klemmt bei 3 und unterscheidet bei Stufe 4 nichts mehr), nach oben nur durch cap begrenzt (Ausreisser im Hangbereich 80 m).
+         Die Spitze sagt, wie schlimm die schlimmste Stelle ist; der Zuschlag, wie lange die Route im roten Gelände bleibt (Dauer der Exposition).
+         redPerKm 0.5: ein Kilometer rotes Gelände wiegt so viel wie eine halbe Zone. So bewertet eine Route mit kürzerem Rot-Anteil besser,
+         auch wenn beide dieselbe steilste Stelle haben. Bewertung (Gefahrenstufe, Gelände) und Bedingungen (Schnee) werden nie verrechnet. */
+      index: { cap: 6, redPerKm: 0.5 },
+      detourM: 60,       // Alternative zur Schlüsselstelle: die andere Linie liegt mindestens so weit weg …
+      detourGain: 0.3,   // … und ist um so viel geringer im Risiko
+      /* Hinweis zur Schlüsselstelle (Risk.describe): Wörter der Begründung und Empfehlung nach Risikowert rx (grösster passender min zuerst).
+         Inhalt sinngemäss nach Merkblatt «Achtung Lawinen!»: orange = detaillierte Beurteilung, defensives Verhalten; rot = Verzicht empfohlen. */
+      text: { core: 'im Kernbereich', outside: 'ausserhalb des Kernbereichs', noProblem: 'ohne Lawinenproblem im Bulletin', coreShort: 'Kernbereich', outsideShort: 'ausserhalb Kern', noProblemShort: 'ohne Problem', level: 'Stufe', from: 'ab' },
+      advice: [
+        { min: 3, text: 'Meiden oder umgehen' },
+        { min: 2, text: 'Verzicht empfohlen, sonst einzeln begehen' },
+        { min: 1, text: 'Hang beurteilen, defensiv, mit Entlastungsabständen' },
+      ],
       source: 'GRM nach SLF/KAT-Merkblatt «Achtung Lawinen!» 2022 (Grenzen aus der Grafik abgelesen)',
     },
+    /* Tourenlinie, Profil und Fahrplan (Timeline, MapView.tour, Charts.profile): Abschnitte nach Zone kürzer als minSectionM werden
+       mit dem Nachbarn vereint; Fahrplan lässt Abschnitte unter minLegM weg; Zonenpunkte und Richtungspfeile (alle arrowEveryM m) ab Zoomstufe arrowZoom. */
+    timeline: { minSectionM: 60, minLegM: 80, mergeGapM: 150, mergeAspectDeg: 45, arrowEveryM: 450, arrowZoom: 13, turnZoom: 14, turnPx: 3.5, lineW: 5, casingExtra: 4, haloExtra: 10, dotPx: 4, cruxPx: 24, arrowPx: 14, laneH: 20, cruxLaneGapPx: 20 },
     risk: [
       { max: 1, name: 'geringes Risiko', color: '#3aa35b' },
       { max: 2, name: 'erhöhtes Risiko', color: '#f08c00' },
@@ -125,12 +148,12 @@ const CFG = (() => {
       sunnyFrom: 90, sunnyTo: 270,
       types: { pulver: 'Pulverschnee', firn: 'Firn', wind: 'Windgepresst', feucht: 'Feucht / verharscht', nass: 'Nassschnee', alt: 'Altschnee', wenig: 'Wenig Schnee' },
       short: { pulver: 'Pulver', firn: 'Firn', wind: 'Wind', feucht: 'Feucht', nass: 'Nass', alt: 'Altschnee', wenig: 'Wenig Schnee' },   // Kurzform für enge Zeilen (Startliste)
-      /* Gesamtpunktzahl einer Tour («Empfehlung») = Schneequalität × Risikofaktor:
-           Punkte = score (0–100, Conditions, nach Schneevorliebe) × risk[Zone der Route]
-         Zone = Routenrisiko nach GRM (CFG.risk): grün 1, orange 0.55, rot 0.15. Der Filter «Max. Risiko» schliesst Zonen ganz aus.
+      /* Bewertung einer Tour = zwei getrennte Werte, nie verrechnet:
+           Risiko = Routen-Risikoindex R mit Ampel (CFG.grm.index, CFG.risk), Bedingungen = Schneequalität × Filterfaktor (0–100).
+         «Empfehlung» sortiert zuerst nach Ampel (grün vor orange vor rot), innerhalb nach Bedingungen (Finder.compare).
          Reihenfolge der Auswertung (Warteschlange): Eignung der Region (0–100) minus distPenalty × (Distanz / Umkreis),
          d. h. zuerst Routen aus den besten Regionen, bei gleicher Eignung die nächsten. */
-      rank: { risk: [1, 0.55, 0.15], distPenalty: 40 },
+      rank: { distPenalty: 40 },
     },
     /* Tourensuche (Finder, Search): Standardumkreis, Anzahl Routen, Parallelität */
     finder: {
@@ -138,6 +161,7 @@ const CFG = (() => {
       maxRoutes: 150,         // so viele Routen werden zuerst ausgewertet (aussichtsreichste zuerst)
       moreRoutes: 100,        // so viele kommen mit «Weitere auswerten» dazu
       parallel: 3,            // gleichzeitige Auswertungen (Tour.analyze)
+      riskKeys: ['level', 'risk'],   // Filter, die das Risiko betreffen: Abzüge (Vorliebe) zählen nicht in die Bedingungen, das Risiko sortiert über die Ampel
     },
     /* Winter-Ebenen der Karte: Neuschnee-Summen (Tage; die Stationsdaten reichen 8 Tage zurück) und Zoomstufen der Marker */
     winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11 },
@@ -176,9 +200,11 @@ const CFG = (() => {
        Kosten je Schritt in Minuten: Gehzeit (DAV wie CFG.time) × Steilheitsfaktor der Spur + Risiko (GRM-Wert r am Zielfeld).
        Raster cellM m, Rand marginM um Start/Ziel, höchstens maxCells Felder. Spursteigung (Höhe/Strecke) über trackMax
        kostet Spitzkehren (Faktor 1 + kink × Überschuss²); Gelände über blockDeg ist gesperrt.
+       Spuranlage (Stufe 2): track = {maxDeg Ziel-Spurneigung °, corridorM Korridor, minLegM Mindestlänge nach Kehre, kehreM Kehrenstrafe, redRunM, minPieceM}.
        Risiko: Zuschlag riskMin × max(0, r − riskFree)² Minuten je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. */
     router: { cellM: 20, marginM: 1200, maxCells: 260000, trackMax: 0.42, kink: 30, blockDeg: 45, steepDeg: 40, steepMin: 6,
       riskFree: 0.6, riskMin: 25, redMin: 60, downMin: 0.03, yieldEvery: 15000, simplifyM: 6,
+      track: { maxDeg: 12, corridorM: 60, minLegM: 30, kehreM: 30, redRunM: 30, minPieceM: 80 },   // Spuranlage mit Spitzkehren (Stufe 2, Router); weitere Vorgaben stehen im Router, hier überschreibbar
       blockM: 200,          // Kantenlänge der Blöcke, für die die Bulletin-Region einmal bestimmt wird (m)
       maxSpanM: 15000,      // grösster Abstand zweier aufeinanderfolgender Punkte (m)
       maxUnder30: 29.9,     // DEM-Neigung ohne Klasse der Hangneigungskarte (wie Terrain)
@@ -186,6 +212,34 @@ const CFG = (() => {
       footSamples: 6,       // höchstens so viele Neigungspixel je Richtung im Fussabdruck einer Zelle
       steepK: 10,           // Steilheitszuschlag: Kosten × (1 + K·max(0, Neigung − steepDeg)/10)²
       protectM: 60 },       // Umkreis um Start/Ziel/Wegpunkte, in dem Zellen ≥ blockDeg nicht gesperrt sind (Gipfelaufbau)
+
+    /* WMTS-Kachel-URL von swisstopo (gemeinsam für Karte und 3D): CFG.wmts('ch.swisstopo.swissimage', 'jpeg') */
+    wmts,
+
+    /* 3D-Ansicht (View3D): CesiumJS wird erst beim Öffnen nachgeladen; Gelände swisstopo Terrain Service, Bilder swisstopo WMTS */
+    view3d: {
+      cesium: { css: `${CES}Widgets/widgets.css`, js: `${CES}Cesium.js`, base: CES },
+      terrain: 'https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/',
+      layers: {
+        karte: { layer: 'ch.swisstopo.pixelkarte-farbe-winter', ext: 'jpeg', max: 18 },
+        foto: { layer: 'ch.swisstopo.swissimage', ext: 'jpeg', max: 18 },
+        slope: { layer: 'ch.swisstopo-karto.hangneigung', ext: 'png', max: 17, alpha: 0.6 },
+      },
+      bounds: { w: 5.8, s: 45.7, e: 10.7, n: 47.9 },   // Kartenabdeckung swisstopo (Schweiz mit Rand)
+      sse: 3,              // maximumScreenSpaceError (Handy)
+      maxDpr: 2,           // höchste Auflösungsskala
+      msaa: 2,
+      stepM: 25,           // Abstand der Profilpunkte, falls die Linie erst abgetastet werden muss
+      liftM: 3,            // Erhöhung der Linie über dem Gelände (nur ohne Bodenklemmung)
+      clamp: true,         // Linie an das Gelände klemmen (sonst Höhen aus den Profilpunkten + liftM)
+      widthOut: 10, widthLine: 6,
+      zoom: { min: 40, max: 60000 },
+      overview: { pitch: -38, headingOff: -30, fill: 1.25 },
+      fly: { speedMps: 90, speeds: [1, 2, 4], pitch: -26, range: 650, lookM: 140, smoothS: 0.7, liftM: 20, maxDt: 0.1 },
+      tapMs: 320, tapPx: 24, moveSlop: 6,
+      dblFactor: 0.45, camMs: 0.7,
+      pin: { r: 11, border: 2.5, font: '700 13px', label: '600 13px', dot: 9 },
+    },
 
     gpx: { creator: 'Skitourenplaner', minSpacingM: 10 },   // GPX-Export/-Import (U.gpx): Programmname, Punkte dichter als so viele m werden beim Lesen ausgelassen
 
@@ -201,16 +255,15 @@ const CFG = (() => {
     route: {
       solveDelayMs: 350,                 // Änderungen (Wegpunkt setzen/ziehen/entfernen) zusammenfassen, dann rechnen
       pressMs: 600, pressSlopPx: 8,      // langes Drücken auf einen Wegpunkt: Dauer, erlaubte Bewegung
-      cruxPx: 36, maxCruxMarkers: 12,    // Karte: Schlüsselstellen näher als so viele Pixel werden mit Zahl zusammengefasst
       zTop: 1500,                        // Start/Ziel/Wegpunkte über den Schlüsselstellen
       hitPx: 44,                         // Berührfläche der Karten-Marker
-      maxCrux: 5, cruxSpacingM: 500,     // Schlüsselstellen (Orange/Rot) in Karte und Liste: höchstens so viele, mindestens so weit auseinander
       fitMaxZoom: 15, flyZoom: 15,
       lineW: { opt: 4.5, sac: 3.5, prov: 2.5 }, casingExtra: 4,   // Linienstärken (px), Farben in CSS
       maxFind: 5, findDelayMs: 250, findMin: 2,                    // Ortssuche: Treffer, Verzögerung, Mindestlänge
       eq: { distM: 50, upM: 10, min: 3, deg: 1, share: 0.01, r: 0.05 },   // Unterschiede darunter gelten als «gleich»
       warnLevel: 4,                      // ab dieser Gefahrenstufe Hinweis bei Rot-Anteil
       shareGain: 0.03,                   // so viel weniger Rot/Orange (Anteil) ist eine Erwähnung wert
+      trackStore: 'route.track',          // «Spur mit Spitzkehren» (U.store), Standard an
       views: [{ v: 'opt', label: 'Optimiert' }, { v: 'sac', label: 'SAC' }, { v: 'both', label: 'Beide' }],
     },
 
@@ -244,7 +297,6 @@ const CFG = (() => {
     views: {
       start: {
         show: 3,                                                    // Touren in der Kurzliste
-        scoreSteps: [[85, 's5'], [75, 's4'], [65, 's3'], [50, 's2']],   // ab Punktzahl → Klasse der Kachel (sonst s1), Farben --score-N
         days: [{ k: 0, chip: 'Heute', head: 'Für heute' }, { k: 1, chip: 'Morgen', head: 'Für morgen' }, { k: 2, chip: 'Übermorgen', head: 'Für übermorgen' }],
         defaultDay: 1,
         prefs: ['egal', 'pulver', 'firn'],

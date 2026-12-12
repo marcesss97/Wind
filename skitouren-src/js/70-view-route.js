@@ -6,29 +6,36 @@
    Wegpunkte: «Wegpunkt setzen», nächster Kartenklick fügt ihn in den nächstliegenden Abschnitt ein; ziehbar, lange drücken/Rechtsklick
    (oder «Entfernen» in der Liste) löscht. Je Abschnitt (zwei aufeinanderfolgende Punkte) wird das Router-Ergebnis gemerkt; nach einer
    Änderung werden nur die betroffenen Abschnitte neu gerechnet (gedrosselt). Beide Linien werden mit Tour.analyze ausgewertet.
-   «Übernehmen» → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
-   Konstanten: CFG.route; Wörter: CFG.labels. */
+   Router.route liefert {line (Spur mit Spitzkehren), base (Linie ohne Spuranlage), turns:[{lat, lon, i}]}: die optimierte Linie ist die Spur, die Spitzkehren
+   erscheinen als kleine Punkte (MapView.tour, ab CFG.timeline.turnZoom) und als Zeile «Spitzkehren» der Tabelle; Schalter «Spur mit Spitzkehren» (U.store
+   CFG.route.trackStore) → aus: Router.route(…, {track: false}). «Übernehmen» übergibt die Spur → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
+   Die gewählte Linie ist nach Zone gefärbt (MapView.tour) mit nummerierten Schlüsselstellen; die andere Linie liegt grau gestrichelt darunter.
+   Unter dem Profil steht der Fahrplan der gewählten Linie (Timeline; bei der SAC-Linie mit «Alternative» der optimierten Route); «3D» → View3D.
+   Konstanten: CFG.route, CFG.timeline; Wörter: CFG.labels. */
 const ViewRoute = (() => {
   const RC = CFG.route;
-  const { solveDelayMs: SOLVE_DELAY_MS, pressMs: PRESS_MS, pressSlopPx: PRESS_SLOP_PX, cruxPx: CRUX_PX, maxCruxMarkers: MAX_CRUX_MARKERS, zTop: Z_TOP, hitPx: HIT_PX,
-    maxCrux: MAX_CRUX, cruxSpacingM: CRUX_SPACING_M, fitMaxZoom: FIT_MAX_ZOOM, flyZoom: FLY_ZOOM, lineW: LINE_W, casingExtra: CASING_EXTRA, maxFind: MAX_FIND, findDelayMs: FIND_DELAY_MS,
+  const { solveDelayMs: SOLVE_DELAY_MS, pressMs: PRESS_MS, pressSlopPx: PRESS_SLOP_PX, zTop: Z_TOP, hitPx: HIT_PX,
+    fitMaxZoom: FIT_MAX_ZOOM, flyZoom: FLY_ZOOM, lineW: LINE_W, casingExtra: CASING_EXTRA, maxFind: MAX_FIND, findDelayMs: FIND_DELAY_MS,
     findMin: FIND_MIN, eq: EQ, warnLevel: WARN_LEVEL, shareGain: SHARE_GAIN, views: VIEWS } = RC;
   const ASPECT_WORD = CFG.labels.dir.map((d) => `${d}hang`), RISK_WORD = CFG.labels.zone;   // Reihenfolge CFG.aspects8 bzw. CFG.risk
   const MINUS = '−';
-  const IDS = { start: 'rt-start', goal: 'rt-goal', via: 'rt-wp', crux: 'rt-cx', hover: 'rt-hover' };
+  const IDS = { start: 'rt-start', goal: 'rt-goal', via: 'rt-wp', tour: 'rt-tour', focus: 'rt-focus', hover: 'rt-hover' };
 
-  let warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
+  let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
   let mode = 'tour', key = '', session = 0, keepDraw = false;
   let refLabel = 'SAC', name = '', goalName = '';
-  let ref = null, opt = null;                      // {an} (Tour.analyze) der Vergleichslinie bzw. der optimierten Linie
+  let ref = null, opt = null;                      // {an} (Tour.analyze) der Vergleichslinie bzw. {an, turns} der optimierten Linie
+  let track = U.store.get(RC.trackStore, true) !== false;   // Spur mit Spitzkehren (Stufe 2 des Routers)
   let startPt = null, goalPt = null, vias = [];    // [{lat, lon}]
   let editIdx = 0, armed = false;
   let errTitle = 'Keine Route', state = 'idle', prog = { f: 0, k: 0, m: 0 }, errMsg = '', errKind = '';
   let view = 'opt', active = false, loadSeq = 0;
-  const cache = new Map();                         // Abschnitt (Schlüssel aus zwei Punkten) → Linie [{lat, lon}]
+  const cache = new Map();                         // Abschnitt (Schlüssel aus zwei Punkten und Spuranlage) → Linie [{lat, lon}]
+  const cacheT = new Map();                        // dasselbe → Spitzkehren [{lat, lon, i}]
   let seq = 0, ctrl = null, timer = 0, fitted = false;
   let lineGroup = null, drawn = [];                // Linien auf der Karte; ids der Marker
   let pendingImport = null, findSeq = 0, findTimer = 0;
+  let tl = null, prof = null, selRow = -1;           // Fahrplan der gewählten Linie, Profil, gewählte Zeile
 
   // GPX der Startseite kommt vor dem Öffnen der Seite (mount läuft erst beim Öffnen): schon beim Laden zuhören
   U.bus.on('route:import', (d) => { pendingImport = d; });
@@ -40,7 +47,7 @@ const ViewRoute = (() => {
   const sgn = (d) => (d < 0 ? MINUS : '+');
   const pct = (v) => U.fmt.num(v * 100);
   const NB = '\u00a0';                          // geschütztes Leerzeichen vor «%»
-  const segKey = (a, b) => `${a.lat.toFixed(5)},${a.lon.toFixed(5)}>${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
+  const segKey = (a, b) => `${track ? 't' : 'p'}|${a.lat.toFixed(5)},${a.lon.toFixed(5)}>${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
   const allPts = () => (startPt && goalPt ? [startPt, ...vias, goalPt] : []);
   const planned = () => allPts().length >= 2;
   const dirWord = (deg) => (deg == null ? '' : ASPECT_WORD[CFG.aspects8.indexOf(Risk.sector8(deg))] || '');
@@ -58,8 +65,9 @@ const ViewRoute = (() => {
     }
     return best;
   }
-  function metrics(an) {
+  function metrics(an, turns = null) {
     return {
+      turns: turns ? turns.length : null,
       distM: an.time.distM, upM: an.time.upM, upMin: an.time.upMin, steep: steepest(an), share: an.assess.share, r: an.assess.r, cls: an.assess.cls,
       reds: an.assess.cruxes.filter((c) => c.zone === 2),
     };
@@ -73,13 +81,14 @@ const ViewRoute = (() => {
     { label: 'Zeit', val: (m) => U.fmt.dur(m.upMin), d: (o, s) => { const d = o.upMin - s.upMin; return Math.abs(d) < EQ.min ? null : [d, `${sgn(d)}${minText(d)}`]; } },
     { label: 'Steilste', val: (m) => (m.steep ? `${U.fmt.deg(m.steep.deg)}${m.steep.aspect != null ? ' ' + U.fmt.aspect(m.steep.aspect) : ''}` : '–'),
       d: (o, s) => { if (!o.steep || !s.steep) return null; const d = o.steep.deg - s.steep.deg; return Math.abs(d) < EQ.deg ? null : [d, `${sgn(d)}${U.fmt.num(Math.abs(d))}°`]; } },
+    { label: 'Spitzkehren', val: (m) => (m.turns == null ? '–' : U.fmt.num(m.turns)), d: () => null },
     { label: 'Rot / Orange', val: (m) => `${pct(m.share[2])} / ${pct(m.share[1])} %`,
       d: (o, s) => { const d = o.share[1] + o.share[2] - s.share[1] - s.share[2]; return Math.abs(d) < EQ.share ? null : [d, `${sgn(d)}${U.fmt.num(Math.abs(d) * 100)} %`]; } },
-    { label: 'Risiko', val: (m) => (m.cls == null ? '–' : `<i class="rdot r${m.cls}"></i>${RISK_WORD[m.cls]}<small>${U.fmt.num(m.r, 1)}</small>`),
-      d: (o, s) => { if (o.r == null || s.r == null) return null; const d = o.r - s.r; return Math.abs(d) < EQ.r ? null : [d, `${sgn(d)}${U.fmt.num(Math.abs(d), 1)}`]; } },
+    { label: 'Risiko', val: (m) => (m.cls == null ? '–' : `<i class="rdot r${m.cls}"></i>${Risk.rText(m.r)}<small>${RISK_WORD[m.cls]}</small>`),
+      d: (o, s) => { if (o.r == null || s.r == null) return null; const d = o.r - s.r; return Math.abs(d) < EQ.r ? null : [d, `${sgn(d)}${Risk.rText(Math.abs(d))}`]; } },
   ];
   function tableHtml() {
-    const O = metrics(opt.an), S = ref ? metrics(ref.an) : null;
+    const O = metrics(opt.an, opt.turns), S = ref ? metrics(ref.an) : null;
     let h = `<div class="rt-tbl${S ? '' : ' one'}" role="table" aria-label="Vergleich der Routen"><span class="h" role="columnheader"></span><b class="h opt" role="columnheader">Optimiert</b>${S ? `<b class="h" role="columnheader">${U.esc(refLabel)}</b>` : ''}`;
     for (const r of ROWS) {
       const d = S ? r.d(O, S) : null;
@@ -131,20 +140,34 @@ const ViewRoute = (() => {
     });
   }
   const primary = () => (view === 'sac' && ref ? 'sac' : 'opt');
+  // Fahrplan der gewählten Linie (bei der SAC-Linie mit der optimierten als Alternative)
+  function plan() {
+    const an = state === 'ready' && opt ? shown() : null;
+    tl = an ? Timeline.build(an, { startMs: Timeline.startMs(Timeline.day()), alt: primary() === 'sac' ? opt.an.samples : null }) : null;
+    return tl;
+  }
   function drawLines() {
     if (lineGroup) { map().removeLayer(lineGroup); lineGroup = null; }
+    MapView.clear(IDS.tour);
     if (!active) return;
     lineGroup = L.layerGroup().addTo(map());
     const pts = allPts(), ready = state === 'ready' && !!opt;
-    // Vergleichslinie unten; die nicht gewählte Linie erscheint nur blass als Referenz
-    if (ref) addLine(runsOf(ref.an.samples), 'rt-sac', LINE_W.sac, ready && view === 'opt', true);
-    // optimierte Linie: gerechnete Abschnitte aus dem Merker, noch fehlende gerade und gestrichelt (vorläufig)
+    if (ready) {
+      // Gewählte Linie nach Zone gefärbt; die andere grau gestrichelt darunter (blass, ausser bei «Beide»)
+      const an = shown(), other = primary() === 'opt' ? ref && ref.an : opt.an;
+      if (other && an) addLine(runsOf(other.samples), 'rt-sac', LINE_W.sac, view !== 'both', true);
+      plan();
+      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })), onCrux: (n) => pickCrux(n) }); }
+      return;
+    }
+    // Rechnen: Vergleichslinie grau; gerechnete Abschnitte aus dem Merker, noch fehlende gerade und gestrichelt (vorläufig)
+    if (ref) addLine(runsOf(ref.an.samples), 'rt-sac', LINE_W.sac, false, true);
     const lines = [], prov = [];
     for (let i = 0; i + 1 < pts.length; i++) {
       const l = cache.get(segKey(pts[i], pts[i + 1]));
       if (l) lines.push(l.map(ll)); else prov.push([ll(pts[i]), ll(pts[i + 1])]);
     }
-    addLine(lines, 'rt-opt', LINE_W.opt, !!ref && ready && view === 'sac', true);
+    addLine(lines, 'rt-opt', LINE_W.opt, false, true);
     addLine(prov, 'rt-prov', LINE_W.prov, false, false);
   }
   const dotHtml = (cls) => `<div class="rt-mk ${cls}"><i></i></div>`;
@@ -179,40 +202,11 @@ const ViewRoute = (() => {
       drawn.push(id);
     });
   }
-  // Schlüsselstellen im orangen/roten Gelände: riskanteste zuerst, nahe beieinander liegende zusammengefasst → [{c, s}]
-  function topCruxes(an) {
-    const out = [];
-    for (const c of an.assess.cruxes.filter((x) => x.zone >= 1).sort((a, b) => b.r - a.r)) {
-      const s = an.samples[(c.i0 + c.i1) >> 1];
-      const ends = allPts().length ? [startPt, goalPt] : [];
-      if (out.length < MAX_CRUX && out.every((o) => U.geo.dist(o.s, s) >= CRUX_SPACING_M) && ends.every((e) => U.geo.dist(e, s) >= CRUX_SPACING_M / 2)) out.push({ c, s });
-    }
-    return out;
-  }
-  // Karte: alle Schlüsselstellen der gewählten Linie, nach Bildschirmabstand (CRUX_PX) zusammengefasst; Zahl im Marker bei mehreren
-  function drawCruxes() {
-    for (let i = 0; i < MAX_CRUX_MARKERS; i++) MapView.clear(IDS.crux + i);
-    const an = shown();
-    if (!active || !an) return;
-    const ends = [startPt, goalPt].filter(Boolean), m = map(), cl = [];
-    for (const c of an.assess.cruxes.filter((x) => x.zone >= 1).sort((a, b) => b.r - a.r)) {
-      const s = an.samples[(c.i0 + c.i1) >> 1];
-      if (ends.some((e) => U.geo.dist(e, s) < CRUX_SPACING_M / 2)) continue;
-      const px = m.latLngToContainerPoint(ll(s)), hit = cl.find((o) => Math.hypot(o.px.x - px.x, o.px.y - px.y) < CRUX_PX);
-      if (hit) hit.n++; else cl.push({ c, s, px, n: 1 });
-    }
-    cl.slice(0, MAX_CRUX_MARKERS).forEach(({ c, s, n }, i) => {
-      MapView.marker(IDS.crux + i, s, `<div class="rt-mk"><b class="rt-cx z${c.zone}">${n > 1 ? n : '!'}</b></div>`, {
-        size: [HIT_PX, HIT_PX], onClick: () => (n > 1 ? MapView.flyTo(s.lat, s.lon, Math.min(18, m.getZoom() + 2)) : MapView.toast(cruxText(c))),
-      });
-    });
-  }
   function clearMarkers() { drawn.forEach((id) => MapView.clear(id)); drawn = []; }
   function clearMap() {
     if (lineGroup && map()) { map().removeLayer(lineGroup); lineGroup = null; }
     clearMarkers();
-    for (let i = 0; i < MAX_CRUX_MARKERS; i++) MapView.clear(IDS.crux + i);
-    MapView.clear(IDS.hover);
+    MapView.clear(IDS.tour); MapView.clear(IDS.focus); MapView.clear(IDS.hover);
     MapView.setClickMode(null);
   }
   function fitAll() {
@@ -220,7 +214,6 @@ const ViewRoute = (() => {
     if (pts.length) { MapView.fit(pts, { maxZoom: FIT_MAX_ZOOM }); fitted = true; }
   }
   const shown = () => (primary() === 'sac' ? ref && ref.an : opt && opt.an);
-  const cruxText = (c) => `${RISK_WORD[c.zone]}: ${U.fmt.deg(c.maxSteep)}${c.aspect != null ? ' ' + U.fmt.aspect(c.aspect) : ''}${c.elev != null ? ' · ' + U.fmt.m(c.elev) : ''}`;
 
   /* ── Klick-Modus (Start/Ziel setzen, Wegpunkt) ── */
   const needsClick = () => active && ((mode === 'draw' && !(startPt && goalPt)) || armed);
@@ -256,7 +249,7 @@ const ViewRoute = (() => {
     clearTimeout(timer);
     abortRun(); seq++;
     if (!planned()) { state = 'idle'; opt = null; render(); return; }
-    state = 'busy'; prog = { f: 0, k: 1, m: 1 }; opt = null; errMsg = '';
+    state = 'busy'; prog = { f: 0, k: 1, m: 1 }; opt = null; errMsg = ''; selRow = -1;
     render();
     timer = setTimeout(solve, delay);
   }
@@ -279,18 +272,18 @@ const ViewRoute = (() => {
     try {
       let done = 0;
       for (const i of missing) {
-        const res = await Router.route([pts[i], pts[i + 1]], { signal: c.signal, onProgress: (f) => { if (my === seq) setProgress((done + f) / missing.length, done + 1, missing.length); } });
+        const res = await Router.route([pts[i], pts[i + 1]], { signal: c.signal, track, onProgress: (f) => { if (my === seq) setProgress((done + f) / missing.length, done + 1, missing.length); } });
         if (my !== seq) return;
-        cache.set(segKey(pts[i], pts[i + 1]), res.line);
+        cache.set(segKey(pts[i], pts[i + 1]), res.line); cacheT.set(segKey(pts[i], pts[i + 1]), track ? res.turns : []);
         done++;
         drawLines();
       }
-      const line = [];
-      for (let i = 0; i + 1 < pts.length; i++) { const l = cache.get(segKey(pts[i], pts[i + 1])); line.push(...(line.length ? l.slice(1) : l)); }
+      const line = [], turns = [];
+      for (let i = 0; i + 1 < pts.length; i++) { const k = segKey(pts[i], pts[i + 1]), l = cache.get(k); line.push(...(line.length ? l.slice(1) : l)); turns.push(...cacheT.get(k)); }
       const an = await Tour.analyze(line, { orient: false, gaps: false });
       if (my !== seq) return;
       if (!an.summit) throw new Error('Kein Weg gefunden: Für diese Route liegen keine Höhendaten vor.');
-      opt = { an }; state = 'ready';
+      opt = { an, turns: track ? turns : null }; state = 'ready';
     } catch (e) {
       if (my !== seq) return;
       [errKind, errMsg] = classify(e); errTitle = 'Keine Route';
@@ -335,47 +328,80 @@ const ViewRoute = (() => {
     whyEl.hidden = false; whyEl.innerHTML = U.esc(text);
     warnEl.hidden = !warn; warnEl.textContent = warn;
   }
+  function syncTrack() {
+    btnTrack.setAttribute('aria-checked', String(track));
+    trackEl.hidden = !planned();
+  }
   function syncArm() {
     btnWp.setAttribute('aria-pressed', String(armed));
     btnWp.textContent = armed ? 'Auf Karte tippen …' : 'Wegpunkt setzen';
     btnWp.disabled = !planned();
   }
   function renderMore() {
-    if (state !== 'ready' || !opt) { moreEl.innerHTML = ''; moreEl.hidden = true; return; }
+    if (state !== 'ready' || !opt) { moreEl.innerHTML = ''; moreEl.hidden = true; prof = null; return; }
     const an = shown() || opt.an, isRef = an !== opt.an;
+    if (!tl) plan();
+    if (selRow >= tl.items.length) selRow = -1;
     moreEl.hidden = false;
-    const cxRows = topCruxes(an).map(({ c }, i) => `<button type="button" class="vrow tight" data-act="crux" data-i="${i}"><span class="vic rt-cxic z${c.zone}">${Icons.crux(c.cls)}</span><span class="vtext"><b>${U.esc(cruxText(c))}</b><span>bei ${U.fmt.km(c.d0)}${c.region ? ' · ' + U.esc(c.region) : ''}</span></span></button>`).join('');
     const viaRows = vias.map((v, i) => `<div class="vrow tight"><span class="vic"><span class="rt-wpn">${i + 1}</span></span><span class="vtext"><b>Wegpunkt ${i + 1}</b><span>${U.fmt.num(v.lat, 4)}, ${U.fmt.num(v.lon, 4)}</span></span><button type="button" class="vbare" data-act="rmvia" data-i="${i}" aria-label="Wegpunkt ${i + 1} entfernen">Entfernen</button></div>`).join('');
+    const t0 = tl.items[0].t;
     moreEl.innerHTML = `
       <h3 class="vlabel">Höhenprofil · ${isRef ? U.esc(refLabel) : 'Optimiert'}</h3><div class="rt-card"><div class="rt-prof"></div></div>
-      ${cxRows ? `<h3 class="vlabel">Schlüsselstellen</h3><div class="vgroup rt-cx-list">${cxRows}</div>` : ''}
+      <h3 class="vlabel">Fahrplan · Start ${U.fmt.time(t0)}</h3><div class="rt-card rt-plan">${Timeline.html(tl, selRow)}</div>
       ${viaRows ? `<h3 class="vlabel">Wegpunkte</h3><div class="vgroup">${viaRows}</div>` : ''}
       <div class="vgroup"><button type="button" class="vrow tight link" data-act="gpx"><span>GPX der optimierten Route</span>${Icons.ui('import', 18)}</button></div>
       <p class="vnote">Planungshilfe auf Grundlage von Lawinenbulletin und Gelände. Die Beurteilung vor Ort ersetzt sie nicht.</p>`;
-    Charts.profile(q('.rt-prof'), an.samples, {
-      marks: an.assess.cruxes.map((c) => ({ d0: c.d0, d1: c.d1 })), eta: an.time.eta,
+    prof = Charts.profile(q('.rt-prof'), an.samples, {
+      cruxes: tl.cruxes.map((x) => ({ n: x.n, d0: x.c.d0, d1: x.c.d1, zone: x.zone })), eta: an.time.eta,
       onHover: (s) => { if (s && !s.gap) MapView.marker(IDS.hover, s, '<div class="rt-hv"></div>', { size: [14, 14] }); else MapView.clear(IDS.hover); },
     });
+  }
+  // Zeile des Fahrplans: Abschnitt auf Karte und Profil hervorheben und hinfliegen (nochmals antippen hebt auf)
+  function selectRow(k, scroll = false) {
+    selRow = selRow === k ? -1 : k;
+    U.$$('[data-fp]', moreEl).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.fp === selRow)));
+    MapView.clear(IDS.focus);
+    if (prof) { prof.focus(null); prof.cursor(null); }
+    if (selRow < 0 || !tl) return;
+    const it = tl.items[selRow], an = shown() || opt.an, sm = an.samples;
+    if (!Sheet.wide && Sheet.detent === 'full') Sheet.setDetent('half');   // Karte sichtbar machen
+    if (Timeline.isSpan(it)) {
+      const part = sm.slice(it.a, it.e + 1);
+      MapView.halo(IDS.focus, part);
+      MapView.fit(part, { maxZoom: FLY_ZOOM });
+      if (prof) prof.focus(sm[it.a].d, sm[it.e].d);
+    } else {
+      const p = sm[it.i];
+      MapView.halo(IDS.focus, [p]); MapView.flyTo(p.lat, p.lon, FLY_ZOOM);
+      if (prof) prof.cursor(p.d);
+    }
+    if (scroll) { const b = U.$(`[data-fp="${selRow}"]`, moreEl); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+  function pickCrux(n) {
+    if (!tl) return;
+    const k = Timeline.rowOf(tl, n);
+    if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, true); }
   }
   function render() {
     if (!root) return;
     subEl.textContent = goalName || (mode === 'draw' ? 'Eigene Route' : '');
     subEl.hidden = !subEl.textContent;
     root.dataset.state = state;
-    renderPane(); renderWhy(); renderMore();
+    plan(); renderPane(); renderWhy(); renderMore();
     btnOk.disabled = state !== 'ready';
-    syncArm();
+    const b3 = U.$('[data-act="3d"]', root); if (b3) b3.disabled = state !== 'ready';
+    syncArm(); syncTrack();
     floatEl.hidden = !(active && ref);
     seg.set(view);
-    if (active) { drawLines(); drawCruxes(); }
+    if (active) drawLines();
   }
 
   /* ── Start der Seite ── */
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
-    cache.clear();
+    cache.clear(); cacheT.clear();
     ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
-    state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC';
+    state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
   }
   // Vergleichslinie bis zum Gipfel kürzen (falls die Linie darüber hinausläuft) und Start/Ziel ableiten
@@ -436,10 +462,9 @@ const ViewRoute = (() => {
       if (!on && l.__rtOp != null) { l.setOpacity(l.__rtOp); l.__rtOp = null; }
     });
   }
-  const onZoom = () => { if (active) drawCruxes(); };
   function show(params = {}) {
     active = true;
-    dim(true); map().off('zoomend', onZoom); map().on('zoomend', onZoom);
+    dim(true);
     if (params.mode === 'draw' && !keepDraw) session++;
     keepDraw = false;
     const imp = pendingImport;
@@ -458,7 +483,7 @@ const ViewRoute = (() => {
   function hide() {
     active = false;
     loadSeq++; abortRun(); seq++; clearTimeout(timer); clearTimeout(findTimer);
-    clearMap(); dim(false); map().off('zoomend', onZoom);
+    clearMap(); dim(false);
     if (floatEl) floatEl.hidden = true;
   }
 
@@ -490,10 +515,12 @@ const ViewRoute = (() => {
     U.bus.emit('plan:open', { line: opt.an.line, name: `${goalName || 'Eigene Route'} (optimiert)` });
   }
   function onClick(e) {
-    const t = e.target.closest('[data-act]');
+    const t = e.target.closest('[data-act], [data-fp]');
     if (!t || !root.contains(t)) return;
+    if (t.dataset.fp != null) { selectRow(+t.dataset.fp); return; }
     const i = +t.dataset.i;
     switch (t.dataset.act) {
+      case 'track': track = !track; U.store.set(RC.trackStore, track); syncTrack(); if (planned()) markDirty(0); break;
       case 'wp': armed = !armed; syncArm(); syncClick(); break;
       case 'ok': adoptRoute(); break;
       case 'cancel': clearTimeout(timer); abortRun(); seq++; state = 'cancelled'; opt = null; render(); break;
@@ -503,7 +530,7 @@ const ViewRoute = (() => {
       case 'pick': { const box = q('.rt-res'); if (box && box._list && box._list[i]) pickPlace(box._list[i]); break; }
       case 'rmvia': removeVia(vias[i]); break;
       case 'gpx': exportGpx(); break;
-      case 'crux': { const t = topCruxes(shown() || opt.an)[i]; if (t) MapView.flyTo(t.s.lat, t.s.lon, FLY_ZOOM); break; }
+      case '3d': if (opt) Timeline.open3d(shown() || opt.an, goalName || 'Route'); break;
     }
   }
 
@@ -514,15 +541,16 @@ const ViewRoute = (() => {
     titleEl.innerHTML = 'Route planen<small class="rt-sub" hidden></small>';
     subEl = U.$('.rt-sub', titleEl);
     sc.body.classList.add('rt-body');
-    sc.body.innerHTML = `<div class="rt-pane"></div><p class="rt-why" hidden></p>
-      <div class="rt-actions"><button type="button" class="rt-btn soft" data-act="wp" aria-pressed="false">Wegpunkt setzen</button><button type="button" class="rt-btn pri" data-act="ok" disabled>Übernehmen</button></div>
+    sc.body.innerHTML = `<div class="rt-pane"></div><div class="vgroup rt-track" hidden><div class="vrow tight"><span class="vtext"><b>Spur mit Spitzkehren</b><span>Steile Hänge in Kehren statt gerade</span></span><button type="button" class="vswitch" role="switch" aria-checked="true" aria-label="Spur mit Spitzkehren" data-act="track"><i></i></button></div></div><p class="rt-why" hidden></p>
+      <div class="rt-actions"><button type="button" class="rt-btn soft" data-act="wp" aria-pressed="false">Wegpunkt setzen</button>${Timeline.button3d('rt-btn soft sq')}<button type="button" class="rt-btn pri" data-act="ok" disabled>Übernehmen</button></div>
       <p class="rt-warnp" role="note" hidden></p><div class="rt-more" hidden></div>`;
     paneEl = U.$('.rt-pane', sc.body); whyEl = U.$('.rt-why', sc.body); actEl = U.$('.rt-actions', sc.body); moreEl = U.$('.rt-more', sc.body); warnEl = U.$('.rt-warnp', sc.body);
+    trackEl = U.$('.rt-track', sc.body); btnTrack = U.$('[data-act="track"]', sc.body);
     btnWp = U.$('[data-act="wp"]', sc.body); btnOk = U.$('[data-act="ok"]', sc.body);
     el.addEventListener('click', onClick);
     el.addEventListener('input', (e) => { if (e.target.matches('.rt-find input')) { clearTimeout(findTimer); const v = e.target.value; findTimer = setTimeout(() => find(v), FIND_DELAY_MS); } });
     // Umschalter über der Karte (Entwurf: schwebend unter der Kopfzeile)
-    seg = Controls.segment({ label: 'Linie auf der Karte', options: VIEWS, value: view, cls: 'rt-seg', onChange: (v) => { view = v; render(); } });
+    seg = Controls.segment({ label: 'Linie auf der Karte', options: VIEWS, value: view, cls: 'rt-seg', onChange: (v) => { view = v; selRow = -1; render(); } });
     floatEl = U.h('<div class="rt-float" hidden></div>');
     floatEl.appendChild(seg.el);
     (U.$('.stage') || document.body).appendChild(floatEl);

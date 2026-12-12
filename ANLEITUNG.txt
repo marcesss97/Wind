@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.16)
+Inhalt dieses Ordners (Version 16.17)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,22 @@ Inhalt dieses Ordners (Version 16.16)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.17
+  Ersetzen auf GitHub: index.html UND skitouren.html.
+  - Tourenplaner: Bewertung wie bei Skitourenguru. Das Lawinenrisiko ist ein Index mit Ampel (grün, orange, rot) und steht getrennt von
+    den Bedingungen (Schnee, 0-100 Punkte). Beides sieht man in der Trefferliste und im Detail als zwei Kacheln.
+  - Die Tourenlinie ist auf der Karte nach Ampel gefärbt (grün, orange, rot). Nummern stehen nur bei orangen und roten Schlüsselstellen;
+    steile Stellen im grünen Bereich erscheinen nur im Fahrplan.
+  - Fahrplan (im Detail und bei «Route planen»): Start, Abschnitte, Schlüsselstellen und Gipfel mit Uhrzeit ab deiner Startzeit.
+    Nahe beieinander liegende Schlüsselstellen sind zu einer Zeile zusammengefasst («Schlüsselstellen 3-5»). Zeile antippen: der Abschnitt
+    leuchtet auf Karte und Profil auf, der ganze Begründungstext klappt auf.
+  - «Route optimieren» legt jetzt eine Spur mit Spitzkehren an: flach genug zum Gehen, an steilen Hängen im Zickzack. Die Kehren
+    erscheinen als kleine Punkte (ab Zoom 14), in der Tabelle steht die Zahl der Spitzkehren. Mit dem Schalter «Spur mit Spitzkehren»
+    lässt sich das ausschalten (dann gerade Linie). «Übernehmen» übernimmt die Spur.
+  - 3D-Ansicht (Knopf «3D» im Detail und bei «Route planen»): die Tour im Gelände mit Kartenbild, Hangneigung und Schlüsselstellen.
+    «Abfliegen» fliegt die Tour ab (Geschwindigkeit 1×, 2×, 4×), der Streifen unten zeigt das Profil und lässt sich ziehen.
+    Der Kompass oben rechts richtet nach Norden aus. Schliessen: Kreuz oben links.
 
 Neu in Version 16.16
   Ersetzen auf GitHub: index.html UND skitouren.html.

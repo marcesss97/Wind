@@ -1,17 +1,19 @@
 /* ══════════════════════════ 69 · Ansicht «Detail» (Sheet-Seite, Detent half, full beim Hochziehen) ══════════════════════════
    Eine Tour im Detail. Parameter: {id} (Tour der Suche, Search.result) oder {line, name, source?, savedId?, note?, url?, diff?} (importierte,
    gezeichnete oder gespeicherte Linie; Analyse über Tour.analyze). Ereignis: 'plan:open' {line, name} (Übernehmen in der Routenansicht) öffnet das Detail.
-   Karte: Route nach Risiko eingefärbt, Schlüsselstellen und Gipfel als Marker. Sheet: Kopf (Titel, Gebiet, Schliessen), Kennzahlen,
-   «Route optimieren» (→ route) und «Vor Ort prüfen» (→ vorort mit Bezug zur Tour), Höhenprofil, Schlüsselstellen, Bulletin,
-   Bedingungen, Filter-Prüfung, Zeitplan mit Wetter, Messwerte, Webcams, Unfälle, Speichern, GPX, Teilen. Konstanten: CFG.views.detail. */
+   Karte: Linie nach Zone gefärbt (MapView.tour) mit nummerierten Schlüsselstellen, Start und Gipfel. Sheet: Kopf (Titel, Gebiet, Schliessen), Kennzahlen,
+   Bewertung (Risikoindex mit Ampel und Bedingungen, getrennt), «Route optimieren» (→ route), «3D», «Vor Ort prüfen» (→ vorort mit Bezug zur Tour),
+   Höhenprofil (Zonenband, Schlüsselstellen, Wischen = Punkt auf der Karte), Fahrplan (Timeline: Start → Abschnitte → Schlüsselstellen → Gipfel mit Uhrzeiten;
+   Antippen hebt den Abschnitt auf Karte und Profil hervor), Bulletin, Bedingungen, Filter-Prüfung, Zeit und Wetter, Messwerte, Webcams, Unfälle,
+   Speichern, GPX, Teilen. Konstanten: CFG.views.detail, CFG.timeline. */
 const ViewDetail = (() => {
   const DC = CFG.views.detail, esc = U.esc;
-  const M = { route: 'dt-route', crux: 'dt-crux', focus: 'dt-focus', hover: 'dt-hover', summit: 'dt-summit', start: 'dt-start' };
+  const M = { route: 'dt-route', focus: 'dt-focus', hover: 'dt-hover', summit: 'dt-summit', start: 'dt-start' };
   const SAVED = 'plan.saved', PREFS = 'plan.prefs';
   const DASH = '–';
 
-  let root, headEl, bodyEl, cruxN = 0;
-  let cruxAll = false, D = null, seq = 0, loadKey = '', visible = false, cruxOn = -1, schedSeq = 0, ctxCache = null, prefs = null;
+  let root, headEl, bodyEl, prof = null;
+  let D = null, seq = 0, loadKey = '', visible = false, selRow = -1, schedSeq = 0, ctxCache = null, prefs = null;
 
   const q = (k) => U.$(`[data-s="${k}"]`, bodyEl);
   const setS = (k, html) => { const el = q(k); if (el) el.innerHTML = html; };
@@ -21,7 +23,6 @@ const ViewDetail = (() => {
   const readPrefs = () => ({ start: DC.startDefault, ...(U.store.get(PREFS, null) || {}) });
 
   /* ── Daten ── */
-  const searchDay = () => { const s = Search.state(), d = s && s.req ? s.req.day : (U.store.get(CFG.search.store.req, null) || {}).day; return Number.isInteger(d) ? d : CFG.views.start.defaultDay; };
   async function context() { return ctxCache || (ctxCache = Conditions.context().catch((e) => { ctxCache = null; throw e; })); }
   const evaluate = (ctx, a, day, travelMin) => Finder.evaluate(ctx, a, { day, travelMin: travelMin ?? null, filter: Filter.get(), pref: Filter.get().pref });
   const regionsOf = () => {
@@ -29,11 +30,6 @@ const ViewDetail = (() => {
     D.a.samples.forEach((s) => { if (s.region && typeof s.region === 'object' && !seen.has(s.region.id)) seen.set(s.region.id, { region: s.region, at: s }); });
     return [...seen.values()];
   };
-  // Stelle mit dem höchsten Risikowert im Abschnitt (liefert g, massgebende Neigung, Kernzone)
-  const worst = (c) => D.a.samples.slice(c.i0, c.i1 + 1).reduce((b, s) => (s.r != null && (!b || s.r > b.r) ? s : b), null);
-  const midOf = (c) => D.a.samples[Math.round((c.i0 + c.i1) / 2)];
-  const coreText = (s) => (!s || !s.problem ? 'ohne Lawinenproblem im Bulletin' : s.inCore ? `im Kernbereich (${s.problem.label})` : `ausserhalb des Kernbereichs (${s.problem.label})`);
-
   /* ── Kopf ── */
   function headHtml() {
     const a = D.a, top = a && a.summit, sub = [];
@@ -51,48 +47,59 @@ const ViewDetail = (() => {
     const tile = (l, v) => `<span class="dt-tile"><span>${esc(l)}</span><b>${v}</b></span>`;
     return `<div class="dt-stats">${tile('Aufstieg', `${U.fmt.num(t.upM)}<small>Hm</small>`)}${tile('Zeit', esc(U.fmt.dur(t.upMin)))}${tile('Länge', esc(U.fmt.km(t.distM)))}${tile('Steilste', dash(steep, (v) => U.fmt.deg(v)))}</div>`;
   }
-  const actionsHtml = () => `<div class="dt-actions"><button type="button" class="dt-btn pri" data-act="route">${Icons.ui('route', 16)}Route optimieren</button><button type="button" class="dt-btn soft" data-act="vorort">Vor Ort prüfen</button></div>`;
+  const actionsHtml = () => `<div class="dt-actions"><button type="button" class="dt-btn pri" data-act="route">${Icons.ui('route', 16)}Route optimieren</button>${Timeline.button3d('dt-btn soft sq')}<button type="button" class="dt-btn soft" data-act="vorort">Vor Ort prüfen</button></div>`;
 
-  /* ── Profil und Schlüsselstellen ── */
+  /* ── Bewertung: Risikoindex (Ampel) und Bedingungen, getrennt ── */
+  function riskHtml() {
+    const as = D.a.assess, ev = D.ev, cls = as.cls, zone = CFG.risk[cls], sh = as.share.map((x) => Math.round(x * 100));
+    const lv = ev && ev.facts.level, c = ev && ev.cond;
+    const shares = CFG.labels.zone.map((w, z) => `${w}\u00a0${sh[z]}\u00a0%`).join(' · ');   // geschützte Leerzeichen: Zahl und % brechen nicht auseinander
+    const bar = `<span class="rk-bar" role="img" aria-label="Anteile der Strecke: ${esc(shares)}">${sh.map((p, z) => (p ? `<i class="z${z}" style="flex:${p}"></i>` : '')).join('')}</span>`;
+    const left = `<div class="rk-card${zone ? ' r' + cls : ''}"><span class="rk-l">Lawinenrisiko</span><span class="rk-big">${Risk.rText(as.r)}</span><span class="rk-w">${esc(zone ? zone.name : 'unbekannt')}</span>${bar}<span class="rk-s">${esc(shares)}${lv ? ` · Stufe\u00a0${lv}` : ''}</span></div>`;
+    const right = `<div class="rk-card cond${c ? ' t-' + esc(c.type) : ''}"><span class="rk-l">Bedingungen</span><span class="rk-big">${ev ? U.fmt.num(ev.total) : DASH}<small>/ 100</small></span><span class="rk-w">${esc(c ? c.label : 'keine Höhendaten')}</span><span class="rk-s">${esc([c && c.aspect != null ? `Exposition ${U.fmt.aspect(c.aspect)}` : '', DC.dayLabels[D.day] || ''].filter(Boolean).join(' · '))}</span></div>`;
+    const how = `Risikoindex = Spitze ${Risk.rText(as.rPeak)} (riskanteste ${CFG.grm.routeWindowM} m) + ${U.fmt.num(CFG.grm.index.redPerKm, 1)} × ${U.fmt.num(as.redM / 1000, 1)} km rotes Gelände. Ampel: grün unter ${CFG.risk[0].max}, orange bis ${CFG.risk[1].max}, rot darüber. Bedingungen (Schnee, Wetter) fliessen nicht ein.`;
+    return `<div class="rk-pair">${left}${right}</div><p class="dt-fine">${esc(how)}</p>`;
+  }
+
+  /* ── Profil und Fahrplan ── */
   function profileHtml() {
-    return `<div class="dt-card"><div class="dt-ch"><b>Höhenprofil und Risiko</b><span>GRM · Hangneigung</span></div><div data-chart="profile"></div></div>`;
+    return `<div class="dt-card"><div class="dt-ch"><b>Höhenprofil und Risiko</b><span>Wischen: Punkt auf der Karte</span></div><div data-chart="profile"></div></div>`;
   }
   function renderProfile() {
     const a = D.a;
-    Charts.profile(U.$('[data-chart="profile"]', bodyEl), a.samples, {
-      marks: a.assess.cruxes.map((c) => ({ d0: c.d0, d1: c.d1 })), eta: a.time.eta,
+    prof = Charts.profile(U.$('[data-chart="profile"]', bodyEl), a.samples, {
+      cruxes: D.tl.cruxes.map((x) => ({ n: x.n, d0: x.c.d0, d1: x.c.d1, zone: x.zone })), eta: a.time.eta,
       onHover: (s) => { if (s && !s.gap) MapView.marker(M.hover, s, '<div class="mk-dot"></div>', { size: [14, 14] }); else MapView.clear(M.hover); },
     });
   }
-  function cruxesHtml() {
-    const cx = D.a.assess.cruxes;
-    const head = `<div class="vhead"><h2>Schlüsselstellen</h2>${cx.length ? `<span>${cx.length}</span>` : ''}</div>`;
-    if (!cx.length) return `${head}<div class="vgroup"><div class="vnote">Keine Abschnitte über 30° Neigung im Spurbereich. Die Beurteilung vor Ort bleibt nötig.</div></div>`;
-    const shown = cruxAll ? cx.length : DC.cruxList;
-    const rows = cx.map((c, i) => {
-      if (i >= shown && i !== cruxOn) return '';
-      const s = worst(c), zone = c.zone == null ? 0 : c.zone;
-      return `<button type="button" class="vrow tight dt-crux" data-crux="${i}" aria-pressed="${cruxOn === i}">
-        <span class="dt-num r${zone}" aria-hidden="true">${i + 1}</span>
-        <span class="vtext"><b>Schlüsselstelle ${i + 1}, km ${U.fmt.num(c.d0 / 1000, 1)}</b><span>${U.fmt.deg(c.maxSteep)} ${esc(U.fmt.aspect(c.aspect))} · ${esc(U.fmt.m(c.elev))} · ${esc(coreText(s))}</span></span>
-        ${Icons.ui('next', 16, 'chev')}</button>`;
-    }).join('');
-    const more = cx.length > DC.cruxList ? `<button type="button" class="vrow tight dt-more" data-act="crux-all">${cruxAll ? 'Weniger anzeigen' : `Alle ${cx.length} anzeigen`}</button>` : '';
-    return `${head}<div class="vgroup">${rows}${more}</div>`;
+  const buildPlan = () => { D.tl = Timeline.build(D.a, { startMs: startMs() }); };
+  function planFrame() {
+    return `<div class="vhead"><h2>Fahrplan</h2><span>Aufstieg bis zum Gipfel</span></div><div class="dt-card dt-plan">
+      <div class="dt-sched-top"><div class="dt-seg" data-s="day"></div><label class="dt-time"><span>Start</span><span class="dt-sel"><select data-s="start" aria-label="Startzeit">${startOptions()}</select>${Icons.ui('down', 14)}</span></label></div>
+      <div data-s="fp"></div></div>`;
   }
-  // Auf der Karte nur die gewichtigsten Stellen (Zone, dann Neigung), die Liste führt alle
-  function pinned(cx) {
-    return new Set(cx.map((c, i) => i).sort((x, y) => ((cx[y].zone || 0) - (cx[x].zone || 0)) || (cx[y].maxSteep - cx[x].maxSteep)).slice(0, DC.cruxPins));
-  }
-  function focusCrux(i) {
-    cruxOn = cruxOn === i ? -1 : i;
-    U.$$('[data-crux]', bodyEl).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.crux === cruxOn)));
+  function renderPlan() { buildPlan(); setS('fp', Timeline.html(D.tl, selRow)); }
+  // Zeile des Fahrplans antippen: Abschnitt auf Karte und Profil hervorheben, hinfliegen (nochmals antippen hebt die Auswahl auf)
+  function selectRow(k, { scroll = false } = {}) {
+    selRow = selRow === k ? -1 : k;
+    U.$$('[data-fp]', bodyEl).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.fp === selRow)));
     MapView.clear(M.focus);
-    if (cruxOn < 0) return;
+    if (prof) { prof.focus(null); prof.cursor(null); }
+    if (selRow < 0) return;
+    const it = D.tl.items[selRow], sm = D.a.samples;
     if (!Sheet.wide && Sheet.detent === 'full') Sheet.setDetent('half');
-    const c = D.a.assess.cruxes[i], part = D.a.samples.slice(c.i0, c.i1 + 1);
-    MapView.drawRoute(M.focus, part, { weight: 8 });
-    MapView.fit(part, { maxZoom: DC.cruxZoom });
+    if (Timeline.isSpan(it)) {
+      const part = sm.slice(it.a, it.e + 1);
+      MapView.halo(M.focus, part);
+      MapView.fit(part, { maxZoom: it.kind !== 'leg' ? DC.cruxZoom : DC.fitMax });
+      if (prof) prof.focus(sm[it.a].d, sm[it.e].d);
+    } else {
+      const p = sm[it.i];
+      MapView.halo(M.focus, [p]);
+      MapView.flyTo(p.lat, p.lon, DC.cruxZoom - 1);
+      if (prof) prof.cursor(p.d);
+    }
+    if (scroll) { const b = U.$(`[data-fp="${selRow}"]`, bodyEl); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
 
   /* ── Bulletin ── */
@@ -136,7 +143,7 @@ const ViewDetail = (() => {
   const STATE_IC = { ok: Icons.ui('check', 14), warn: Icons.ui('alert', 14), err: Icons.ui('close', 12), na: '' };
   function checkHtml() {
     const ev = D.ev, st = Filter.get();
-    const head = `<div class="vhead"><h2>Filter-Prüfung</h2>${ev ? `<span>${U.fmt.num(ev.total)} Punkte</span>` : ''}</div>`;
+    const head = `<div class="vhead"><h2>Filter-Prüfung</h2>${ev ? `<span>Bedingungen ${U.fmt.num(ev.total)}</span>` : ''}</div>`;
     if (!ev) return `${head}<div class="vgroup"><div class="vnote">Ohne Höhendaten nicht prüfbar.</div></div>`;
     const keys = Filter.keys.filter((k) => st.params[k] && st.params[k].v != null);
     const chk = ev.check;
@@ -148,8 +155,7 @@ const ViewDetail = (() => {
         <span class="vtext"><b>${esc(Filter.label(k))}${Filter.label(k).toLowerCase().includes(String(Filter.valueText(k, p.v)).toLowerCase()) ? '' : ` · ${esc(Filter.valueText(k, p.v))}`}</b><span>${esc(note)}</span></span>
         <span class="pill ${p.hard ? 'hard' : 'soft'}">${p.hard ? 'Grenze' : 'Vorliebe'}</span></div>`;
     }).join('');
-    const rf = Finder.riskFactor(D.a);
-    const how = `Punkte = Schneequalität ${U.fmt.num(ev.cond.score)} × Risiko ${U.fmt.num(rf, 2)} × Filter ${U.fmt.num(chk.factor, 2)}`;
+    const how = `Bedingungen = Schneequalität ${U.fmt.num(ev.cond.score)} × Filter ${U.fmt.num(ev.total / Math.max(1, ev.cond.score), 2)}. Das Risiko steht getrennt in der Ampel.`;
     return `${head}${ev.excluded ? `<div class="tr-note err dt-ex" role="status">${Icons.ui('warn', 18)}<span class="tr-nt">Diese Tour liegt ausserhalb deiner Grenzen.</span></div>` : ''}
       <div class="vgroup">${rows || '<div class="vnote">Keine Filter aktiv: alle Touren zählen.</div>'}</div>
       <div class="dt-foot"><span>${esc(how)}</span><button type="button" class="dt-link" data-act="filter">Grenzen anpassen</button></div>`;
@@ -165,13 +171,11 @@ const ViewDetail = (() => {
     if (!list.includes(cur)) { list.push(cur); list.sort(); }
     return list.map((t) => `<option value="${t}"${t === cur ? ' selected' : ''}>${t}</option>`).join('');
   }
-  const startMs = () => U.zurichMs(U.zurichDay(D.day), /^\d{1,2}:\d{2}$/.test(prefs.start) ? prefs.start : DC.startDefault);
+  const startMs = () => Timeline.startMs(D.day, prefs.start);
   const hourAt = (w, ms) => w.hours.find((h) => ms >= h.t && ms < h.t + 3600e3) || null;
   const note = (kind, text) => `<div class="tr-note ${kind}">${Icons.ui('warn', 18)}<span class="tr-nt">${esc(text)}</span></div>`;
   function schedFrame() {
-    return `<div class="vhead"><h2>Zeitplan</h2></div><div class="dt-card dt-sched">
-      <div class="dt-sched-top"><div class="dt-seg" data-s="day"></div><label class="dt-time"><span>Start</span><span class="dt-sel"><select data-s="start" aria-label="Startzeit">${startOptions()}</select>${Icons.ui('down', 14)}</span></label></div>
-      <div data-s="times"></div><div data-s="weather"></div></div>`;
+    return `<div class="vhead"><h2>Zeit und Wetter</h2></div><div class="dt-card dt-sched"><div data-s="times"></div><div data-s="weather"></div></div>`;
   }
   const tilesOf = (rows) => `<div class="dt-grid4">${rows.map(([l, v]) => `<span class="dt-tile"><span>${esc(l)}</span><b>${v}</b></span>`).join('')}</div>`;
   async function renderSchedule() {
@@ -205,15 +209,15 @@ const ViewDetail = (() => {
       Blocks.onRetry(q('weather'), renderSchedule);
     }
   }
-  function mountSchedule() {
+  function mountPlan() {
     const seg = Controls.segment({ label: 'Tag', options: DC.dayLabels.map((label, v) => ({ v, label })), value: D.day, cols: true, onChange: (d) => { D.day = d; recompute(); } });
     q('day').appendChild(seg.el);
     U.$('[data-s="start"]', bodyEl).addEventListener('change', (e) => {
       if (!/^\d{1,2}:\d{2}$/.test(e.target.value)) return;
       prefs.start = e.target.value; U.store.set(PREFS, { ...(U.store.get(PREFS, null) || {}), start: prefs.start });
-      renderSchedule();
+      renderPlan(); renderSchedule();
     });
-    renderSchedule();
+    renderPlan();
   }
   // Tag geändert: Bewertung neu rechnen (Schnee, Filter), Zeitplan neu
   async function recompute() {
@@ -222,7 +226,7 @@ const ViewDetail = (() => {
       const ctx = await context();
       if (my !== seq) return;
       D.ev = evaluate(ctx, D.a, D.day, D.travelMin);
-      setS('cond', condHtml()); setS('check', checkHtml()); renderSchedule();
+      setS('risk', riskHtml()); setS('cond', condHtml()); setS('check', checkHtml()); renderPlan(); renderSchedule();
     } catch (e) { toast(Blocks.errText(e), true); }
   }
 
@@ -292,8 +296,8 @@ const ViewDetail = (() => {
   }
   function openVorOrt() {
     const cx = D.a.assess.cruxes, steep = cx.reduce((b, c, i) => (b < 0 || c.maxSteep > cx[b].maxSteep ? i : b), -1);
-    const c = steep >= 0 ? cx[steep] : null, p = c ? midOf(c) : D.a.summit;
-    const sub = c ? `Steilste Schlüsselstelle ${steep + 1}: ${U.fmt.deg(c.maxSteep)} ${U.fmt.aspect(c.aspect)}, ${U.fmt.m(c.elev)}. Punkt auf der Karte antippen, um einen anderen Hang zu prüfen.` : `Gipfel ${U.fmt.m(D.a.summit.elev)}. Punkt auf der Karte antippen, um einen anderen Hang zu prüfen.`;
+    const c = steep >= 0 ? cx[steep] : null, p = c ? D.a.samples[(c.i0 + c.i1) >> 1] : D.a.summit, nr = c ? D.tl.cruxes.find((x) => x.c === c) : null;
+    const sub = c ? `Steilste Schlüsselstelle${nr ? ' ' + nr.n : ''}: ${U.fmt.deg(c.maxSteep)} ${U.fmt.aspect(c.aspect)}, ${U.fmt.m(c.elev)}. Punkt auf der Karte antippen, um einen anderen Hang zu prüfen.` : `Gipfel ${U.fmt.m(D.a.summit.elev)}. Punkt auf der Karte antippen, um einen anderen Hang zu prüfen.`;
     U.store.set('point', { lat: p.lat, lon: p.lon });
     Sheet.open('vorort');
     U.bus.emit('point', { lat: p.lat, lon: p.lon });
@@ -302,42 +306,35 @@ const ViewDetail = (() => {
   function openLage(lat, lon) { U.store.set('point', { lat, lon }); Sheet.open('lage'); U.bus.emit('point', { lat, lon }); }
 
   /* ── Karte ── */
-  function clearMap() {
-    [M.route, M.focus, M.hover, M.summit, M.start].forEach(MapView.clear);
-    for (let i = 0; i < cruxN; i++) MapView.clear(M.crux + i);
-    cruxN = 0;
-  }
+  function clearMap() { [M.route, M.focus, M.hover, M.summit, M.start].forEach(MapView.clear); }
   function drawMap(fit = true) {
     if (!visible || !D || !D.a) return;
     const a = D.a;
     clearMap();
-    MapView.drawRoute(M.route, a.samples, { byRisk: true, weight: 5 });
-    const pin = pinned(a.assess.cruxes);
-    a.assess.cruxes.forEach((c, i) => {
-      if (!pin.has(i) && i !== cruxOn) return;
-      const s = midOf(c);
-      MapView.marker(M.crux + i, s, `<div class="dt-pin r${c.zone == null ? 0 : c.zone}">${i + 1}</div>`, { size: [26, 26], onClick: () => { focusCrux(i); const b = U.$(`[data-crux="${i}"]`, bodyEl); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+    MapView.tour(M.route, a.samples, {
+      cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })),
+      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, { scroll: true }); } },
     });
-    cruxN = a.assess.cruxes.length;
     if (a.start) MapView.marker(M.start, a.start, '<div class="dt-start"></div>', { size: [14, 14] });
     if (a.summit) MapView.marker(M.summit, a.summit, `<div class="mk-icon dt-peak" title="Höchster Punkt">${Icons.icon('mountain', 16)}</div>`, { size: [28, 28] });
     if (fit) MapView.fit(a.samples.filter((s) => !s.gap), { maxZoom: DC.fitMax });
-    if (cruxOn >= 0) { const c = a.assess.cruxes[cruxOn]; if (c) MapView.drawRoute(M.focus, a.samples.slice(c.i0, c.i1 + 1), { weight: 8 }); }
+    if (selRow >= 0) { const it = D.tl.items[selRow]; if (it && Timeline.isSpan(it)) MapView.halo(M.focus, a.samples.slice(it.a, it.e + 1)); }
   }
 
   /* ── Aufbau ── */
-  const SECTIONS = ['stats', 'actions-top', 'profile', 'cruxes', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
+  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
   function skeletonBody() {
     return `<div class="dt-skel"><div class="dt-stats">${'<span class="dt-tile skel"></span>'.repeat(4)}</div><div class="skel" style="height:44px;border-radius:12px"></div><div class="skel" style="height:190px;border-radius:14px"></div><div class="skel" style="height:120px;border-radius:14px"></div></div>`;
   }
   function build() {
     bodyEl.innerHTML = SECTIONS.map((k) => `<div data-s="${k}"></div>`).join('') ;
-    setS('stats', statsHtml()); setS('actions-top', actionsHtml());
+    buildPlan();
+    setS('stats', statsHtml()); setS('risk', riskHtml()); setS('actions-top', actionsHtml());
     setS('profile', profileHtml()); renderProfile();
-    setS('cruxes', cruxesHtml());
+    setS('plan', planFrame()); mountPlan();
     setS('bulletin', bulletinHtml());
     setS('cond', condHtml()); setS('check', checkHtml());
-    setS('sched', schedFrame()); mountSchedule();
+    setS('sched', schedFrame()); renderSchedule();
     setS('actions', actionRows());
     fillLater();
   }
@@ -350,10 +347,10 @@ const ViewDetail = (() => {
   const keyOf = (p) => (p.id ? `id:${p.id}` : `line:${(p.line || []).length}:${p.name}:${p.line && p.line[0] ? p.line[0].lat : ''}`);
   async function load(params) {
     const my = ++seq, key = keyOf(params);
-    cruxOn = -1; cruxAll = false; MapView.clear(M.focus);
+    selRow = -1; prof = null; MapView.clear(M.focus);
     prefs = readPrefs();
     let meta, a = null, ev = null, travelMin = null, regionName = '';
-    const day = searchDay();
+    const day = Timeline.day();
     headEl.innerHTML = `<div class="dt-title"><h1>${esc(params.name || 'Tour')}</h1><span>Wird ausgewertet …</span></div>`;
     bodyEl.innerHTML = skeletonBody();
     if (params.id) {
@@ -390,9 +387,9 @@ const ViewDetail = (() => {
   }
 
   function onClick(e) {
-    const t = e.target.closest('[data-act], [data-crux], [data-region], [data-lage]');
+    const t = e.target.closest('[data-act], [data-fp], [data-region], [data-lage]');
     if (!t) return;
-    if (t.dataset.crux != null) { focusCrux(+t.dataset.crux); return; }
+    if (t.dataset.fp != null) { selectRow(+t.dataset.fp); return; }
     if (t.dataset.region != null) {
       const open = t.getAttribute('aria-expanded') !== 'true', body = t.nextElementSibling;
       t.setAttribute('aria-expanded', String(open)); body.hidden = !open;
@@ -404,7 +401,7 @@ const ViewDetail = (() => {
       case 'route': openRoute(); break;
       case 'vorort': openVorOrt(); break;
       case 'filter': Sheet.open('filter'); break;
-      case 'crux-all': cruxAll = !cruxAll; setS('cruxes', cruxesHtml()); break;
+      case '3d': Timeline.open3d(D.a, D.meta.name); break;
       case 'save': save(); break;
       case 'gpx': exportGpx(); break;
       case 'share': share(); break;
@@ -419,7 +416,7 @@ const ViewDetail = (() => {
     // Filter geändert: Bewertung und Prüfung neu (die Suche rechnet ihre Liste selbst neu)
     U.bus.on('filter:changed', () => {
       if (!visible || !D || !D.a || D.loading) return;
-      context().then((ctx) => { D.ev = evaluate(ctx, D.a, D.day, D.travelMin); setS('cond', condHtml()); setS('check', checkHtml()); }).catch(() => {});
+      context().then((ctx) => { D.ev = evaluate(ctx, D.a, D.day, D.travelMin); setS('risk', riskHtml()); setS('cond', condHtml()); setS('check', checkHtml()); }).catch(() => {});
     });
   }
   function show(params = {}) {

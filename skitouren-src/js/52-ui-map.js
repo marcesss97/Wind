@@ -259,9 +259,83 @@ const MapView = (() => {
     all.forEach((r) => L.polyline(r.pts, { ...lineStyle(), color: byRisk && r.z >= 0 ? CFG.risk[r.z].color : byRisk ? cssVar('--nolevel') : primary, weight, opacity: 1 }).addTo(g));
     routes.set(id, g);
   }
+  /* ── Tourenlinie nach Zone ──
+     samples: [{lat, lon, zone, d, gap?}] (Tour.analyze). Abschnitte nach Zone (Risk.sections, CFG.timeline.minSectionM) mit weissem Rand, Farben über
+     CSS-Klassen .tl-seg.z0/1/2 (Tokens --zone0…2); Zonenwechsel als kleine Punkte und Richtungspfeile ab CFG.timeline.arrowZoom,
+     Schlüsselstellen als nummerierte Marker (cruxes [{n, zone, s (Sample)}], gleiche Nummern wie im Fahrplan; überdeckte Marker treten zurück).
+     onCrux(n) beim Antippen. clear(id) entfernt alles. */
+  function tour(id, samples, { cruxes = [], onCrux, weight = CFG.timeline.lineW, arrows = true, turns = [] } = {}) {
+    clear(id);
+    const TL = CFG.timeline, g = L.layerGroup().addTo(map), n = samples.length;
+    const secs = Risk.sections(samples, TL.minSectionM).filter((r) => r.zone != null);
+    const mid = (a, b) => ({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 });
+    const pts = (r) => {
+      const out = [];
+      if (r.i0 > 0 && !samples[r.i0 - 1].gap) out.push(mid(samples[r.i0 - 1], samples[r.i0]));
+      for (let i = r.i0; i <= r.i1; i++) out.push(samples[i]);
+      if (r.i1 < n - 1 && !samples[r.i1 + 1].gap) out.push(mid(samples[r.i1], samples[r.i1 + 1]));
+      return out.map(ll);
+    };
+    const o = { pane: 'routes', interactive: false, lineCap: 'round', lineJoin: 'round' };
+    const runs = secs.map((r) => ({ r, p: pts(r) })).filter((x) => x.p.length > 1);
+    runs.forEach(({ p }) => L.polyline(p, { ...o, weight: weight + TL.casingExtra, className: 'tl-casing' }).addTo(g));
+    [0, 1, 2].forEach((z) => runs.filter((x) => x.r.zone === z).forEach(({ p }) => L.polyline(p, { ...o, weight, className: `tl-seg z${z}` }).addTo(g)));
+    const dotGroup = L.layerGroup();
+    for (let j = 1; j < secs.length; j++) {
+      const a = secs[j - 1], b = secs[j];
+      if (b.i0 !== a.i1 + 1) continue;
+      const p = mid(samples[a.i1], samples[b.i0]);
+      L.circleMarker(ll(p), { pane: 'routes', interactive: false, radius: TL.dotPx, className: `tl-dot z${b.zone}` }).addTo(dotGroup);
+    }
+    // Spitzkehren (Spuranlage des Routers): kleine Punkte ab turnZoom
+    const turnGroup = L.layerGroup();
+    turns.forEach((p) => L.circleMarker(ll(p), { pane: 'routes', interactive: false, radius: TL.turnPx, className: 'tl-turn' }).addTo(turnGroup));
+    // Richtungspfeile
+    const arrowGroup = L.layerGroup();
+    if (arrows && n > 4) {
+      for (let d = TL.arrowEveryM / 2, i = 1; d < samples[n - 1].d; d += TL.arrowEveryM) {
+        while (i < n - 2 && samples[i].d < d) i++;
+        const a = samples[Math.max(0, i - 2)], b = samples[Math.min(n - 1, i + 2)];
+        if (samples[i].gap || a.gap || b.gap) continue;
+        const rot = Math.round(U.geo.bearing(a, b));
+        L.marker(ll(samples[i]), { icon: L.divIcon({ className: 'tl-arrow', html: `<svg viewBox="0 0 14 14" width="${TL.arrowPx}" height="${TL.arrowPx}" style="transform:rotate(${rot}deg)" aria-hidden="true"><path class="o" d="M3.5 9.5 7 4.5l3.5 5"/><path class="w" d="M3.5 9.5 7 4.5l3.5 5"/></svg>`, iconSize: [TL.arrowPx, TL.arrowPx] }), interactive: false, keyboard: false, zIndexOffset: -200 }).addTo(arrowGroup);
+      }
+    }
+    // Schlüsselstellen: wichtigste zuerst (Zone, Risiko); nahe beieinander liegende verdecken sich nicht
+    const pins = cruxes.map((x) => {
+      const m = L.marker(ll(x.s), { icon: L.divIcon({ className: 'mk', html: `<div class="tl-pin z${x.zone}">${x.n}</div>`, iconSize: [TL.cruxPx, TL.cruxPx] }), keyboard: !!onCrux, interactive: !!onCrux, zIndexOffset: 300 + x.zone * 100 });
+      if (onCrux) m.on('click', () => onCrux(x.n));
+      return { m, x, p: null };
+    });
+    const sync = () => {
+      if (!map.hasLayer(g)) return;
+      const close = map.getZoom() >= TL.arrowZoom;
+      [dotGroup, ...(arrows ? [arrowGroup] : [])].forEach((q) => (close ? g.addLayer(q) : g.removeLayer(q)));
+      if (turns.length) (map.getZoom() >= TL.turnZoom ? g.addLayer(turnGroup) : g.removeLayer(turnGroup));
+      const shown = [];
+      [...pins].sort((a, b) => (b.x.zone - a.x.zone) || ((b.x.r || 0) - (a.x.r || 0)) || (a.x.n - b.x.n)).forEach((q) => {
+        const p = map.latLngToContainerPoint(ll(q.x.s));
+        const hide = shown.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < TL.cruxPx * 0.9);
+        if (!hide) shown.push(p);
+        if (hide) g.removeLayer(q.m); else g.addLayer(q.m);
+      });
+    };
+    map.on('zoomend', sync);
+    g.__off = () => map.off('zoomend', sync);
+    routes.set(id, g);
+    sync();
+  }
+  // Hervorhebung (z. B. gewählter Abschnitt im Fahrplan): breiter Schein unter der Linie
+  function halo(id, pts) {
+    clear(id);
+    const run = pts.filter((p) => !p.gap).map(ll);
+    if (run.length < 1) return;
+    const w = CFG.timeline.lineW + CFG.timeline.haloExtra;
+    routes.set(id, (run.length > 1 ? L.polyline(run, { pane: 'halo', interactive: false, lineCap: 'round', lineJoin: 'round', weight: w, className: 'tl-halo' }) : L.circleMarker(run[0], { pane: 'halo', interactive: false, radius: w, className: 'tl-halo' })).addTo(map));
+  }
   function clear(id) {
     const g = routes.get(id);
-    if (g) { map.removeLayer(g); routes.delete(id); }
+    if (g) { if (g.__off) g.__off(); map.removeLayer(g); routes.delete(id); }
     const m = markers.get(id);
     if (m) { map.removeLayer(m); markers.delete(id); }
   }
@@ -337,6 +411,7 @@ const MapView = (() => {
     map = L.map(el, { zoomControl: false, attributionControl: false, center: [v.lat, v.lon], zoom: v.zoom, minZoom: 6, maxZoom: 18, zoomSnap: 1, worldCopyJump: false });
     map.createPane('grm').style.zIndex = 410;   // über den Bulletin-Flächen (400), unter Linien und Markern
     map.createPane('fit').style.zIndex = 405;    // Eignungsflächen des Tourenfinders: über den Bulletin-Flächen, unter GRM
+    map.createPane('halo').style.zIndex = 440;   // Hervorhebung eines Abschnitts: unter der Tourenlinie
     map.createPane('routes').style.zIndex = 450; // Routen und Linien: über allen Flächen, unter den Markern (600)
     buildAttribution();
     setBase(baseId);
@@ -380,5 +455,5 @@ const MapView = (() => {
     map.on('click', () => btn.setAttribute('aria-expanded', 'false'));
   }
 
-  return { init, flyTo, locate, setInsets, showSearch, drawRoute, clear, regionFill, fit, marker, setClickMode, toast, get map() { return map; } };
+  return { init, flyTo, locate, setInsets, showSearch, drawRoute, tour, halo, clear, regionFill, fit, marker, setClickMode, toast, get map() { return map; } };
 })();
