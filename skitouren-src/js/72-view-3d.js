@@ -477,6 +477,8 @@ const View3D = (() => {
     try { if (s.viewer && !s.viewer.isDestroyed()) s.viewer.destroy(); } catch { /* weg */ }
     s.el.remove();
     document.body.classList.remove('v3d-on');
+    // Cesium/Fokus kann die Seite beim Öffnen verschieben: Scroll zurücksetzen
+    try { const a = document.querySelector('#app'); if (a) a.scrollTop = 0; const se = document.scrollingElement; if (se) se.scrollTop = 0; } catch { /* weg */ }
     if (s.pushed && !o.silent) { try { history.back(); } catch { /* Sandbox */ } }
   }
 

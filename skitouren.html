@@ -6340,10 +6340,11 @@ const Timeline = (() => {
     return out;
   }
   // Zeile für eine Gruppe: zusammengesetzte Crux (Länge gesamt, steilste, höchste r), massgebendes Mitglied für den Text
+  const fin = (v) => (Number.isFinite(v) ? v : null);
   function merged(g) {
     const rep = g.reduce((b, x) => ((x.c.r ?? -1) > (b.c.r ?? -1) || ((x.c.r ?? -1) === (b.c.r ?? -1) && x.c.maxSteep > b.c.maxSteep) ? x : b), g[0]);
     const cs = g.map((x) => x.c), mx = (k) => Math.max(...cs.map((c) => c[k] ?? -Infinity)), mn = (k) => Math.min(...cs.map((c) => c[k] ?? Infinity));
-    const c = { ...rep.c, i0: mn('i0'), i1: mx('i1'), d0: mn('d0'), d1: mx('d1'), len: cs.reduce((a, b) => a + b.len, 0), maxSteep: mx('maxSteep'), elev: mx('elev'), elevMin: mn('elevMin'), r: rep.c.r };
+    const c = { ...rep.c, i0: mn('i0'), i1: mx('i1'), d0: mn('d0'), d1: mx('d1'), len: cs.reduce((a, b) => a + b.len, 0), maxSteep: mx('maxSteep'), elev: fin(mx('elev')), elevMin: fin(mn('elevMin')), r: rep.c.r };
     return { rep, c, n: g[0].n, n1: g[g.length - 1].n, count: g.length };
   }
 
@@ -8040,9 +8041,9 @@ const ViewDetail = (() => {
   function riskHtml() {
     const as = D.a.assess, ev = D.ev, cls = as.cls, zone = CFG.risk[cls], sh = as.share.map((x) => Math.round(x * 100));
     const lv = ev && ev.facts.level, c = ev && ev.cond;
-    const shares = CFG.labels.zone.map((w, z) => `${w} ${sh[z]} %`).join(' · ');
+    const shares = CFG.labels.zone.map((w, z) => `${w}\u00a0${sh[z]}\u00a0%`).join(' · ');   // geschützte Leerzeichen: Zahl und % brechen nicht auseinander
     const bar = `<span class="rk-bar" role="img" aria-label="Anteile der Strecke: ${esc(shares)}">${sh.map((p, z) => (p ? `<i class="z${z}" style="flex:${p}"></i>` : '')).join('')}</span>`;
-    const left = `<div class="rk-card${zone ? ' r' + cls : ''}"><span class="rk-l">Lawinenrisiko</span><span class="rk-big">${Risk.rText(as.r)}</span><span class="rk-w">${esc(zone ? zone.name : 'unbekannt')}</span>${bar}<span class="rk-s">${esc(shares)}${lv ? ` · Stufe ${lv}` : ''}</span></div>`;
+    const left = `<div class="rk-card${zone ? ' r' + cls : ''}"><span class="rk-l">Lawinenrisiko</span><span class="rk-big">${Risk.rText(as.r)}</span><span class="rk-w">${esc(zone ? zone.name : 'unbekannt')}</span>${bar}<span class="rk-s">${esc(shares)}${lv ? ` · Stufe\u00a0${lv}` : ''}</span></div>`;
     const right = `<div class="rk-card cond${c ? ' t-' + esc(c.type) : ''}"><span class="rk-l">Bedingungen</span><span class="rk-big">${ev ? U.fmt.num(ev.total) : DASH}<small>/ 100</small></span><span class="rk-w">${esc(c ? c.label : 'keine Höhendaten')}</span><span class="rk-s">${esc([c && c.aspect != null ? `Exposition ${U.fmt.aspect(c.aspect)}` : '', DC.dayLabels[D.day] || ''].filter(Boolean).join(' · '))}</span></div>`;
     const how = `Risikoindex = Spitze ${Risk.rText(as.rPeak)} (riskanteste ${CFG.grm.routeWindowM} m) + ${U.fmt.num(CFG.grm.index.redPerKm, 1)} × ${U.fmt.num(as.redM / 1000, 1)} km rotes Gelände. Ampel: grün unter ${CFG.risk[0].max}, orange bis ${CFG.risk[1].max}, rot darüber. Bedingungen (Schnee, Wetter) fliessen nicht ein.`;
     return `<div class="rk-pair">${left}${right}</div><p class="dt-fine">${esc(how)}</p>`;
@@ -9463,6 +9464,8 @@ const View3D = (() => {
     try { if (s.viewer && !s.viewer.isDestroyed()) s.viewer.destroy(); } catch { /* weg */ }
     s.el.remove();
     document.body.classList.remove('v3d-on');
+    // Cesium/Fokus kann die Seite beim Öffnen verschieben: Scroll zurücksetzen
+    try { const a = document.querySelector('#app'); if (a) a.scrollTop = 0; const se = document.scrollingElement; if (se) se.scrollTop = 0; } catch { /* weg */ }
     if (s.pushed && !o.silent) { try { history.back(); } catch { /* Sandbox */ } }
   }
 
