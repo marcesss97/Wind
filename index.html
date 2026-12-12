@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.15 · 28.11.2026">
+<meta name="windsack-version" content="16.16 · 11.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -805,6 +805,7 @@ a { color: var(--accent); }
 .num { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .tab-nums { font-variant-numeric: tabular-nums; }
 #safe-probe { position: fixed; top: 0; left: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }
+#safe-probe-b { position: fixed; bottom: 0; left: 0; width: 0; height: env(safe-area-inset-bottom, 0px); visibility: hidden; pointer-events: none; }
 
 /* Die App füllt exakt den Bildschirm (Höhe per JS, iOS-Home-Bildschirm-Fehler) */
 #app { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); overflow: hidden; background: var(--bg); }
@@ -1036,7 +1037,11 @@ a { color: var(--accent); }
 .vpage { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-top: 22px; }
 .xcwrap { position: absolute; inset: 22px 0 0 0; display: flex; }
 #xc-frame { flex: 1; width: 100%; border: 0; background: var(--bg); }
-#skt-frame { flex: 1; width: 100%; border: 0; background: #f5f5f5; }
+#skt-frame { flex: 1; width: 100%; border: 0; background: var(--bg); }
+/* Tourenplaner: füllt den ganzen Inhaltsbereich unter der Kopfzeile bis zur unteren Kante; die Teile-Leiste entfällt, zurück führt die Kopfzeile.
+   Den Rand unten (Home-Leiste) übernimmt der Planer selbst (er bekommt --sab-px, siehe fitViewport). */
+.view.skt-on #vh-segs { display: none; }
+.view.skt-on #sktwrap { inset: 0; }
 /* Vollbild des Tourenplaners: ohne Kopfzeile der Ansicht */
 .view.skt-full .vh { display: none; }
 .view.skt-full .vbody { margin-top: 0; }
@@ -3170,7 +3175,7 @@ details .as-desc { margin-top: 6px; }
   </div>
   <input type="file" id="tp-file" class="file-in" tabindex="-1" aria-hidden="true">
 </div>
-<div id="safe-probe" aria-hidden="true"></div>
+<div id="safe-probe" aria-hidden="true"></div><div id="safe-probe-b" aria-hidden="true"></div>
 
 <noscript><p style="padding:20px">Obudir braucht JavaScript.</p></noscript>
 <script>/* @preserve
@@ -9821,7 +9826,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.15 · 28.11.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.16 · 11.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -23202,8 +23207,8 @@ ${wpts}
     karte: { title: 'Karte', sub: () => 'swisstopo · SAC · Touren · Luftfahrt', mode: () => 'karte', act: 'info' },
     schnee: {
       title: 'Schnee & Lawinen', segs: [{ k: 'bulletin', label: 'Bulletin', ic: 'mtn' }, { k: 'mess', label: 'Messwerte', ic: 'snowflake' }, { k: 'powder', label: 'Powder', ic: 'powder' }, { k: 'lawinen', label: 'Lawinen', ic: 'aval' }, { k: 'planer', label: 'Tourenplaner', ic: 'route' }],
-      defSeg: () => (snWinter() ? 'bulletin' : 'mess'), titleFor: (seg) => (seg === 'mess' ? snTitleTxt() : seg === 'powder' ? pwTitleTxt() : ''),
-      sub: (seg) => (seg === 'bulletin' ? 'Lawinenbulletin des SLF' : seg === 'lawinen' ? 'Lawinenunfälle der Saison · SLF' : seg === 'planer' ? 'Tourenplaner · Risiko nach GRM, Touren, Vor Ort' : seg === 'powder' ? pwSubTxt() : snSubTxt()),
+      defSeg: () => (snWinter() ? 'bulletin' : 'mess'), titleFor: (seg) => (seg === 'mess' ? snTitleTxt() : seg === 'powder' ? pwTitleTxt() : seg === 'planer' ? 'Tourenplaner' : ''),
+      sub: (seg) => (seg === 'bulletin' ? 'Lawinenbulletin des SLF' : seg === 'lawinen' ? 'Lawinenunfälle der Saison · SLF' : seg === 'planer' ? 'Touren finden, planen und prüfen' : seg === 'powder' ? pwSubTxt() : snSubTxt()),
       // letzter Reiter: der Tourenplaner (skitouren.html) als eingebettete Seite
       mode: (seg) => (seg === 'planer' ? null : 'schnee-' + seg), frame: (seg) => (seg === 'planer' ? 'skt' : null), act: 'info',
     },
@@ -23241,6 +23246,8 @@ ${wpts}
     location.hash = url;
   }
   function goBack() {
+    // aus dem Tourenplaner (ohne Teile-Leiste) zurück zu Schnee & Lawinen, nicht auf die Startseite
+    if (/^#\/schnee\/planer/.test(location.hash)) { navigate('schnee/' + store.get('seg.schnee', 'bulletin'), { replace: true }); return; }
     if (navPushed > 0) { navPushed--; history.back(); } else navigate('', { replace: true });
   }
   window.addEventListener('hashchange', route);
@@ -23263,7 +23270,7 @@ ${wpts}
       if (rq && vw === 'meldungen') { try { S.meldFocus = new URLSearchParams(rq).get('as'); } catch { /* ohne */ } }
       const want = cfg.segArg && arg ? `${seg}/${arg}` : seg;
       if (want !== rest) history.replaceState(null, '', `#/${vw}/${want}`);
-      store.set('seg.' + vw, seg);
+      if (!(vw === 'schnee' && seg === 'planer')) store.set('seg.' + vw, seg);   // der Tourenplaner ohne Teile-Leiste wird nicht als Vorgabe gemerkt (sonst käme man nicht mehr zum Bulletin)
     } else arg = rest;
     // «karte/skitour» (ältere Lesezeichen): der alte Skitouren-Planer der Karte ist im Tourenplaner aufgegangen
     if (vw === 'karte' && rest === 'skitour') { navigate('schnee/planer', { replace: true }); return; }
@@ -23285,6 +23292,7 @@ ${wpts}
     $('#xcwrap').hidden = frame !== 'xc';
     $('#pfwrap').hidden = frame !== 'pf';
     $('#sktwrap').hidden = frame !== 'skt';
+    view.classList.toggle('skt-on', frame === 'skt');   // Tourenplaner: ohne Teile-Leiste, bis zur unteren Kante
     if (!(vw === 'peak' && seg === 'cam')) arLeave();
     setMapMode(mode);
     view.classList.toggle('full', mode === 'karte'); // Karte: ganzer Bildschirm, ohne Kopfzeile
@@ -23782,6 +23790,9 @@ ${wpts}
       if (Math.abs(h + st - full) <= 3) h = full;
     }
     document.documentElement.style.setProperty('--app-h', h + 'px');
+    // unterer Sicherheitsrand (Home-Leiste) in px: der eingebettete Tourenplaner übernimmt ihn (env() ist im iframe nicht überall belegt)
+    const pb = $('#safe-probe-b');
+    document.documentElement.style.setProperty('--sab-px', (pb ? pb.getBoundingClientRect().height : 0) + 'px');
     // Bildschirmtastatur: Sie verkleinert nur den sichtbaren Ausschnitt → Höhe merken, damit offene Blätter darüber enden
     const vv = window.visualViewport, kbd = vv ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
     document.documentElement.style.setProperty('--kbd', (kbd > 80 ? kbd : 0) + 'px');

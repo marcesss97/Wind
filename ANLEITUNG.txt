@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.15)
+Inhalt dieses Ordners (Version 16.16)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,32 @@ Inhalt dieses Ordners (Version 16.15)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.16
+  Ersetzen auf GitHub: index.html UND skitouren.html.
+  - Tourenplaner neu gebaut, bedient wie eine iPhone-App: Schnee & Lawinen → letzter Reiter «Tourenplaner». Er füllt den
+    ganzen Bildschirm unter der Kopfzeile der App (die Reiterleiste entfällt); mit dem Pfeil oben links geht es zurück in
+    die App. Unten liegt ein Blatt, das man nach oben ziehen oder antippen kann (klein, halb, gross).
+  - So geht es: «Wohin?» antippen, Ort, Gipfel oder Region wählen, Umkreis (5–150 km) und Tag einstellen, «Touren suchen».
+    Die Trefferliste zeigt die besten Touren zuerst (Punkte aus Schneequalität, Lawinenrisiko nach GRM und deinen
+    Parametern), mit Schneeart, Exposition, Anreise, Aufstieg und Gefahrenstufe; oben lässt sich sortieren (Empfehlung,
+    Anreise, Aufstieg, Neuschnee). Touren ausserhalb deiner Grenzen stehen unter «ausgeschlossen».
+  - «Parameter» (Filter-Symbol): Aufstieg, Aufstiegszeit, Anreise (Auto oder ÖV), Expositionen, Hangneigung, Neuschnee,
+    Wind und mehr. Jede Zeile ist entweder «Grenze» (Tour fällt weg) oder «Vorliebe» (Abzug bei den Punkten); dazu die
+    Voreinstellungen «Pulver sicher», «Firn» und «Kurz & nah». Bei Gefahrenstufe 4 oder höher schliessen die Standardgrenzen
+    alle Touren aus: Grenze «Gefahrenstufe» nur bewusst lockern.
+  - Tour antippen: Kennzahlen, Zeitplan mit Wetter (Startzeit in 24 Stunden wählbar), Höhenprofil, Schlüsselstellen,
+    Bulletin, Messwerte, Webcams, Unfälle in der Nähe. «Route optimieren» sucht eine Spur durch ein Geländeraster, die
+    rotes und oranges Gelände meidet, und stellt sie der SAC-Route gegenüber (Tabelle, Karte: «Optimiert · SAC · Beide»).
+    Wegpunkte setzt man mit «Wegpunkt setzen» und verschiebt sie mit dem Finger; langes Drücken entfernt sie.
+    «Übernehmen» zeigt die optimierte Route im Detail. Speichern, GPX exportieren und Teilen stehen im Detail.
+  - Eigene Routen: Startseite des Planers → «Route zeichnen» (Start und Ziel antippen oder suchen) oder «GPX importieren».
+  - Ebenen (Symbol oben rechts auf der Karte): Grundkarte, Messwerte und Neuschnee-Prognose, Bulletin, Webcams, Lawinen-
+    unfälle, Risiko nach GRM (ab Zoom 12, jetzt gedämpft, damit Linien und Marker lesbar bleiben) und weitere Kacheln.
+  - Der Planer folgt dem Thema der App (hell/dunkel). Die Reiterleiste von Schnee & Lawinen ist wieder da, sobald man den Bereich neu öffnet;
+    «Tourenplaner» wird nicht als zuletzt benutzter Reiter gemerkt.
+  - Die alten Reiter Lage, Touren und Planen des Tourenplaners sind entfernt; «Lage», «Vor Ort» und «Wissen» (nach
+    Merkblatt «Achtung Lawinen!») stehen auf der Startseite des Planers unter «Hilfsmittel».
 
 Neu in Version 16.15
   Ersetzen auf GitHub: index.html.

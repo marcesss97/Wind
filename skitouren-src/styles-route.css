@@ -1,0 +1,110 @@
+/* ══════════ Routenplaner (70-view-route.js) ══════════
+   Masse aus dem Entwurf Route.dc.html (390 × 844): Tabelle Radius 12, Zeilen 6 px, Knöpfe 44 px / Radius 12, Umschalter 32 px.
+   Die Karte bleibt in beiden Themen hell: Linienfarben gelten für beide. */
+/* Kopfzeile: Titel und Ziel (zweizeilig) */
+.sh-title.rt-title { display: flex; flex-direction: column; align-items: center; max-width: calc(100vw - 190px); line-height: 22px; }
+.rt-sub { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+.rt-sub[hidden] { display: none; }
+
+/* Umschalter über der Karte (schwebend) */
+.rt-float { position: absolute; z-index: 1000; top: calc(66px + var(--sat)); left: var(--inset-l); right: 0; display: flex; justify-content: center; pointer-events: none; }
+.rt-float[hidden] { display: none; }
+.rt-float > * { pointer-events: auto; }
+.vseg.rt-seg { gap: 0; padding: 3px; border-radius: 10px; background: var(--glass); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.vseg.rt-seg button { flex: none; height: 32px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.vseg.rt-seg button[aria-checked="true"] { background: var(--acc); color: var(--on-acc); font-weight: 600; box-shadow: none; }
+
+/* Inhalt */
+.page-body.rt-body { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+.rt-pane { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.rt-pane:empty { display: none; }
+.rt-why { order: 1; margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.rt-why[hidden] { display: none; }
+.rt-warnp { order: 3; margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--warning); }
+.rt-warnp[hidden] { display: none; }
+.rt-actions { order: 2; flex: none; display: flex; gap: 8px; }
+.rt-more { order: 3; display: flex; flex-direction: column; gap: 10px; }
+.rt-more[hidden] { display: none; }
+.rt-more .vlabel { margin: 6px 0 -4px; padding: 0 4px; }
+.rt-more .vnote { padding: 0 4px; }
+.rt-card { padding: 10px 10px 6px; border-radius: 14px; background: var(--group); }
+.rt-prof { min-height: 150px; }
+
+/* Vergleichstabelle (Entwurf: 1.3fr 1fr 1fr, Zeilen mit 1 px Trennlinie) */
+.rt-tbl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr); border-radius: 12px; background: var(--group); overflow: hidden; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.rt-tbl.one { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.rt-tbl > * { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 10px; border-top: 1px solid var(--hair); white-space: nowrap; }
+.rt-tbl > .h { padding-top: 5px; padding-bottom: 5px; border-top: 0; font-weight: 700; color: var(--ink-2); }
+.rt-tbl > .h.opt { color: var(--rt-opt-ink); }
+.rt-tbl > .l { color: var(--muted); }
+.rt-tbl .rdot { width: 10px; height: 10px; border-radius: 5px; }
+.rt-tbl small { font-size: 12px; color: var(--muted); }
+.rt-tbl .d { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 600; }
+.rt-tbl .d.better { color: var(--success); }
+.rt-tbl .d.worse { color: var(--warning); }
+@media (min-height: 800px) and (max-width: 899px) { .rt-tbl > * { padding-top: 5px; padding-bottom: 5px; } .rt-tbl > .h { padding-top: 8px; padding-bottom: 8px; } }
+@media (max-height: 839px) and (max-width: 899px) { .rt-why { order: 3; margin-top: 18px; } .rt-warnp { order: 3; } .rt-more { order: 4; } }
+
+/* Knöpfe (Entwurf: 44 px, Radius 12, weich + Primär) */
+.rt-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; font: 600 15px/20px var(--font); white-space: nowrap; }
+.rt-btn.soft { background: var(--acc-soft); color: var(--rt-soft-ink); }
+.rt-btn.soft[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.rt-btn.pri { background: var(--acc); color: var(--on-acc); }
+.rt-btn:active:not(:disabled) { opacity: .8; }
+.rt-btn:disabled { opacity: .45; }
+.rt-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* Rechnen: Fortschritt */
+.rt-busy { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 6px; border-radius: 12px; background: var(--group); }
+.rt-bh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rt-bh b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.rt-bh span { font-size: 13px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rt-bar { height: 4px; border-radius: 2px; background: var(--hair-strong); overflow: hidden; }
+.rt-bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--acc); transition: width .25s linear; }
+.rt-bar i.ind { width: 35%; animation: rt-ind 1.1s ease-in-out infinite alternate; transition: none; }
+@keyframes rt-ind { from { transform: translateX(0); } to { transform: translateX(185%); } }
+@media (prefers-reduced-motion: reduce) { .rt-bar i { transition: none; } .rt-bar i.ind { animation: none; } }
+.rt-cancel { align-self: flex-end; height: 36px; }
+.rt-retry { align-self: flex-start; }
+.rt-pane .callout { border: 0; border-radius: 12px; }
+.rt-pane .callout.err { background: var(--tint-err); }
+.rt-pane .callout.info { background: var(--group); }
+
+/* Zeichnen: Start und Ziel */
+.rt-pt.on { background: var(--acc-soft); }
+.rt-find { display: flex; gap: 8px; align-items: center; }
+.rt-find .vsearch { flex: 1; }
+.rt-loc { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--acc-soft); color: var(--rt-soft-ink); display: flex; align-items: center; justify-content: center; }
+.rt-loc:active { opacity: .7; }
+.rt-res .vrow .vic { background: var(--ic-bg); }
+
+/* Listen unter dem Profil */
+.rt-cxic { color: var(--ink); }
+.rt-cxic .ic-crux .cx { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.rt-cxic.z2 { background: var(--tint-err); } .rt-cxic.z1 { background: var(--tint-warn); }
+.rt-wpn { font-size: 13px; font-weight: 700; }
+
+/* Linien auf der Karte (Leaflet className; die Karte bleibt in beiden Themen hell) */
+.rt-line { fill: none; }
+path.rt-casing { stroke: var(--map-white); stroke-opacity: 1; }
+path.rt-casing.sacc { stroke-opacity: .85; }
+path.rt-opt { stroke: var(--rt-opt); stroke-opacity: 1; }
+path.rt-sac { stroke: var(--rt-sac); stroke-opacity: 1; stroke-dasharray: 7 6; }
+path.rt-prov { stroke: var(--rt-opt); stroke-opacity: .8; stroke-dasharray: 2 7; }
+path.rt-line.ref { opacity: .4; }
+
+/* Marker (Entwurf: Start gefüllt, Wegpunkt weiss mit Ring, Gipfel Dreieck, Schlüsselstelle «!») */
+.rt-mk { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.rt-mk i { display: block; box-sizing: border-box; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.rt-mk.rt-start i { width: 19px; height: 19px; background: var(--acc); border: 3px solid var(--map-white); }
+.rt-mk.rt-wp i { width: 17px; height: 17px; background: var(--map-white); border: 3px solid var(--acc); }
+.rt-mk.rt-top svg { display: block; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .3)); }
+.rt-mk.rt-top path { fill: var(--map-ink); stroke: var(--map-white); stroke-width: 2; stroke-linejoin: round; }
+.rt-cx { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--map-white); display: flex; align-items: center; justify-content: center; font: 700 12px/1 var(--font); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.rt-cx.z2 { background: var(--risk2); }
+.rt-cx.z1 { background: var(--risk1); color: var(--map-ink); }
+.rt-hv { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--map-ink); border: 2px solid var(--map-white); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+
+/* Routenansicht: Bulletin-Flächen dämpfen, Regions-Badges aus, damit sich die Linien abheben (GRM-Ebene: überall --risk-op, styles.css) */
+.route-view .leaflet-overlay-pane path { fill-opacity: .12; stroke-opacity: .3; }
+.route-view .mk-badge { display: none; }
