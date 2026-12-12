@@ -12,6 +12,11 @@ Inhalt dieses Ordners (Version 16.17)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
 
+Neu in Version 16.19
+- Karte: 3D-Ansicht im Ebenen-Menü (zuoberst). Gelände von swisstopo mit Luftbild (SWISSIMAGE), Winterkarte oder Grundkarte; aktive Ebenen wie die Hangneigung liegen darauf. «2D» führt an dieselbe Stelle zurück. Ein Winter-Luftbild bietet swisstopo nicht an.
+- Karte: Aktivierte Ebenen bleiben bei jeder Zoomstufe sichtbar (über der feinsten verfügbaren Stufe werden sie vergrössert).
+- Tourenplaner: 3D-Ansicht auf dem Handy deutlich schneller und stabiler (rund 9-mal weniger Pixel, Grafikspeicher wird beim Schliessen freigegeben, Meldung mit «Neu laden» statt Absturz).
+
 Neu in Version 16.18
 - Tourenplaner, Einzelhang-Check: Bei jeder Schlüsselstelle «Beurteilen». Vorausgefüllt mit Neigung, Exposition, Höhe, Gefahrenstufe, Risiko, Wind und Neuschnee; dazu deine Angaben nach «Achtung Lawinen!» (Hangform, Grösse, Geländefallen, Alarmzeichen, Triebschnee, Spuren, Sicht). Vorschlag begehbar / mit Massnahmen / verzichten mit Begründung; das Ergebnis wählst du selbst. Gespeichert pro Tour, sichtbar im Fahrplan und auf der Karte, im GPX als Wegpunkte.
 - «Unterwegs»: meldet «Du bist bei Schlüsselstelle n», sobald du näher als 150 m bist, und öffnet den Check vor Ort.

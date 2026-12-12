@@ -38,7 +38,7 @@ body.v3d-on { overflow: hidden; }
 .v3d-mark i::after { content: ""; position: absolute; left: -7px; top: calc(50% - 8px); width: 12px; height: 12px; border-radius: 50%; background: var(--acc); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--acc); }
 
 .v3d-state { position: absolute; z-index: 2; inset: 0; padding: 0 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--bg); text-align: center; font-size: 15px; line-height: 22px; color: var(--ink-2); }
-.v3d-state[hidden] { display: none; }
+.v3d-state[hidden], .v3d-bottom[hidden], .v3d-layers[hidden] { display: none; }
 .v3d-state p { margin: 0; max-width: 300px; }
 .v3d-state.err p { color: var(--ink); }
 .v3d-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--hair-strong); border-top-color: var(--acc); animation: v3d-rot .9s linear infinite; }

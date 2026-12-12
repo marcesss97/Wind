@@ -391,6 +391,7 @@ const View3D = (() => {
     if (!S || S.lost) return;
     S.lost = true;
     pause();
+    U.$('.v3d-bottom', S.el).hidden = true; U.$('.v3d-layers', S.el).hidden = true;
     showState('Die 3D-Ansicht wurde vom Gerät beendet, meist weil der Grafikspeicher knapp wurde. Andere Apps oder Tabs schliessen hilft.', { err: true, reload: true });
   }
 
@@ -434,6 +435,7 @@ const View3D = (() => {
     S.layers = {};
     setBase(U.store.get('view3d.base', 'karte') === 'foto' ? 'foto' : 'karte');
     const segs = U.$('.v3d-layers', el);
+    segs.innerHTML = ''; segs.hidden = false;   // «Neu laden» baut die Szene erneut auf
     S.baseSeg = Controls.segment({ label: 'Grundkarte', options: [{ v: 'karte', label: 'Karte' }, { v: 'foto', label: 'Luftbild' }], value: S.base, onChange: setBase, cls: 'v3d-seg' });
     segs.appendChild(S.baseSeg.el);
     segs.appendChild(U.h('<button type="button" class="v3d-chip" data-act="slope" aria-pressed="false">Hangneigung</button>'));
@@ -479,8 +481,8 @@ const View3D = (() => {
     wireStage();
     U.$('.v3d-bottom', el).hidden = false;
     S.speedSeg = Controls.segment({ label: 'Geschwindigkeit', options: K.fly.speeds.map((v) => ({ v, label: v + '×' })), value: S.speed, onChange: (v) => { S.speed = +v; }, cls: 'v3d-seg' });
-    U.$('.v3d-speed', el).appendChild(S.speedSeg.el);
-    wireStrip();
+    U.$('.v3d-speed', el).replaceChildren(S.speedSeg.el);
+    if (!S.stripWired) { S.stripWired = true; wireStrip(); }
     drawStrip(); paintMarker();
     overview();
   }
