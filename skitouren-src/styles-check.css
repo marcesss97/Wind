@@ -159,7 +159,7 @@
 .ck-note textarea::placeholder { color: var(--muted); }
 .ck-disc { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 12px; line-height: 17px; color: var(--muted); }
 .ck-disc .ui-ic { flex: none; margin-top: 1px; }
-.ck-foot { position: sticky; bottom: calc(-1 * var(--pb)); z-index: 2; margin: 0 -16px calc(-1 * var(--pb)); padding: 14px 16px calc(var(--sab) + 10px); background: linear-gradient(to top, var(--page) 80%, transparent); }
+.ck-foot { position: sticky; bottom: calc(-1 * var(--pb)); z-index: 2; margin: 0 -16px calc(-1 * var(--pb)); padding: 14px 16px calc(var(--sab) + 10px); background: var(--page); box-shadow: 0 -12px 12px -2px var(--page); border-top: 0.5px solid var(--hair); }
 .ck-fi { margin-bottom: 6px; text-align: center; font-size: 12px; line-height: 16px; color: var(--muted); }
 .ck-fb { display: flex; gap: 8px; }
 .ck-fb .vcta { flex: 1; width: auto; }

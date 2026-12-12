@@ -316,7 +316,7 @@ const ViewDetail = (() => {
     clearMap();
     MapView.tour(M.route, a.samples, {
       cruxes: D.tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })),
-      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, { scroll: true }); } CheckUI.pinPopup(ckSpec(), n); },
+      onCrux: (n) => { const k = Timeline.rowOf(D.tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k); } CheckUI.pinPopup(ckSpec(), n); },   // Fenster «Beurteilen» an der Nummer; die Zeile scrollt nicht mit (das Sheet bliebe sonst nicht auf der Karte)
     });
     if (a.start) MapView.marker(M.start, a.start, '<div class="dt-start"></div>', { size: [14, 14] });
     if (a.summit) MapView.marker(M.summit, a.summit, `<div class="mk-icon dt-peak" title="Höchster Punkt">${Icons.icon('mountain', 16)}</div>`, { size: [28, 28] });

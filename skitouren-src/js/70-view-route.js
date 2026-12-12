@@ -33,6 +33,8 @@ const ViewRoute = (() => {
   let view = 'opt', active = false, loadSeq = 0;
   const cache = new Map();                         // Abschnitt (Schlüssel aus zwei Punkten und Spuranlage) → Linie [{lat, lon}]
   const cacheT = new Map();                        // dasselbe → Spitzkehren [{lat, lon, i}]
+  const cacheF = new Map();                        // dasselbe → unvermeidbares Rot [{lenM, reason, pct, …}]
+  const FORCED_MIN_M = 20;                         // kürzere unvermeidbare Stücke nicht nennen
   let seq = 0, ctrl = null, timer = 0, fitted = false;
   let lineGroup = null, drawn = [];                // Linien auf der Karte; ids der Marker
   let pendingImport = null, findSeq = 0, findTimer = 0;
@@ -98,6 +100,15 @@ const ViewRoute = (() => {
     return h + '</div>';
   }
 
+  /* Rot, das der Router nicht umgehen konnte (Router.route → forced, reason start|ziel|punkt|keine|umweg) */
+  function forcedText(lead = false) {
+    const f = (opt && opt.forced) || [];
+    if (!f.length) return '';
+    const items = f.map((x) => `${Math.round(x.lenM / 10) * 10}${NB}m (${(x.text || 'unvermeidbar').replace(/^./, (c) => c.toLowerCase())})`);
+    const t = `Unvermeidbar rot: ${items.join(', ')}.`;
+    return lead ? `${t} ` : ` ${t}`;
+  }
+
   /* ── Erklärung aus den Zahlen ── */
   function explain() {
     const O = metrics(opt.an);
@@ -105,7 +116,7 @@ const ViewRoute = (() => {
     const warn = lv != null && lv >= WARN_LEVEL && redShare > EQ.share / 2
       ? `Bei Gefahrenstufe ${lv} quert auch die optimierte Route Lawinengelände (${pct(redShare)}${NB}% rot). Verzicht prüfen.` : '';
     if (!ref) {
-      const t = `${U.fmt.km(O.distM)}, ${U.fmt.m(O.upM)} Aufstieg, rund ${U.fmt.dur(O.upMin)}. ${pct(O.share[1])}${NB}% im orangen und ${pct(O.share[2])}${NB}% im roten Gelände.`;
+      const t = forcedText(true) + `${U.fmt.km(O.distM)}, ${U.fmt.m(O.upM)} Aufstieg, rund ${U.fmt.dur(O.upMin)}. ${pct(O.share[1])}${NB}% im orangen und ${pct(O.share[2])}${NB}% im roten Gelände.`;
       return { text: t, warn };
     }
     const S = metrics(ref.an), parts = [];
@@ -121,7 +132,7 @@ const ViewRoute = (() => {
     parts.push(Math.abs(dt) < EQ.min ? 'gleich lang' : `${sgn(dt)}${minText(dt)}`);
     let text = `${parts.join(', ')}.`;
     if (O.reds.length && redShare > EQ.share / 2) text += Math.abs(S.share[2] - redShare) < EQ.share ? ` Rot-Anteil unverändert ${pct(redShare)}${NB}%.` : ` Rot-Anteil ${pct(S.share[2])} → ${pct(redShare)}${NB}%.`;
-    return { text, warn };
+    return { text: text + forcedText(), warn };
   }
 
   /* ── Karte ── */
@@ -161,7 +172,7 @@ const ViewRoute = (() => {
       const an = shown(), other = primary() === 'opt' ? ref && ref.an : opt.an;
       if (other && an) addLine(runsOf(other.samples), 'rt-sac', LINE_W.sac, view !== 'both', true);
       plan();
-      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })), onCrux: (n) => { pickCrux(n); CheckUI.pinPopup(ckSpec(), n); } }); }
+      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })), onCrux: (n) => { const k = Timeline.rowOf(tl, n); if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k); } CheckUI.pinPopup(ckSpec(), n); } }); }
       return;
     }
     // Rechnen: Vergleichslinie grau; gerechnete Abschnitte aus dem Merker, noch fehlende gerade und gestrichelt (vorläufig)
@@ -278,16 +289,16 @@ const ViewRoute = (() => {
       for (const i of missing) {
         const res = await Router.route([pts[i], pts[i + 1]], { signal: c.signal, track, onProgress: (f) => { if (my === seq) setProgress((done + f) / missing.length, done + 1, missing.length); } });
         if (my !== seq) return;
-        cache.set(segKey(pts[i], pts[i + 1]), res.line); cacheT.set(segKey(pts[i], pts[i + 1]), track ? res.turns : []);
+        cache.set(segKey(pts[i], pts[i + 1]), res.line); cacheT.set(segKey(pts[i], pts[i + 1]), track ? res.turns : []); cacheF.set(segKey(pts[i], pts[i + 1]), res.forced || []);
         done++;
         drawLines();
       }
-      const line = [], turns = [];
-      for (let i = 0; i + 1 < pts.length; i++) { const k = segKey(pts[i], pts[i + 1]), l = cache.get(k); line.push(...(line.length ? l.slice(1) : l)); turns.push(...cacheT.get(k)); }
+      const line = [], turns = [], forced = [];
+      for (let i = 0; i + 1 < pts.length; i++) { const k = segKey(pts[i], pts[i + 1]), l = cache.get(k); line.push(...(line.length ? l.slice(1) : l)); turns.push(...cacheT.get(k)); forced.push(...(cacheF.get(k) || [])); }
       const an = await Tour.analyze(line, { orient: false, gaps: false });
       if (my !== seq) return;
       if (!an.summit) throw new Error('Kein Weg gefunden: Für diese Route liegen keine Höhendaten vor.');
-      opt = { an, turns: track ? turns : null }; state = 'ready';
+      opt = { an, turns: track ? turns : null, forced: forced.filter((f) => f.lenM >= FORCED_MIN_M) }; state = 'ready';
     } catch (e) {
       if (my !== seq) return;
       [errKind, errMsg] = classify(e); errTitle = 'Keine Route';
@@ -384,11 +395,6 @@ const ViewRoute = (() => {
     }
     if (scroll) { const b = U.$(`[data-fp="${selRow}"]`, moreEl); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
-  function pickCrux(n) {
-    if (!tl) return;
-    const k = Timeline.rowOf(tl, n);
-    if (k >= 0) { if (selRow === k) selRow = -1; selectRow(k, true); }
-  }
   function render() {
     if (!root) return;
     subEl.textContent = goalName || (mode === 'draw' ? 'Eigene Route' : '');
@@ -406,7 +412,7 @@ const ViewRoute = (() => {
   /* ── Start der Seite ── */
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
-    cache.clear(); cacheT.clear();
+    cache.clear(); cacheT.clear(); cacheF.clear();
     refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
     state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
