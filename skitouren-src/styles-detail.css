@@ -40,7 +40,7 @@
 .tr-menu button[aria-checked="true"] .ui-ic { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tr-menu { animation: none; } .tr-sort .ui-ic { transition: none; } }
 
-.tr-list.page-body, .dt-body.page-body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 24px; }
+.tr-list.page-body, .dt-body.page-body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px var(--pb); }
 .tr-list > *, .dt-body > * { flex: none; }
 
 /* Tour-Karte */

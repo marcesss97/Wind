@@ -40,8 +40,16 @@ const Check = (() => {
     if (!tour) return null;
     const k = ckey(x.c);
     if (tour.items[k]) return k;
+    // Die Stellen verschieben sich mit Tag und Bulletin leicht: gleiche Stelle, wenn sich die Abschnitte entlang der Linie mindestens zur Hälfte überdecken
+    // und die Mitten nah beieinander liegen (zwei benachbarte Stellen bleiben so getrennt)
     let best = null, bd = C.matchM;
-    for (const [id, e] of Object.entries(tour.items)) { const d = U.geo.dist(e, x.s); if (d <= bd) { bd = d; best = id; } }
+    const len = x.c.d1 - x.c.d0;
+    for (const [id, e] of Object.entries(tour.items)) {
+      const ov = Math.min(x.c.d1, e.d1) - Math.max(x.c.d0, e.d0), sh = Math.min(len, e.d1 - e.d0);
+      if (!(ov >= 0.5 * sh)) continue;
+      const d = U.geo.dist(e, x.s);
+      if (d <= bd) { bd = d; best = id; }
+    }
     return best;
   }
   const entry = (key, x) => { const t = read().tours[key], k = slot(t, x); return k ? t.items[k] : null; };

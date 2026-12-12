@@ -112,7 +112,7 @@ const Timeline = (() => {
     const btn = (x, single) => {
       const e = Check.get(tl.key, x), rec = Check.current(e), res = rec ? rec.result : null, mode = e && e.site ? 'site' : 'plan';
       if (single) {
-        return `<button type="button" class="ck-btn${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? `${mark(res)}<span class="ck-bt"><b>${esc(Check.label(res))}</b><small>${esc(Check.modeLabel(mode))}, ${U.fmt.date(rec.at)}</small></span><span class="ck-go">Ändern</span>` : `${Icons.ui('target', 18)}<span class="ck-bt"><b>Beurteilen</b></span>`}</button>`;
+        return `<button type="button" class="ck-btn${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? `${mark(res)}<span class="ck-bt"><b>${esc(Check.label(res))}</b><small>${esc(Check.modeLabel(mode))}, ${U.fmt.date(rec.at)}</small></span><span class="ck-edit">Ändern</span>` : `${Icons.ui('target', 18)}<span class="ck-bt"><b>Beurteilen</b></span>`}</button>`;
       }
       return `<button type="button" class="ck-chip${res ? ` has ck-${res}` : ''}" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${res ? 'ansehen: ' + Check.label(res) : 'beurteilen'}">${res ? mark(res) : ''}<b>${x.n}</b></button>`;
     };

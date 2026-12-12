@@ -5,7 +5,7 @@
 .sheet {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1100; display: flex; flex-direction: column;
   background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: var(--shadow-sheet);
-  padding-bottom: var(--sab); will-change: transform; transform: translate3d(0, 100%, 0);
+  will-change: transform; transform: translate3d(0, 100%, 0);
 }
 .sheet.settling { transition: transform .32s var(--ease); }
 .sheet.grouped { background: var(--page); }
@@ -17,7 +17,7 @@
 .sh-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); }
 .sh-page.grouped { background: var(--page); }
 .sh-page.off { visibility: hidden; pointer-events: none; }
-.page-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 24px; scrollbar-width: none; }
+.page-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; --pb: calc(24px + var(--sab)); padding: 0 16px var(--pb); scrollbar-width: none; }   /* Sicherheitsrand unten als Innenabstand der Seite: der Inhalt läuft bis zur Kante, das Ende bleibt über dem Home-Indikator */
 .page-body::-webkit-scrollbar { display: none; }
 /* Kleine Detents: der Inhalt scrollt nicht, Ziehen bewegt das Sheet. Voll: Inhalt scrollt, Ziehen nach unten nur ganz oben. */
 .sheet:not(.is-full) .page-body { overflow-y: hidden; touch-action: none; }
@@ -41,7 +41,7 @@
 .sh-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; text-align: center; white-space: nowrap; }
 .sh-side { min-width: 44px; }
 .sh-right { justify-self: end; display: flex; justify-content: flex-end; }
-.page-body.legacy { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; padding-bottom: 32px; background: var(--page); }
+.page-body.legacy { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; padding-bottom: calc(32px + var(--sab)); background: var(--page); }
 .page-body.legacy > * { flex: none; }   /* Karten (overflow: hidden) schrumpfen sonst im Flex-Container auf eine Linie */
 .sh-page[data-page="vorort"] .page-body.legacy > .stack-sm > .panel-title,
 .sh-page[data-page="info"] .page-body.legacy > .stack-sm > .panel-title { display: none; }
@@ -202,7 +202,7 @@ input[type="range"].vrange:focus-visible::-webkit-slider-thumb { box-shadow: 0 0
 .fl-head button:disabled { opacity: .4; }
 .fl-chips { flex: none; display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
 .fl-chips::-webkit-scrollbar { display: none; }
-.fl-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; touch-action: pan-y; }
+.fl-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + var(--sab)); display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; touch-action: pan-y; }
 .fl-body::-webkit-scrollbar { display: none; }
 .fl-sec { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; color: var(--muted); padding: 4px 4px 0; text-transform: uppercase; }
 .fl-grp { display: flex; flex-direction: column; border-radius: 12px; background: var(--surface); }

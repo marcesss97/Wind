@@ -1,6 +1,10 @@
 /* ══════════════════════════ 46 · Router (günstigste Aufstiegsspur) ══════════════════════════
    A* über ein lokales Geländeraster (Höhe: Terrarium-DEM, Steilheit: Hangneigungskarte swisstopo, Risiko: GRM nach Bulletin).
    Stufe 1 (Routenwahl): isotroper 8-Nachbar-A*, Kosten je Schritt in Minuten (Gehzeit DAV, Steilheit, Risiko); Parameter in CFG.router und CFG.time.
+   Risiko je Zelle wie Tour.analyze und GRM-Ebene (Terrain.field, Umkreis Risk.radiusFor(g), Wert an der Zellmitte). Geländeform: Krümmung des DEM
+   (Mulde/Rinne teurer, Rücken etwas günstiger, CFG.router.curv*). Rot meiden: zweiter Durchgang mit höherem Rotgewicht (redAvoidMin), angenommen bei
+   Mehrzeit ≤ detourMax × vermiedener Anteil Rot. Ergebnis: forced = verbleibende rote Stücke [{i0, i1, lenM, lat, lon, seg, reason, pct, text}]
+   (reason start/ziel/punkt: am gesetzten Punkt; keine: keine Umgehung; umweg: Umgehung zu lang), avoided = [{seg, pct, redM0, redM}].
    Stufe 2 (Spuranlage): wo die Stufe-1-Linie im Fenster windowM steiler als maxDeg steigt, wird der Abschnitt (verlängert in die flacheren Stücke) durch
    einen lokalen Hybrid-A* im Korridor um die Stufe-1-Linie neu gelegt: Zustand = (Zelle cellM, Kurs aus headings), Lage stetig, Schritte stepTrackM;
    Kosten = Länge × Neigungsfaktor (Ziel: Spurneigung maxDeg) + Richtungswechsel + Spitzkehren (Strafe nach Steilheit, danach mindestens minLegM gerade)
@@ -24,7 +28,7 @@ const Router = (() => {
      kehreDeg    ab diesem Richtungswechsel Spitzkehre; neuer Kurs = Spiegelbild an der Falllinie ± kehreAlt Kurse; Strafe kehreM (m) × (kehreFlat …
                  1 + kehreSteep, nach Steilheit der Zelle zwischen kehreLoDeg und kehreHiDeg); minLegM Mindestlänge nach einer Kehre (m)
      riskMargin  Zellen mit Risiko über dem der Stufe-1-Linie (Maximum im Umkreis riskSpanM) + riskMargin kosten riskK m je m und Risikoeinheit;
-                 rote Zellen redAllK m je m, wenn die Stufe-1-Linie dort nicht rot ist zusätzlich redK; einzelne rote Zellen mit Ziel maxDeg + redDeg;
+                 rote Zellen (Risiko wie die Linie, Umkreis + riskPadM) redAllK m je m und nur, wo die Stufe-1-Linie selbst rot ist (kein neues Rot); Ziel dort maxDeg + redDeg;
                  redRunM rote Stücke der Stufe-1-Linie ab dieser Länge bleiben unverändert (0 = aus)
      minPieceM   Teilstücke für Kehren (zwischen roten Stücken/Abschnittsgrenzen) kürzer als so viele m bleiben Stufe 1; ebenso Ergebnisse mit nur
                  1–2 Kehren und einem Leg unter minPieceLegM (m) oder mit Median der Legs unter minPieceLegM (kein Mini-Zickzack)
@@ -33,15 +37,20 @@ const Router = (() => {
   const TRACK = { maxDeg: 12, corridorM: 60, cellM: 7.5, windowM: 50, minRunM: 40, mergeM: 60, extM: 30, goalM: 10,
     kLow: 1, kHigh: 20, downDeg: 3, overDeg: 2, headings: 64, stepTrackM: 10, bendSmallDeg: 12, bendSmallM: 0.5, bendMidDeg: 23, bendMidM: 6,
     kehreDeg: 90, kehreAlt: 2, kehreM: 30, kehreFlat: 0.6, kehreSteep: 0.5, kehreLoDeg: 20, kehreHiDeg: 40, minLegM: 30,
-    riskMargin: 0.1, riskSpanM: 10, riskK: 3, redK: 10, redAllK: 2, redDeg: 10, redRunM: 30, minPieceM: 80, minPieceLegM: 40, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
+    riskMargin: 0.1, riskSpanM: 10, riskPadM: 4, riskK: 3, redAllK: 2, redDeg: 10, redRunM: 30, minPieceM: 80, minPieceLegM: 40, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
 
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
-  const radiiM = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
 
   const abortErr = () => new Error('Abgebrochen');
   const tick = () => new Promise((r) => setTimeout(r));
+  // Dem Browser Zeit geben (Bedienung, Abbruch), aber höchstens alle yieldMs: jedes setTimeout kostet ≥ 4 ms
+  let lastYield = 0;
   async function pause(signal) {
+    if (signal && signal.aborted) throw abortErr();
+    const now = performance.now();
+    if (now - lastYield < C().yieldMs) return;
     await tick();
+    lastYield = performance.now();
     if (signal && signal.aborted) throw abortErr();
   }
 
@@ -58,25 +67,6 @@ const Router = (() => {
     }
     await Promise.all(jobs);
     return map;
-  }
-
-  // Kreisförmiger Maximum-Filter (Radius in Zellen)
-  function maxFilter(src, W, H, rc) {
-    if (rc <= 0) return src;
-    const offs = [];
-    for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) if (dx * dx + dy * dy <= rc * rc) offs.push(dx, dy);
-    const out = new Float32Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      let m = 0;
-      for (let k = 0; k < offs.length; k += 2) {
-        const ii = i + offs[k], jj = j + offs[k + 1];
-        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
-        const v = src[jj * W + ii];
-        if (v > m) m = v;
-      }
-      out[j * W + i] = m;
-    }
-    return out;
   }
 
   /* ── Raster eines Abschnitts ── */
@@ -106,15 +96,9 @@ const Router = (() => {
     const dxs = Array.from(colLon, (l) => worldX(l, dz)), dys = Array.from(rowLat, (l) => worldY(l, dz));
     const dxMin = Math.floor(Math.min(...[dxs[0], dxs[W - 1]])) - 3, dxMax = Math.ceil(Math.max(dxs[0], dxs[W - 1])) + 3;
     const dyMin = Math.floor(Math.min(dys[0], dys[H - 1])) - 3, dyMax = Math.ceil(Math.max(dys[0], dys[H - 1])) + 3;
-    // Kacheln beider Arten parallel laden
     const sxs = Array.from(colLon, (l) => worldX(l, sz)), sys = Array.from(rowLat, (l) => worldY(l, sz));
     const mppS = U.geo.mPerPx(lat0, sz), hw = cellM / 2 / mppS;
-    const sxMin = Math.floor(Math.min(sxs[0], sxs[W - 1]) - hw) - 2, sxMax = Math.ceil(Math.max(sxs[0], sxs[W - 1]) + hw) + 2;
-    const syMin = Math.floor(Math.min(sys[0], sys[H - 1]) - hw) - 2, syMax = Math.ceil(Math.max(sys[0], sys[H - 1]) + hw) + 2;
-    const [demTiles, slopeTiles] = await Promise.all([
-      loadTiles('d', dz, dxMin, dyMin, dxMax, dyMax),
-      loadTiles('s', sz, sxMin, syMin, sxMax, syMax),
-    ]);
+    const demTiles = await loadTiles('d', dz, dxMin, dyMin, dxMax, dyMax);
     if (signal && signal.aborted) throw abortErr();
 
     const elev = new Float32Array(N).fill(NaN);
@@ -137,44 +121,38 @@ const Router = (() => {
     }
     if (missing > N / 2) throw new Error('Kein Weg gefunden: Höhendaten nicht verfügbar.');
 
-    /* Neigung und Exposition (Horn, 3×3 auf dem Zellraster) */
+    /* Neigung und Exposition (Horn, 3×3 auf dem Zellraster; Rand geklemmt, fehlende Höhe = Mitte) */
     const slope = new Float32Array(N), aspect = new Float32Array(N).fill(NaN);
     for (let j = 0; j < H; j++) {
+      const jm = (j > 0 ? j - 1 : 0) * W, j0 = j * W, jp = (j < H - 1 ? j + 1 : H - 1) * W;
       for (let i = 0; i < W; i++) {
-        const c = elev[j * W + i];
+        const c = elev[j0 + i];
         if (c !== c) continue;
-        const g = (ii, jj) => {
-          const v = elev[Math.min(H - 1, Math.max(0, jj)) * W + Math.min(W - 1, Math.max(0, ii))];
-          return v === v ? v : c;
-        };
-        // j wächst nach Norden: e = Anstieg nach Osten, n = Anstieg nach Norden
-        const e = (g(i + 1, j - 1) + 2 * g(i + 1, j) + g(i + 1, j + 1) - g(i - 1, j - 1) - 2 * g(i - 1, j) - g(i - 1, j + 1)) / (8 * cellM);
-        const n = (g(i - 1, j + 1) + 2 * g(i, j + 1) + g(i + 1, j + 1) - g(i - 1, j - 1) - 2 * g(i, j - 1) - g(i + 1, j - 1)) / (8 * cellM);
+        const im = i > 0 ? i - 1 : 0, ip = i < W - 1 ? i + 1 : W - 1;
+        let a1 = elev[jm + im], a2 = elev[jm + i], a3 = elev[jm + ip], b1 = elev[j0 + im], b3 = elev[j0 + ip], c1 = elev[jp + im], c2 = elev[jp + i], c3 = elev[jp + ip];
+        if (a1 !== a1) a1 = c; if (a2 !== a2) a2 = c; if (a3 !== a3) a3 = c; if (b1 !== b1) b1 = c; if (b3 !== b3) b3 = c; if (c1 !== c1) c1 = c; if (c2 !== c2) c2 = c; if (c3 !== c3) c3 = c;
+        // j wächst nach Norden (a = Zeile darunter, c = darüber): e = Anstieg nach Osten, n = Anstieg nach Norden
+        const e = (a3 + 2 * b3 + c3 - a1 - 2 * b1 - c1) / (8 * cellM);
+        const n = (c1 + 2 * c2 + c3 - a1 - 2 * a2 - a3) / (8 * cellM);
         const s = Math.atan(Math.hypot(e, n)) / rad;
-        slope[j * W + i] = s;
-        if (s >= RC.flatDeg) aspect[j * W + i] = (Math.atan2(-e, -n) / rad + 360) % 360;   // Abfallrichtung = −Gradient, 0 = N
+        slope[j0 + i] = s;
+        if (s >= RC.flatDeg) aspect[j0 + i] = (Math.atan2(-e, -n) / rad + 360) % 360;   // Abfallrichtung = −Gradient, 0 = N
       }
       if ((j & 63) === 63) await pause(signal);
     }
 
-    /* Steilheit nach Hangneigungskarte: grösste Klassenmitte im Fussabdruck der Zelle */
+    /* Steilheit nach Hangneigungskarte: grösste Klassenmitte im Fussabdruck der Zelle (aus dem Gelände-Feld, das auch das Risiko rechnet) */
+    const F = await Terrain.field({ s: rowLat[0], n: rowLat[H - 1], w: colLon[0], e: colLon[W - 1] }, { extraM: Math.max(C().riskPadM ?? cellM / 2, 10) });
+    if (signal && signal.aborted) throw abortErr();
+    grid.field = F;
     const steep = new Float32Array(N);
-    const tileCls = (ix, iy) => {
-      const img = slopeTiles.get((iy >> 8) * 1048576 + (ix >> 8));
-      return img ? Terrain.slopeClassAt(img, ix & 255, iy & 255) : 0;
-    };
     const stride = Math.max(1, Math.ceil((2 * hw) / RC.footSamples));
     for (let j = 0; j < H; j++) {
       const y0 = Math.floor(sys[j] - hw), y1 = Math.max(y0, Math.ceil(sys[j] + hw) - 1);
       for (let i = 0; i < W; i++) {
         const x0 = Math.floor(sxs[i] - hw), x1 = Math.max(x0, Math.ceil(sxs[i] + hw) - 1);
-        let best = 0;
-        for (let y = y0; y <= y1 && best < 5; y += stride) for (let x = x0; x <= x1; x += stride) {
-          const c = tileCls(x, y);
-          if (c > best) best = c;
-        }
-        const idx = j * W + i;
-        steep[idx] = best > 0 ? midOfClass[best] : Math.min(slope[idx], RC.maxUnder30);
+        const best = F.maxClass(x0, y0, x1, y1, stride), idx = j * W + i;
+        steep[idx] = best > 0 ? best : Math.min(slope[idx], RC.maxUnder30);
       }
       if ((j & 31) === 31) await pause(signal);
     }
@@ -187,36 +165,91 @@ const Router = (() => {
     return grid;
   }
 
-  /* ── Risiko je Zelle ── */
+  /* ── Risiko je Zelle: dieselbe Rechnung wie Risk.assess auf der Linie und die Kartenebene (Terrain.field) ──
+     Gefahrenwert g aus Region, Exposition und Höhe am Punkt (DEM bilinear wie die Linie), Umkreis nach g (Risk.radiusFor), grösstes Fenstermittel
+     im Umkreis. Für die Zellen der Suche wird der Umkreis um die halbe Zellbreite vergrössert (riskPadM): die Linie verläuft nicht genau durch die
+     Zellmitte; so ist jede Stelle, die die Linie rot färben würde, auch für die Suche rot (Router eher vorsichtiger als die Anzeige).
+     grid.riskAt(x, y, extraM) → {r, g} an einem metrischen Punkt (Spuranlage, Prüfung der fertigen Linie). */
   async function riskLayer(grid, signal) {
-    const { W, H, N, cellM, elev, aspect, steep } = grid;
-    const steepR = new Map();   // Umkreis (m) → Maximum-Filter der Steilheit
-    for (const m of radiiM) steepR.set(m, maxFilter(steep, W, H, Math.max(0, Math.round(m / cellM))));
-    await pause(signal);
+    const { W, H, N, cellM, elev, colLon, rowLat, kx, ky, lat0, lon0 } = grid;
     let hasBulletin = true;
     try { await Bulletin.load(); } catch (e) { hasBulletin = false; }
-    const risk = new Float32Array(N), gArr = new Float32Array(N).fill(NaN);
-    if (!hasBulletin) return risk;
+    const pad = C().riskPadM != null ? C().riskPadM : cellM / 2, F = grid.field;
+    const risk = new Float32Array(N).fill(NaN), gArr = new Float32Array(N).fill(NaN);
+    const regionOf = (lat, lon) => Bulletin.regionAt(lat, lon);
+    // Gefahrenwert je (Region, Expositionssektor, ganzer Meter): Risk.levelAt hängt nur davon ab
+    const lvMemo = new Map();
+    const levelG = (region, asp, elev) => {
+      let m = lvMemo.get(region);
+      if (!m) { m = new Map(); lvMemo.set(region, m); }
+      const k = (asp == null ? 8 : Math.round((((asp % 360) + 360) % 360) / 45) % 8) * 100000 + Math.floor(elev);
+      let g = m.get(k);
+      if (g === undefined) { g = Risk.levelAt(region, asp, elev).g; m.set(k, g); }
+      return g;
+    };
+    const rate = (lat, lon, region, extra) => {
+      if (!region) return null;
+      const d = F.dem(lat, lon);
+      if (d.elev == null) return null;
+      const g = levelG(region, d.aspect, d.elev);
+      if (g == null) return null;
+      const st = Terrain.combine(F.steepAt(lat, lon, Risk.radiusFor(g) + extra), d.slope);
+      return { g, r: Risk.grm(st, g).r ?? 0 };
+    };
+    // Bulletin-Region je Block (blockM), Mitte des Blocks; dieselben Blöcke für Zellen und riskAt
     const bs = Math.max(1, Math.round(RC.blockM / cellM)), bw = Math.ceil(W / bs), bh = Math.ceil(H / bs);
     const regions = new Array(bw * bh);
-    for (let bj = 0; bj < bh; bj++) for (let bi = 0; bi < bw; bi++) {
-      const ci = Math.min(W - 1, bi * bs + (bs >> 1)), cj = Math.min(H - 1, bj * bs + (bs >> 1));
-      regions[bj * bw + bi] = Bulletin.regionAt(grid.rowLat[cj], grid.colLon[ci]);
-    }
-    for (let j = 0; j < H; j++) {
-      for (let i = 0; i < W; i++) {
-        const idx = j * W + i, region = regions[((j / bs) | 0) * bw + ((i / bs) | 0)];
-        if (!region || elev[idx] !== elev[idx]) continue;
-        const asp = aspect[idx];
-        const g = Risk.levelAt(region, asp === asp ? asp : null, elev[idx]).g;
-        if (g == null) continue;
-        gArr[idx] = g;
-        risk[idx] = Risk.grm(steepR.get(Risk.radiusFor(g))[idx], g).r ?? 0;
+    const regionB = (bi, bj) => {
+      bi = U.clamp(bi, 0, bw - 1); bj = U.clamp(bj, 0, bh - 1);
+      const k = bj * bw + bi;
+      if (regions[k] === undefined) {
+        const ci = Math.min(W - 1, bi * bs + (bs >> 1)), cj = Math.min(H - 1, bj * bs + (bs >> 1));
+        regions[k] = regionOf(rowLat[cj], colLon[ci]);
       }
-      if ((j & 63) === 63) await pause(signal);
-    }
+      return regions[k];
+    };
+    grid.riskAt = (x, y, extra = 0) => {
+      if (!hasBulletin) return null;
+      const region = regionB(Math.floor((x - grid.xmin) / cellM / bs), Math.floor((y - grid.ymin) / cellM / bs));
+      return rate(lat0 + y / ky, lon0 + x / kx, region, extra);
+    };
+    // Risiko je Zelle erst bei Bedarf (die Suche berührt nur einen Teil des Rasters); NaN = noch offen
+    const rk = (idx) => {
+      let v = risk[idx];
+      if (v !== v) {
+        v = 0;
+        if (hasBulletin && elev[idx] === elev[idx]) {
+          const i = idx % W, j = (idx / W) | 0, q = rate(rowLat[j], colLon[i], regionB((i / bs) | 0, (j / bs) | 0), pad);
+          if (q) { v = q.r; gArr[idx] = q.g; }
+        }
+        risk[idx] = v;
+      }
+      return v;
+    };
     grid.g = gArr;
-    return risk;
+    return rk;
+  }
+
+  /* ── Geländeform je Zelle (Krümmung): c = Mittel über 8 Punkte im Abstand curvRadiusM von (Höhe dort − Höhe hier) / Abstand.
+     c > 0: Mulde/Rinne (konkav), c < 0: Rücken/Kuppe (konvex), ebener oder gleichmässig geneigter Hang ≈ 0. ── */
+  function curvature(grid) {
+    const { W, H, N, cellM, elev } = grid, k = Math.max(1, Math.round(C().curvRadiusM / cellM));
+    const off = [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [k, -k], [-k, k], [-k, -k]];
+    const cv = new Float32Array(N);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const z = elev[j * W + i];
+      if (z !== z) continue;
+      let s = 0, n = 0;
+      for (const [di, dj] of off) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+        const v = elev[jj * W + ii];
+        if (v !== v) continue;
+        s += (v - z) / (Math.hypot(di, dj) * cellM); n++;
+      }
+      cv[j * W + i] = n >= 6 ? s / n : 0;
+    }
+    return cv;
   }
 
   /* ── Binärer Heap (indiziert, Typed Arrays) ── */
@@ -252,12 +285,19 @@ const Router = (() => {
 
   const C = () => CFG.router;
 
-  /* ── Suche eines Abschnitts ── */
+  /* ── Suche eines Abschnitts ──
+     Kosten je Schritt (Minuten): Gehzeit (DAV) × Spurfaktor × Steilheitsfaktor × Geländeform + Risiko (orange/rot nach r) .
+     Durchgang 1: rot erlaubt (teuer). Enthält die Linie Rot ausserhalb der roten Stücke an Start/Ziel, sucht Durchgang 2 dieselbe Verbindung mit
+     gesperrtem Rot (Suche begrenzt auf (1 + detourMax) × Kosten ohne Rot): gefunden und Gehzeit höchstens (1 + detourMax) × Gehzeit von Durchgang 1
+     → Umgehung. Sonst bleibt Durchgang 1, das Rot gilt als unvermeidbar (Grund: keine Umgehung bzw. Umweg zu lang).
+     Gesperrt ist Gelände ab blockDeg; um Start/Ziel nur dann nicht, wenn der Punkt selbst so steil ist, und nur im Umkreis protectM.
+     Findet Durchgang 1 keinen Weg, rechnet er ohne Sperre (nur Zuschläge). */
   async function searchSegment(a, b, signal, onFrac) {
+    const tm = { t: performance.now() }, lap = (k) => { const t = performance.now(); tm[k] = Math.round(t - tm.t); tm.t = t; };
     const grid = await buildGrid(a, b, signal);
-    onFrac(0.08);
+    lap('grid'); onFrac(0.06);
     const risk = await riskLayer(grid, signal);
-    onFrac(0.12);
+    lap('risk'); onFrac(0.12);
     const { W, H, N, cellM, elev, slope } = grid;
     const cfg = C(), T = CFG.time;
     const rate = 60 / (1000 * T.flatKmH);       // min je m flach (Heuristik und Gehzeit)
@@ -271,72 +311,134 @@ const Router = (() => {
     // wirksame Neigung: höherer Wert aus Horn (Zellraster) und Hangneigungskarte (fein, maximalgefiltert im Fussabdruck)
     const eff = new Float32Array(N);
     for (let k = 0; k < N; k++) eff[k] = Math.max(slope[k], grid.steep[k]);
-    const near = (k) => {
-      const i = k % W, j = (k / W) | 0;
-      return Math.min(Math.hypot(i - si, j - sj), Math.hypot(i - gi, j - gj)) * cellM <= RC.protectM;
-    };
-    const makeBlocked = (strict) => {
-      const bl = new Uint8Array(N);
-      for (let k = 0; k < N; k++) if (elev[k] !== elev[k] || (strict && eff[k] >= cfg.blockDeg && !near(k))) bl[k] = 1;
-      return bl;
-    };
-    let blocked = makeBlocked(true);
+    // Geländeform → Faktor auf die Gehzeit: Mulde/Rinne in steilem Gelände teurer, Rücken günstiger (Begründung bei CFG.router.curvK)
+    const cv = curvature(grid), form = new Float32Array(N);
+    const sm = new Float32Array(N);   // grösste Neigung im 3×3 um die Zelle (Wände einer Rinne)
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      let m = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < W && jj < H && eff[jj * W + ii] > m) m = eff[jj * W + ii]; }
+      sm[j * W + i] = m;
+    }
+    for (let k = 0; k < N; k++) {
+      const c = U.clamp(cv[k] / cfg.curvRef, -1, 1);
+      const w = U.clamp((sm[k] - cfg.curvSlopeLo) / (cfg.curvSlopeHi - cfg.curvSlopeLo), 0, 1);
+      form[k] = c > 0 ? 1 + cfg.curvK * c * w : 1 + cfg.curvBonus * c;
+    }
+    const formMin = 1 - cfg.curvBonus;
+    const nearIn = (k, ci, cj, m) => Math.hypot((k % W) - ci, ((k / W) | 0) - cj) * cellM <= m;
+    const protect = (k, cond) => (cond(start) && nearIn(k, si, sj, RC.protectM)) || (cond(goal) && nearIn(k, gi, gj, RC.protectM));
+    const steepBl = (k) => eff[k] >= cfg.blockDeg, isRed = (k) => risk(k) >= 2;
     const dist = [cellM, cellM * Math.SQRT2];
     const total0 = Math.hypot(gi - si, gj - sj) || 1;
-
     const gc = new Float64Array(N), parent = new Int32Array(N), closed = new Uint8Array(N);
-    const hfn = (i, j) => Math.hypot(i - gi, j - gj) * cellM * rate;
-    let expanded = 0, minRem = total0, found = false, heap;
-    for (let pass = 0; pass < 2 && !found; pass++) {
-    if (pass === 1) blocked = makeBlocked(false);   // Rückfall: ohne Sperre, nur Zuschläge
-    gc.fill(Infinity); parent.fill(-1); closed.fill(0);
-    heap = makeHeap(N);
-    gc[start] = 0; heap.set(start, hfn(si, sj)); found = start === goal;
-    while (heap.size > 0 && !found) {
-      const u = heap.pop();
-      closed[u] = 1;
-      if (u === goal) { found = true; break; }
-      expanded++;
-      const ui = u % W, uj = (u / W) | 0;
-      const rem = Math.hypot(ui - gi, uj - gj);
-      if (rem < minRem) minRem = rem;
-      if (expanded % cfg.yieldEvery === 0) {
-        onFrac(0.12 + 0.88 * (1 - minRem / total0));
-        await pause(signal);
+    const hfn = (i, j) => Math.hypot(i - gi, j - gj) * cellM * rate * formMin;
+    let expanded = 0;
+    // Schritt u → v (Richtung k): [Kosten, Gehzeit DAV, Strecke in Rot (m)]; redW = Zuschlag Rot (min je 100 m) des laufenden Durchgangs
+    let redW = cfg.redMin;
+    const stepCost = (u, v, k, out) => {
+      const d = dist[k & 1 ? 1 : 0], dh = elev[v] - elev[u];
+      const tH = d * rate;
+      let t, walk;
+      if (dh >= 0) { const tV = dh * vRate; walk = t = Math.max(tH, tV) + Math.min(tH, tV) / 2; }
+      else walk = t = tH - dh * cfg.downMin;
+      const grade = Math.abs(dh) / d;
+      if (grade > cfg.trackMax) t *= 1 + cfg.kink * (grade - cfg.trackMax) ** 2;
+      const ev = eff[v];
+      if (ev > cfg.steepDeg) { t *= (1 + RC.steepK * (ev - cfg.steepDeg) / 10) ** 2; t += cfg.steepMin * d / 100; }
+      t *= form[v];
+      const r = Math.min(risk(v), cfg.riskCap);
+      let red = 0;
+      if (r > cfg.riskFree) t += cfg.riskMin * (r - cfg.riskFree) ** 2 * d / 100;
+      if (r >= 2) { red = d; t += redW * d / 100; }
+      out[0] = t; out[1] = walk; out[2] = red;
+    };
+    const sc = [0, 0, 0];
+    // A* mit Sperre blocked; bound: Knoten mit f über bound werden nicht weiter verfolgt (→ pruned)
+    async function astar(blocked, bound, f0, f1, extra = null) {
+      gc.fill(Infinity); parent.fill(-1); closed.fill(0);
+      const heap = makeHeap(N);
+      let minRem = total0, pruned = false, it = 0;
+      gc[start] = 0; heap.set(start, hfn(si, sj));
+      while (heap.size > 0) {
+        const u = heap.pop();
+        closed[u] = 1;
+        if (u === goal) return { found: true, pruned };
+        expanded++; it++;
+        const ui = u % W, uj = (u / W) | 0;
+        const rem = Math.hypot(ui - gi, uj - gj);
+        if (rem < minRem) minRem = rem;
+        if (it % cfg.yieldEvery === 0) { onFrac(f0 + (f1 - f0) * (1 - minRem / total0)); await pause(signal); }
+        const gu = gc[u];
+        for (let k = 0; k < DX.length; k++) {
+          const vi = ui + DX[k], vj = uj + DY[k];
+          if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
+          const v = vj * W + vi;
+          if (closed[v] || (v !== goal && (blocked[v] || (extra && extra(v))))) continue;
+          stepCost(u, v, k, sc);
+          const ng = gu + sc[0], fv = ng + hfn(vi, vj);
+          if (fv > bound) { pruned = true; continue; }
+          if (ng < gc[v]) { gc[v] = ng; parent[v] = u; heap.set(v, fv); }
+        }
       }
-      const gu = gc[u], eu = elev[u];
-      for (let k = 0; k < DX.length; k++) {
-        const vi = ui + DX[k], vj = uj + DY[k];
-        if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
-        const v = vj * W + vi;
-        if (closed[v] || (blocked[v] && v !== goal)) continue;
-        const d = dist[k & 1 ? 1 : 0], dh = elev[v] - eu;
-        const tH = d * rate;
-        let t;
-        if (dh >= 0) { const tV = dh * vRate; t = Math.max(tH, tV) + Math.min(tH, tV) / 2; }
-        else t = tH - dh * cfg.downMin;
-        const grade = Math.abs(dh) / d;
-        if (grade > cfg.trackMax) t *= 1 + cfg.kink * (grade - cfg.trackMax) ** 2;
-        const ev = eff[v];
-        if (ev > cfg.steepDeg) { t *= (1 + RC.steepK * (ev - cfg.steepDeg) / 10) ** 2; t += cfg.steepMin * d / 100; }
-        const r = risk[v];
-        if (r > cfg.riskFree) t += cfg.riskMin * (r - cfg.riskFree) ** 2 * d / 100;
-        if (r >= 2) t += cfg.redMin * d / 100;
-        const ng = gu + t;
-        if (ng < gc[v]) { gc[v] = ng; parent[v] = u; heap.set(v, ng + hfn(vi, vj)); }
+      return { found: false, pruned };
+    }
+    const trace = () => { const cells = []; for (let n = goal; n >= 0; n = parent[n]) { cells.push(n); if (n === start) break; } return cells.reverse(); };
+    const sums = (cells) => {   // Kosten, Gehzeit, Strecke in Rot entlang des Pfads
+      let c = 0, w = 0, r = 0;
+      for (let q = 1; q < cells.length; q++) {
+        const u = cells[q - 1], v = cells[q], di = (v % W) - (u % W), dj = ((v / W) | 0) - ((u / W) | 0);
+        stepCost(u, v, di && dj ? 1 : 0, sc); c += sc[0]; w += sc[1]; r += sc[2];
+      }
+      return { c, w, r };
+    };
+    const base = new Uint8Array(N);
+    for (let k = 0; k < N; k++) if (elev[k] !== elev[k] || (steepBl(k) && !protect(k, steepBl))) base[k] = 1;
+    const share = cfg.detourMax;
+    lap('prep');
+    let res = await astar(base, Infinity, 0.12, 0.7), mode = 'block';
+    if (!res.found) {   // Rückfall: ohne Sperre, nur Zuschläge
+      const open = new Uint8Array(N);
+      for (let k = 0; k < N; k++) if (elev[k] !== elev[k]) open[k] = 1;
+      res = await astar(open, Infinity, 0.12, 0.7); mode = 'open';
+    }
+    if (!res.found) throw new Error('Kein Weg gefunden: Gelände zwischen Start und Ziel ist gesperrt oder zu steil.');
+    let cells = trace();
+    lap('search');
+    // rote Stücke des Pfads: an Start/Ziel anliegende (unvermeidbar, sobald der Punkt rot ist) und übrige
+    // Rot ausserhalb des Umkreises protectM + Zellbreite um Start/Ziel: lohnt eine Suche nach weniger Rot (auch ein langes rotes Stück vor dem Ziel)
+    const endM = RC.protectM + cellM;
+    const midRed = cells.some((k) => isRed(k) && !nearIn(k, si, sj, endM) && !nearIn(k, gi, gj, endM));
+    /* Rot meiden: Durchgang 2 mit hohem Zuschlag für Rot (redAvoidMin) sucht die Linie mit möglichst wenig Rot. Sie gilt, wenn sie weniger Rot hat
+       und die Mehrzeit (Gehzeit) höchstens detourMax × (vermiedener Anteil Rot) beträgt: ganz ohne Rot bis +detourMax (z. B. +50 %), halb so viel
+       Rot bis +detourMax/2 usw. So wird Rot umgangen, wenn es mit vertretbarem Umweg geht, aber kein grosser Umweg für wenig weniger Rot gemacht. */
+    let avoid = null;   // {reason: 'umgangen'|'umweg'|'keine', pct, redM0, redM}
+    if (midRed) {
+      const s1 = sums(cells), open = mode === 'block' ? base : Uint8Array.from(elev, (z) => (z !== z ? 1 : 0)), steps = cfg.redAvoidMin;
+      avoid = { reason: 'keine', pct: null, redM0: Math.round(s1.r), redM: Math.round(s1.r) };
+      for (let st = 0; st < steps.length; st++) {   // erst stark (möglichst wenig Rot), dann schwächer (Zwischenlösung)
+        redW = steps[st];
+        const b2 = sums(cells).c * (1 + 1e-9);   // Linie 1 ist ein zulässiger Weg: die beste liegt nicht darüber
+        const r2 = await astar(open, b2, 0.7 + (0.25 * st) / steps.length, 0.7 + (0.25 * (st + 1)) / steps.length);
+        redW = cfg.redMin;
+        if (!r2.found) continue;
+        const c2 = trace(), s2 = sums(c2), gain = (s1.r - s2.r) / s1.r, pct = Math.round((s2.w / s1.w - 1) * 100);
+        if (gain <= 0.02) break;   // auch stark gewichtet kaum weniger Rot: unvermeidbar
+        let q0 = 0, q1 = c2.length - 1;
+        while (q0 <= q1 && isRed(c2[q0])) q0++;
+        while (q1 >= q0 && isRed(c2[q1])) q1--;
+        let mid2 = false;
+        for (let q = q0; q <= q1 && !mid2; q++) mid2 = isRed(c2[q]);
+        if (s2.w <= s1.w * (1 + share * gain)) { cells = c2; avoid = { reason: mid2 ? 'keine' : 'umgangen', pct, redM0: Math.round(s1.r), redM: Math.round(s2.r) }; break; }
+        if (avoid.reason === 'keine') avoid = { reason: 'umweg', pct, redM0: Math.round(s1.r), redM: Math.round(s1.r) };
       }
     }
-    }
-    if (!found) throw new Error('Kein Weg gefunden: Gelände zwischen Start und Ziel ist gesperrt oder zu steil.');
+    lap('avoid'); delete tm.t;
     onFrac(1);
-    // Pfad zurückverfolgen → metrische Koordinaten (Zellmitten)
-    const cells = [];
-    for (let n = goal; n >= 0; n = parent[n]) { cells.push(n); if (n === start) break; }
-    cells.reverse();
+    // Pfad → metrische Koordinaten (Zellmitten)
     const xy = cells.map((n) => [grid.xmin + ((n % W) + 0.5) * cellM, grid.ymin + (((n / W) | 0) + 0.5) * cellM]);
     const [ax, ay] = grid.toXY(a), [bx, by] = grid.toXY(b);
     xy[0] = [ax, ay]; xy[xy.length - 1] = [bx, by];
-    return { grid, xy, eff, risk, expanded, cost: gc[goal] };
+    return { grid, xy, eff, risk, expanded, avoid, tm };
   }
 
   /* ── Linie: Douglas–Peucker, Chaikin, Unterteilung ── */
@@ -404,7 +506,7 @@ const Router = (() => {
     if (n < 3) return { pts: X.map((x, i) => [x, Y[i]]), kehre: new Array(n).fill(0), overM: 0, sections: 0, states: 0, its: 0 };
     // Risiko der Stufe-1-Linie je Stelle (Maximum im Umkreis riskSpanM)
     const rb = new Float32Array(n), rref = new Float32Array(n), rs = Math.max(0, Math.round(tk.riskSpanM / f));
-    for (let i = 0; i < n; i++) { const c = coarse(X[i], Y[i]); rb[i] = c >= 0 ? risk[c] : 0; }
+    for (let i = 0; i < n; i++) { const v = grid.riskAt(X[i], Y[i]); rb[i] = v ? v.r : 0; }   // wie die Linie bewertet wird (ohne Zuschlag)
     for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.max(0, i - rs); k <= Math.min(n - 1, i + rs); k++) if (rb[k] > m) m = rb[k]; rref[i] = m; }
 
     // steile Abschnitte: Steigung im Fenster windowM über maxDeg; zusammenfassen, in die flacheren Stücke verlängern
@@ -496,7 +598,15 @@ const Router = (() => {
       };
       const e2 = Math.round(R / f), R2 = R * R, q0 = qOf(X[a], Y[a]);
       const cid = new Int32Array(N2).fill(-1), zF = new Float32Array(N2).fill(NaN);
-      const ex = new Float32Array(N2), red = new Uint8Array(N2), kc = new Float32Array(N2);
+      const ex = new Float32Array(N2), red = new Int8Array(N2).fill(-1), kc = new Float32Array(N2);
+      // Risiko einer Zelle erst bei Bedarf (wie die Linie bewertet, Umkreis + riskPadM): red 0 = nicht rot, 1 = rot (auch die Stufe-1-Linie dort),
+      // 2 = rot, wo die Stufe-1-Linie nicht rot ist → gesperrt (kein neues Rot)
+      const prep = (q) => {
+        const cx = x0 + ((q % W2) + 0.5) * f, cy = y0 + (((q / W2) | 0) + 0.5) * f;
+        const rv = grid.riskAt(cx, cy, tk.riskPadM), r = rv ? rv.r : 0, ref = rref[near[q]], over = r - ref - tk.riskMargin;
+        ex[q] = (over > 0 ? tk.riskK * over : 0) + (r >= 2 ? tk.redAllK : 0);
+        return (red[q] = r < 2 ? 0 : ref < 2 && q !== q0 ? 2 : 1);
+      };
       let nC = 0;
       for (let q = 0; q < N2; q++) {
         if (dmin[q] > Rz) continue;
@@ -506,9 +616,6 @@ const Router = (() => {
         if (dmin[q] > R2 || near[q] < a - e2 || near[q] > b + e2 || c < 0) continue;
         if (eff[c] >= cfg.blockDeg && !nearEnds(cx, cy) && q !== q0) continue;
         cid[q] = nC++;
-        const r = risk[c], ref = rref[near[q]], over = r - ref - tk.riskMargin;
-        red[q] = r >= 2 ? 1 : 0;
-        ex[q] = (over > 0 ? tk.riskK * over : 0) + (r >= 2 ? tk.redAllK + (ref < 2 ? tk.redK : 0) : 0);
         const t = U.clamp((eff[c] - tk.kehreLoDeg) / (tk.kehreHiDeg - tk.kehreLoDeg), 0, 1);
         kc[q] = tk.kehreM * (tk.kehreFlat + (1 + tk.kehreSteep - tk.kehreFlat) * t);
       }
@@ -535,6 +642,8 @@ const Router = (() => {
         if (fx < 0 || fy < 0 || fx >= W2 || fy >= H2) return -1;
         const q = (fy | 0) * W2 + (fx | 0);
         if (cid[q] < 0) return -1;
+        const rq = red[q] < 0 ? prep(q) : red[q];
+        if (rq === 2) return -1;
         const qm = (((y + 0.5 * SY[h] - y0) / f) | 0) * W2 + (((x + 0.5 * SX[h] - x0) / f) | 0);
         if (cid[qm] < 0) return -1;
         fx -= 0.5; fy -= 0.5;
@@ -543,7 +652,7 @@ const Router = (() => {
         if (ze !== ze) ze = zF[q];
         const ti = Math.round(((ze - z) / sl - tDown) * tInv);
         if (ti < 0) return -1;
-        const tab = red[q] ? FR : FN, fc = ti < nTab ? tab[ti] : tab[nTab - 1] + (ti - nTab + 1) * (tab[nTab - 1] - tab[nTab - 2]);
+        const tab = rq ? FR : FN, fc = ti < nTab ? tab[ti] : tab[nTab - 1] + (ti - nTab + 1) * (tab[nTab - 1] - tab[nTab - 2]);
         nx = xe; ny = ye; nz = ze; nq = q;
         return sl * (fc + ex[q]);
       };
@@ -650,7 +759,37 @@ const Router = (() => {
     return { xy: out, turnIdx };
   }
 
-  /* ── Öffentliche Schnittstelle ── */
+  /* Rote Stücke einer fertigen Abschnittslinie: Risiko an jedem Punkt und alle ≤ 10 m dazwischen (riskAt ohne Zuschlag = Bewertung der Linie);
+     Punkt i gilt als rot, wenn die Strecke i → i+1 eine rote Stelle hat. → [{i0, i1, d0, d1, dEnd}] (Indizes in seg, Strecke in m) */
+  function redRuns(res, seg, a, b) {
+    const { grid } = res, xy = seg.map((p) => grid.toXY(p)), n = xy.length, red = new Uint8Array(n), d = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      if (i) d[i] = d[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]);
+      const j = Math.min(n - 1, i + 1), L = Math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1]), k = Math.max(1, Math.ceil(L / 10));
+      for (let q = 0; q < (j > i ? k : 1) && !red[i]; q++) {
+        const v = grid.riskAt(xy[i][0] + ((xy[j][0] - xy[i][0]) * q) / k, xy[i][1] + ((xy[j][1] - xy[i][1]) * q) / k);
+        if (v && v.r >= 2) red[i] = 1;
+      }
+    }
+    const runs = [];
+    for (let i = 0; i < n; i++) if (red[i]) {
+      let j = i;
+      while (j + 1 < n && red[j + 1]) j++;
+      runs.push({ i0: i, i1: Math.min(n - 1, j + 1), d0: d[i], d1: d[Math.min(n - 1, j + 1)], dEnd: d[n - 1] });
+      i = j;
+    }
+    return runs;
+  }
+  // Begründung eines unvermeidbaren roten Stücks (Anzeige)
+  const FORCED_TEXT = {
+    start: () => 'Start liegt in rotem Gelände', ziel: () => 'Ziel liegt in rotem Gelände', punkt: () => 'Wegpunkt liegt in rotem Gelände',
+    keine: () => 'Keine Umgehung ohne Rot gefunden',
+    umweg: (pct) => `Umgehung ohne Rot über +${Math.round(C().detourMax * 100)} % Zeit${pct != null ? ` (+${pct} %)` : ''}`,
+  };
+
+  /* ── Öffentliche Schnittstelle ──
+     route(points, {onProgress, signal, track}) → {line, turns, base, forced: [{i0, i1 (Indizes in line), lenM, lat, lon, seg, reason
+     ('start'|'ziel'|'punkt'|'keine'|'umweg'), pct, text}], avoided: [{seg, pct}] (Abschnitte, in denen Rot umgangen wurde, Mehrzeit in %), …} */
   async function route(points, { onProgress, signal, track } = {}) {
     const t0 = performance.now();
     if (!Array.isArray(points) || points.length < 2) throw new Error('Mindestens Start und Ziel nötig.');
@@ -664,7 +803,8 @@ const Router = (() => {
     const tk = Object.assign({}, TRACK, RC.track, track && typeof track === 'object' ? track : null);
     const sum = segLen.reduce((s, v) => s + v, 0);
     let before = 0, expanded = 0, cells = 0, cellM = 0, trackMs = 0, overM = 0, states = 0, its = 0;
-    const line = [], base = [], turns = [];
+    const parts = {};   // Rechenzeit je Schritt (ms, Summe der Abschnitte)
+    const line = [], base = [], turns = [], forced = [], avoided = [];
     const report = (f) => { if (typeof onProgress === 'function') onProgress(U.clamp(f, 0, 1)); };
     report(0);
     const toLL = (res, xy, a, b) => {
@@ -679,6 +819,7 @@ const Router = (() => {
       const fs = track !== false ? tk.searchShare : 1;   // Anteil der Stufe 1 am Fortschritt des Abschnitts
       const res = await searchSegment(a, b, signal, (f) => report(bs + w * fs * f));
       before += w;
+      for (const k in res.tm) parts[k] = (parts[k] || 0) + res.tm[k];
       expanded += res.expanded; cells += res.grid.N; cellM = Math.max(cellM, res.grid.cellM);
       const bxy = chaikin(douglasPeucker(res.xy, C().simplifyM));
       const bseg = toLL(res, subdivide(bxy, 2 * res.grid.cellM), a, b);
@@ -692,12 +833,21 @@ const Router = (() => {
         report(bs + w);
       }
       const joined = line.length > 0, off = joined ? line.length - 1 : 0;
+      // rote Stücke der fertigen Linie (Risiko wie Tour.analyze, Prüfung alle ≤ 10 m) → forced mit Grund
+      for (const run of redRuns(res, seg, a, b)) {
+        const atStart = run.d0 <= RC.protectM + res.grid.cellM, atEnd = run.dEnd - run.d1 <= RC.protectM + res.grid.cellM;
+        const reason = atStart ? (s === 0 ? 'start' : 'punkt') : atEnd ? (s === segLen.length - 1 ? 'ziel' : 'punkt') : res.avoid && res.avoid.reason === 'umweg' ? 'umweg' : 'keine';
+        const pct = reason === 'umweg' && res.avoid ? res.avoid.pct : null;
+        const i0 = off + run.i0, i1 = off + run.i1, m = seg[(run.i0 + run.i1) >> 1];
+        forced.push({ i0, i1, lenM: Math.round(run.d1 - run.d0), lat: m.lat, lon: m.lon, seg: s, reason, pct, text: FORCED_TEXT[reason](pct) });
+      }
+      if (res.avoid && res.avoid.redM < res.avoid.redM0) avoided.push({ seg: s, pct: res.avoid.pct, redM0: res.avoid.redM0, redM: res.avoid.redM });
       if (joined) { seg.shift(); bseg.shift(); }
       for (const i of tIdx) { const p = seg[i - (joined ? 1 : 0)]; turns.push({ lat: p.lat, lon: p.lon, i: off + i }); }
       line.push(...seg); base.push(...bseg);
     }
     report(1);
-    return { line, turns, base, overSteps: Math.round(overM / cellM), cellM, cells, expanded, trackMs: Math.round(trackMs), trackStates: states, trackExpanded: its, ms: Math.round(performance.now() - t0) };
+    return { line, turns, base, forced, avoided, overSteps: Math.round(overM / cellM), cellM, cells, expanded, trackMs: Math.round(trackMs), trackStates: states, trackExpanded: its, parts, ms: Math.round(performance.now() - t0) };
   }
 
   return { route };

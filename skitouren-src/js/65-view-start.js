@@ -75,10 +75,15 @@ const ViewStart = (() => {
     const v = U.store.get('plan.saved', []);
     return (Array.isArray(v) ? v : Object.values(v || {})).filter((r) => r && (r.name || r.line));
   }
+  // «3 von 5 beurteilt» aus dem Einzelhang-Check (Beurteilungen bleiben bei der gespeicherten Tour)
+  function ckText(r) {
+    const p = r.ck ? Check.progress(r.ck) : null;
+    return p && p.done ? `${p.done}${p.total != null ? ` von ${p.total}` : ''} beurteilt` : '';
+  }
   function renderSaved() {
     const list = savedRoutes();
     const rows = list.map((r, i) => {
-      const t = `<span class="vic">${Icons.ui('draw', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc([SOURCE[r.source] || '', Array.isArray(r.line) ? `${r.line.length} Punkte` : ''].filter(Boolean).join(' · '))}</span></span>`;
+      const t = `<span class="vic">${Icons.ui('draw', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc([SOURCE[r.source] || '', Array.isArray(r.line) ? `${r.line.length} Punkte` : '', ckText(r)].filter(Boolean).join(' · '))}</span></span>`;
       return `<button type="button" class="vrow tight" data-saved="${i}">${t}${Icons.ui('next', 16, 'chev')}</button>`;
     }).join('');
     return `<div class="vhead"><h2>Meine Touren</h2>${list.length ? `<span>${list.length}</span>` : ''}</div>
@@ -121,7 +126,7 @@ const ViewStart = (() => {
       return;
     }
     if (t.dataset.saved != null) { const r = savedRoutes()[+t.dataset.saved]; if (!r) return;
-      if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff });
+      if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff, ck: r.ck });
       else Sheet.open('route', { saved: r.id ?? +t.dataset.saved });
       return; }
     switch (t.dataset.act) {

@@ -25,11 +25,11 @@ const CheckUI = (() => {
     return `<button type="button" class="vrow tight ck-row" data-ck="${x.n}" aria-label="Schlüsselstelle ${x.n} ${rec ? 'ansehen' : 'beurteilen'}">
       <span class="ck-num ${zoneCls(x.zone)}" aria-hidden="true">${x.n}</span>
       <span class="vtext"><b>Schlüsselstelle ${x.n}</b><span>${esc(rec ? `${Check.modeLabel(mode)}, ${U.fmt.date(rec.at)} ${U.fmt.time(rec.at)}` : cruxLine(x))}</span></span>
-      ${rec ? badge(rec.result) : '<span class="ck-todo">Beurteilen</span>'}${Icons.ui('next', 16, 'chev')}</button>`;
+      ${rec ? badge(rec.result, Check.RES[rec.result].short) : '<span class="ck-todo">Beurteilen</span>'}${Icons.ui('next', 16, 'chev')}</button>`;
   }
   function sectionHtml(spec, { track = false } = {}) {
     const rows = spec.cruxes.map((x) => rowHtml(spec, x)).join('');
-    const head = `<div class="vhead"><h2>Einzelhang-Check</h2><span data-ck-count>${spec.cruxes.length ? esc(countText(spec)) : ''}</span></div>`;
+    const head = `<div class="vhead"><h2>Einzelhang-Check</h2></div>${spec.cruxes.length ? `<p class="ck-count" data-ck-count>${esc(countText(spec))}</p>` : ''}`;
     if (!spec.cruxes.length) return `${head}<div class="vgroup"><div class="vnote">Diese Route hat keine orangen oder roten Schlüsselstellen. Grüne steile Stellen stehen im Fahrplan.</div></div>`;
     const on = Track.active && Track.key === spec.key;
     const tr = track ? `<div class="vrow tight ck-track"><span class="vic${on ? ' acc' : ''}">${Icons.ui('navigate', 16)}</span><span class="vtext"><b>Unterwegs</b><span>${on ? 'Standort an: Hinweis bei Schlüsselstellen unter ' + C.nearM + ' m' : 'Hinweis bei Schlüsselstellen in der Nähe (Standort nur solange eingeschaltet)'}</span></span>
@@ -84,16 +84,24 @@ const CheckUI = (() => {
       for (let i = x.c.i0; i <= x.c.i1; i++) best = Math.min(best, U.geo.dist(p, s[i]));
       return best;
     };
+    // Die Leiste liegt über Karte und Sheet (fest an der Seite): bei vollem Sheet ganz oben, sonst unter den schwebenden Karten (Bulletin, Messwerte, Linienwahl)
+    const place = () => {
+      if (!bar) return;
+      if (bar.parentNode !== document.body) document.body.appendChild(bar);
+      const full = Sheet.detent === 'full' && !Sheet.wide, tl = U.$('.float-tl');
+      bar.style.setProperty('--ck-top', full || !tl ? 'calc(8px + var(--sat))' : `${Math.round(tl.getBoundingClientRect().bottom) + 8}px`);
+    };
     function paint() {
       if (!els()) return;
       const on = !!spec;
       bar.hidden = !on || Sheet.current === 'check';
       if (!on) return;
+      place();
       bar.classList.toggle('near', !!near);
       const set = (n, t1, t2, go) => { U.$('.ck-hint-n', bar).textContent = n; U.$('.ck-hint-t b', bar).textContent = t1; U.$('.ck-hint-t span', bar).textContent = t2; U.$('.ck-hint-go', bar).textContent = go; };
       if (!fix) { set('', 'Unterwegs', 'Standort wird gesucht …', ''); U.$('.ck-hint-n', bar).hidden = true; return; }
       U.$('.ck-hint-n', bar).hidden = false;
-      if (near) { const rec = Check.current(Check.get(spec.key, near.x)); set(String(near.x.n), `Du bist bei Schlüsselstelle ${near.x.n} (${U.fmt.num(Math.round(near.d / 10) * 10)} m)`, rec ? `Zuletzt: ${Check.label(rec.result)}` : 'Noch nicht beurteilt', 'Vor Ort beurteilen'); return; }
+      if (near) { const rec = Check.current(Check.get(spec.key, near.x)); set(String(near.x.n), `Du bist bei Schlüsselstelle ${near.x.n} (${U.fmt.num(Math.round(near.d / 10) * 10)} m)`, `${rec ? `Zuletzt: ${Check.label(rec.result)}` : 'Noch nicht beurteilt'} · Tippen: vor Ort beurteilen`, ''); return; }
       const nx = spec.cruxes.map((x) => ({ x, d: distTo(fix, x) })).sort((a, b) => a.d - b.d)[0];
       set('', 'Unterwegs', nx ? `Nächste Schlüsselstelle ${nx.x.n}: ${nx.d >= 1000 ? U.fmt.km(nx.d) : U.fmt.num(Math.round(nx.d / 10) * 10) + ' m'}` : 'Keine Schlüsselstelle', '');
       U.$('.ck-hint-n', bar).hidden = true;
@@ -122,6 +130,9 @@ const CheckUI = (() => {
       main.addEventListener('click', () => { if (spec && near) open(spec, near.x.n, 'site'); });
       U.$('#ck-hint-x').addEventListener('click', end);
       U.bus.on('sheet:page', () => paint());
+      U.bus.on('sheet:inset', () => { if (spec) place(); });
+      window.addEventListener('resize', () => { if (spec) place(); });
+      if (window.ResizeObserver && U.$('.float-tl')) new ResizeObserver(() => { if (spec) place(); }).observe(U.$('.float-tl'));
     }
     return { start, end, wire, paint, get active() { return !!spec; }, get key() { return spec ? spec.key : null; } };
   })();

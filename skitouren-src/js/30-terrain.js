@@ -84,77 +84,7 @@ const Terrain = (() => {
     return classesOf(img)[py * img.width + px];
   }
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
-
-  /* ── Fenstermittelpunkte je Umkreis (einmal je Pixelgrösse) ──
-     Fenster ≈ CFG.grm.windowM (W Pixel), Mittelpunkte im Raster von ≈ 5 m, nach Abstand sortiert. */
-  const radii = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
-  const offCache = new Map();
-  function offsets(mpp) {
-    const k = Math.round(mpp * 20);
-    let o = offCache.get(k);
-    if (o) return o;
-    const W = Math.max(1, Math.round(CFG.grm.windowM / mpp)), step = Math.max(1, Math.round(5 / mpp));
-    const R = radii[radii.length - 1] / mpp, ri = Math.floor(R / step), list = [];
-    for (let j = -ri; j <= ri; j++) for (let i = -ri; i <= ri; i++) {
-      const dx = i * step, dy = j * step, d2 = dx * dx + dy * dy;
-      if (d2 <= R * R) list.push([d2, dx, dy]);
-    }
-    list.sort((a, b) => a[0] - b[0]);
-    const n = list.length, dx = new Int16Array(n), dy = new Int16Array(n);
-    list.forEach((e, i) => { dx[i] = e[1]; dy[i] = e[2]; });
-    const cnt = radii.map((m) => { const r2 = (m / mpp) ** 2; let c = 0; while (c < n && list[c][0] <= r2) c++; return c; });
-    const half = ri * step + (W >> 1) + 1;   // Halbbreite des Pixelbereichs um den Punkt
-    o = { n, dx, dy, cnt, W, half };
-    offCache.set(k, o);
-    return o;
-  }
-
-  let I0 = new Int32Array(0), I1 = new Float64Array(0);   // Integralbilder (Anzahl / Summe der Klassenmitten)
-  /* Steilste Stelle je Umkreis: Maximum der Fenstermittel. Pixelwert = Klassenmitte (Klasse ≥ 1), sonst DEM-Neigung
-     (am Fenstermittelpunkt, höchstens 29.9; ohne DEM 0). demAtPx(cx, cy) liefert diese für ein Fenster (Weltpixel Neigungszoom). */
-  function steepestInCircle(tiles, z, gx, gy, o, demAtPx) {
-    const half = o.half, E = 2 * half + 1, S = E + 1, W = o.W, h2 = W >> 1;
-    const tx0 = (gx - half) >> 8, tx1 = (gx + half) >> 8, ty0 = (gy - half) >> 8, ty1 = (gy + half) >> 8, gw = tx1 - tx0 + 1;
-    const n2 = 2 ** z, grid = [];
-    let any = false;
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const img = tiles.get(key('s', z, ((tx % n2) + n2) % n2, ty));
-      const a = img ? classesOf(img) : null;
-      grid.push(a); if (a) any = true;
-    }
-    const res = new Array(radii.length).fill(null);
-    if (!any) return res;
-    if (I0.length < S * S) { I0 = new Int32Array(S * S); I1 = new Float64Array(S * S); }
-    for (let i = 0; i < S; i++) { I0[i] = 0; I1[i] = 0; }
-    for (let j = 0; j < E; j++) {
-      const iy = gy - half + j, row = ((iy >> 8) - ty0) * gw, ro = (iy & 255) << 8;
-      let c0 = 0, c1 = 0;
-      const base = (j + 1) * S, prev = j * S;
-      I0[base] = 0; I1[base] = 0;
-      for (let i = 0; i < E; i++) {
-        const ix = gx - half + i, a = grid[row + ((ix >> 8) - tx0)];
-        const c = a ? a[ro | (ix & 255)] : 0;
-        if (c) { c0++; c1 += midOfClass[c]; }
-        I0[base + i + 1] = I0[prev + i + 1] + c0;
-        I1[base + i + 1] = I1[prev + i + 1] + c1;
-      }
-    }
-    const W2 = W * W, { n, dx, dy, cnt } = o;
-    let best = 0, k = 0;
-    for (let i = 0; i < n; i++) {
-      while (k < radii.length && cnt[k] <= i) res[k++] = best;
-      const x = half + dx[i] - h2, y = half + dy[i] - h2;
-      const a = (y + W) * S + x + W, b = y * S + x + W, c = (y + W) * S + x, d = y * S + x;
-      const s0 = I0[a] - I0[b] - I0[c] + I0[d];
-      if (s0 === 0) continue;                       // reines «unter 30°»-Fenster: nicht steiler als DEM-Rückfall
-      const s1 = I1[a] - I1[b] - I1[c] + I1[d];
-      const dem = demAtPx(gx + dx[i], gy + dy[i]);
-      const m = (s1 + (W2 - s0) * dem) / W2;
-      if (m > best) best = m;
-    }
-    while (k < radii.length) res[k++] = best;
-    return res;
-  }
+  const radii = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);   // Umkreise (m) der GRM
 
   /* ── DEM ── */
   const elevCache = new WeakMap();   // ImageData → Float32Array (m)
@@ -176,79 +106,180 @@ const Terrain = (() => {
     const slope = Math.atan(Math.hypot(e, s)) / rad;
     return { slope, aspect: slope < FLAT_DEG ? null : (Math.atan2(-e, s) / rad + 360) % 360 };
   }
-  function elevPx(tiles, z, ix, iy) {
-    const n = 2 ** z;
-    if (iy < 0 || iy >= n * TILE) return NaN;
-    const img = tiles.get(key('d', z, ((ix >> 8) % n + n) % n, iy >> 8));
-    return img ? elevOf(img)[((iy & 255) << 8) | (ix & 255)] : NaN;
-  }
-  // Höhe (bilinear), Neigung und Exposition (Horn, an den 4 Nachbarpixeln, bilinear interpoliert)
-  function demAt(tiles, z, lat, wx, wy) {   // wx, wy: Weltpixel (Bruchteil)
+  // Höhe (bilinear), Neigung und Exposition (Horn, an den 4 Nachbarpixeln, bilinear interpoliert); ev(ix, iy) = Höhe am ganzen DEM-Pixel (NaN ohne Daten)
+  const H16 = new Float64Array(16);
+  function demAt(ev, z, lat, wx, wy) {   // wx, wy: Weltpixel (Bruchteil)
     const gx = wx - 0.5, gy = wy - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
-    const h = [];
-    for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) {
-      const v = elevPx(tiles, z, ix + i, iy + j);
+    for (let j = -1, k = 0; j <= 2; j++) for (let i = -1; i <= 2; i++, k++) {
+      const v = ev(ix + i, iy + j);
       if (v !== v) return { elev: null, slope: null, aspect: null };
-      h.push(v);
+      H16[k] = v;
     }
-    const H = (i, j) => h[(j + 1) * 4 + i + 1];
+    const H = (i, j) => H16[(j + 1) * 4 + i + 1];
     const elev = (H(0, 0) * (1 - fx) + H(1, 0) * fx) * (1 - fy) + (H(0, 1) * (1 - fx) + H(1, 1) * fx) * fy;
-    const mpp = U.geo.mPerPx(lat, z);
-    const gE = [], gS = [];   // Horn an (0,0) (1,0) (0,1) (1,1)
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      gE.push((H(i + 1, j - 1) + 2 * H(i + 1, j) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i - 1, j) - H(i - 1, j + 1)) / (8 * mpp));
-      gS.push((H(i - 1, j + 1) + 2 * H(i, j + 1) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i, j - 1) - H(i + 1, j - 1)) / (8 * mpp));
-    }
-    const bil = (g) => (g[0] * (1 - fx) + g[1] * fx) * (1 - fy) + (g[2] * (1 - fx) + g[3] * fx) * fy;
-    const e = bil(gE), s = bil(gS);               // Anstieg nach Osten bzw. nach Süden (y wächst nach Süden)
+    const m8 = 8 * U.geo.mPerPx(lat, z);
+    // Horn an (0,0) (1,0) (0,1) (1,1), bilinear: e = Anstieg nach Osten, s = nach Süden (y wächst nach Süden)
+    const hE = (i, j) => (H(i + 1, j - 1) + 2 * H(i + 1, j) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i - 1, j) - H(i - 1, j + 1)) / m8;
+    const hS = (i, j) => (H(i - 1, j + 1) + 2 * H(i, j + 1) + H(i + 1, j + 1) - H(i - 1, j - 1) - 2 * H(i, j - 1) - H(i + 1, j - 1)) / m8;
+    const e = (hE(0, 0) * (1 - fx) + hE(1, 0) * fx) * (1 - fy) + (hE(0, 1) * (1 - fx) + hE(1, 1) * fx) * fy;
+    const s = (hS(0, 0) * (1 - fx) + hS(1, 0) * fx) * (1 - fy) + (hS(0, 1) * (1 - fx) + hS(1, 1) * fx) * fy;
     const slope = Math.atan(Math.hypot(e, s)) / rad;
     // Abfallrichtung = −Gradient; Nordkomponente = +s
     const aspect = slope < FLAT_DEG ? null : (Math.atan2(-e, s) / rad + 360) % 360;
     return { elev, slope, aspect };
   }
 
-  // Horn-Neigung (°) am ganzen DEM-Pixel; 0 ohne Daten
-  function hornPx(tiles, z, ix, iy, mpp) {
-    const h = [];
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const v = elevPx(tiles, z, ix + i, iy + j); if (v !== v) return 0; h.push(v); }
-    const e = (h[2] + 2 * h[5] + h[8] - h[0] - 2 * h[3] - h[6]) / (8 * mpp), s = (h[6] + 2 * h[7] + h[8] - h[0] - 2 * h[1] - h[2]) / (8 * mpp);
-    return Math.atan(Math.hypot(e, s)) / rad;
-  }
-
-  /* ── Zusammenbau ── */
-  const zD = () => CFG.demZoom, zS = () => CFG.slopeZoom;
-  const world = (lat, lon, z) => { const t = U.geo.tileXY(lat, lon, z + 16); return [t.x / 256, t.y / 256]; };  // Weltpixel (Kachelindex bei z+16 = 1/256 px)
-
-  async function compute(pts) {
-    const dz = zD(), sz = zS(), wanted = new Map(), sc = 2 ** (dz - sz);
-    const coords = pts.map((p) => {
-      const [dx, dy] = world(p.lat, p.lon, dz), [sx, sy] = world(p.lat, p.lon, sz);
-      const o = offsets(U.geo.mPerPx(p.lat, sz));
-      const gx = Math.floor(sx), gy = Math.floor(sy), m = Math.ceil(o.half * sc) + 3;
-      want(wanted, 'd', dz, Math.floor(dx) - m, Math.floor(dy) - m, Math.floor(dx) + m, Math.floor(dy) + m);
-      want(wanted, 's', sz, gx - o.half, gy - o.half, gx + o.half, gy + o.half);
-      return { dx, dy, gx, gy, o };
-    });
+  /* ── Gelände-Feld eines Gebiets: die eine Rechnung für Linie (Tour.analyze), Router und Kartenebene «Risiko nach GRM» ──
+     Massgebende Steilheit je Umkreis m (CFG.grm.radiusM): grösstes Fenstermittel (Fenster ≈ CFG.grm.windowM, W×W Pixel der Hangneigungskarte)
+     über alle Fenstermittelpunkte eines festen Gitters (Schritt ≈ 5 m, an Weltpixeln verankert, also für alle Nutzer dasselbe Gitter),
+     deren Abstand zum Punkt höchstens m ist. Pixelwert = Klassenmitte (Klasse ≥ 1), sonst DEM-Neigung am Fenstermittelpunkt (höchstens 29.9);
+     Fenster ganz ohne Klasse zählen nicht. Danach mindestens die DEM-Neigung am Punkt (höchstens 29.9). Weil Linie, Router und Ebene dieselben
+     Fenstermittel und dieselbe Umkreisregel benutzen, ist «Linie rot» genau dann, wenn die Fläche an diesem Punkt rot ist.
+     field(bbox {s, w, n, e}, {sz, extraM}) → {sample(lat, lon) → {lat, lon, elev, slope, aspect, steep: {m: Grad}},
+       dem(lat, lon) → {elev, slope, aspect}, steepAt(lat, lon, m) → Grad (beliebiger Umkreis bis max. Radius + extraM, ohne DEM-Rückfall am Punkt), sz} */
+  async function field(b, { sz = zS(), extraM = 0 } = {}) {
+    const dz = Math.min(zD(), sz), sc = 2 ** (dz - sz);
+    const latMid = (b.s + b.n) / 2, mppMid = U.geo.mPerPx(latMid, sz), mppMin = U.geo.mPerPx(Math.max(Math.abs(b.s), Math.abs(b.n)), sz);
+    const W = Math.max(1, Math.round(CFG.grm.windowM / mppMid)), step = Math.max(1, Math.round(5 / mppMid)), h2 = W >> 1, W2 = W * W;
+    const [ax, ay] = world(b.n, b.w, sz), [bx, by] = world(b.s, b.e, sz);
+    const pad = Math.ceil((radii[radii.length - 1] + extraM) / mppMin) + W + 2 * step + 2;
+    const X0 = Math.floor(ax) - pad, X1 = Math.ceil(bx) + pad, Y0 = Math.floor(ay) - pad, Y1 = Math.ceil(by) + pad;
+    const PW = X1 - X0 + 1, PH = Y1 - Y0 + 1;
+    const D0x = Math.floor(X0 * sc) - 3, D1x = Math.ceil((X1 + 1) * sc) + 3, D0y = Math.floor(Y0 * sc) - 3, D1y = Math.ceil((Y1 + 1) * sc) + 3;
+    const DW = D1x - D0x + 1, DH = D1y - D0y + 1;
+    const wanted = new Map();
+    want(wanted, 's', sz, X0, Y0, X1, Y1);
+    want(wanted, 'd', dz, D0x, D0y, D1x, D1y);
     const tiles = await gather(wanted);
-    const demMemo = new Map();   // DEM-Pixel → Neigung (gedeckelt auf 29.9, ohne Daten 0)
-    return pts.map((p, i) => {
-      const c = coords[i];
-      const dem = demAt(tiles, dz, p.lat, c.dx, c.dy);
-      const mppD = U.geo.mPerPx(p.lat, dz);
-      const demAtPx = (cx, cy) => {
-        const ix = Math.floor((cx + 0.5) * sc), iy = Math.floor((cy + 0.5) * sc), k = iy * 8388608 + ix;
-        let v = demMemo.get(k);
-        if (v === undefined) { v = Math.min(hornPx(tiles, dz, ix, iy, mppD), MAX_UNDER_30); demMemo.set(k, v); }
-        return v;
-      };
-      const st = steepestInCircle(tiles, sz, c.gx, c.gy, c.o, demAtPx);
+    // Mosaike: Klasse je Neigungspixel (2 × Klassenmitte als ganze Zahl), Höhe je DEM-Pixel
+    const cls2 = new Uint8Array(PW * PH), has = new Uint8Array(PW * PH);
+    const mid2 = midOfClass.map((m) => Math.round(2 * m));
+    const n2 = 2 ** sz;
+    for (let ty = Y0 >> 8; ty <= Y1 >> 8; ty++) for (let tx = X0 >> 8; tx <= X1 >> 8; tx++) {
+      const img = tiles.get(key('s', sz, ((tx % n2) + n2) % n2, ty));
+      if (!img) continue;
+      const a = classesOf(img);
+      const y0 = Math.max(Y0, ty << 8), y1 = Math.min(Y1, (ty << 8) + 255), x0 = Math.max(X0, tx << 8), x1 = Math.min(X1, (tx << 8) + 255);
+      for (let y = y0; y <= y1; y++) {
+        const ro = (y & 255) << 8, o = (y - Y0) * PW - X0;
+        for (let x = x0; x <= x1; x++) { cls2[o + x] = mid2[a[ro | (x & 255)]] || 0; has[o + x] = 1; }
+      }
+    }
+    const dem = new Float32Array(DW * DH).fill(NaN), nd = 2 ** dz;
+    for (let ty = D0y >> 8; ty <= D1y >> 8; ty++) for (let tx = D0x >> 8; tx <= D1x >> 8; tx++) {
+      const img = tiles.get(key('d', dz, ((tx % nd) + nd) % nd, ty));
+      if (!img) continue;
+      const a = elevOf(img);
+      const y0 = Math.max(D0y, ty << 8), y1 = Math.min(D1y, (ty << 8) + 255), x0 = Math.max(D0x, tx << 8), x1 = Math.min(D1x, (tx << 8) + 255);
+      for (let y = y0; y <= y1; y++) {
+        const ro = (y & 255) << 8, o = (y - D0y) * DW - D0x;
+        for (let x = x0; x <= x1; x++) dem[o + x] = a[ro | (x & 255)];
+      }
+    }
+    const ev = (ix, iy) => (ix < D0x || iy < D0y || ix > D1x || iy > D1y ? NaN : dem[(iy - D0y) * DW + ix - D0x]);
+    // DEM-Neigung je DEM-Pixel (Horn; Pixelgrösse nach der Breite der Pixelzeile), gedeckelt auf 29.9; ohne Daten 0
+    const hornM = new Float32Array(DW * DH).fill(NaN);
+    const rowLat = (iy) => Math.atan(Math.sinh(Math.PI * (1 - (2 * (iy + 0.5)) / (nd * TILE)))) / rad;
+    const hornFb = (ix, iy) => {
+      const k = (iy - D0y) * DW + ix - D0x;
+      let v = hornM[k];
+      if (v !== v) {
+        const h = [];
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) h.push(ev(ix + i, iy + j));
+        if (h.some((x) => x !== x)) v = 0;
+        else {
+          const mpp = U.geo.mPerPx(rowLat(iy), dz);
+          const e = (h[2] + 2 * h[5] + h[8] - h[0] - 2 * h[3] - h[6]) / (8 * mpp), s = (h[6] + 2 * h[7] + h[8] - h[0] - 2 * h[1] - h[2]) / (8 * mpp);
+          v = Math.min(Math.atan(Math.hypot(e, s)) / rad, MAX_UNDER_30);
+        }
+        hornM[k] = v;
+      }
+      return v;
+    };
+    // Integralbilder (Anzahl Klassenpixel, Summe 2 × Klassenmitte; ganze Zahlen → exakt)
+    const S = PW + 1, I0 = new Int32Array(S * (PH + 1)), I1 = new Int32Array(S * (PH + 1));
+    for (let j = 0; j < PH; j++) {
+      let c0 = 0, c1 = 0;
+      const base = (j + 1) * S, prev = j * S, o = j * PW;
+      for (let i = 0; i < PW; i++) {
+        const c = cls2[o + i];
+        if (c) { c0++; c1 += c; }
+        I0[base + i + 1] = I0[prev + i + 1] + c0;
+        I1[base + i + 1] = I1[prev + i + 1] + c1;
+      }
+    }
+    // Fenstermittel je Gittermittelpunkt (cx = step·I, cy = step·J; Fenster [c − h2, c − h2 + W)), bei Bedarf gerechnet (−1 = noch offen, NaN = keine Klasse)
+    const Ia = Math.ceil((X0 + h2) / step), Ib = Math.floor((X1 + h2 - W + 1) / step), Ja = Math.ceil((Y0 + h2) / step), Jb = Math.floor((Y1 + h2 - W + 1) / step);
+    const LW = Ib - Ia + 1, LH = Jb - Ja + 1, means = new Float32Array(LW * LH).fill(-1);
+    const meanAt = (I, J) => {
+      const x = I * step - h2 - X0, y = J * step - h2 - Y0;
+      const a = (y + W) * S + x + W, bb = y * S + x + W, c = (y + W) * S + x, d = y * S + x;
+      const s0 = I0[a] - I0[bb] - I0[c] + I0[d];
+      if (s0 === 0) return NaN;   // reines «unter 30°»-Fenster: nicht steiler als DEM-Rückfall
+      const s1 = (I1[a] - I1[bb] - I1[c] + I1[d]) / 2;
+      const fb = hornFb(Math.floor((I * step + 0.5) * sc), Math.floor((J * step + 0.5) * sc));
+      return (s1 + (W2 - s0) * fb) / W2;
+    };
+    // grösstes Fenstermittel im Umkreis rM um den Punkt (Bezug: ganzes Neigungspixel des Punkts); null ohne Neigungskarte am Punkt
+    function steepPx(gx, gy, lat, rM) {
+      if (gx < X0 || gy < Y0 || gx > X1 || gy > Y1 || !has[(gy - Y0) * PW + gx - X0]) return null;
+      const R = rM / U.geo.mPerPx(lat, sz), R2 = R * R;
+      let best = 0;
+      const ja = Math.max(Ja, Math.ceil((gy - R) / step)), jb = Math.min(Jb, Math.floor((gy + R) / step));
+      for (let J = ja; J <= jb; J++) {
+        const dy = J * step - gy, rem = R2 - dy * dy;
+        if (rem < 0) continue;
+        const w = Math.sqrt(rem), ia = Math.max(Ia, Math.ceil((gx - w) / step)), ib = Math.min(Ib, Math.floor((gx + w) / step)), row = (J - Ja) * LW - Ia;
+        for (let I = ia; I <= ib; I++) {
+          let v = means[row + I];
+          if (v === -1) v = means[row + I] = meanAt(I, J);
+          if (v > best) best = v;
+        }
+      }
+      return best;
+    }
+    const demLL = (lat, lon) => demAt(ev, dz, lat, wpx(lon, dz), wpy(lat, dz));
+    const steepAt = (lat, lon, rM) => steepPx(Math.floor(wpx(lon, sz)), Math.floor(wpy(lat, sz)), lat, rM);
+    function sample(lat, lon) {
+      const d = demLL(lat, lon), [sx, sy] = world(lat, lon, sz), gx = Math.floor(sx), gy = Math.floor(sy);
+      const fb = d.slope == null ? null : Math.min(d.slope, MAX_UNDER_30);   // Rückfall: DEM am Punkt
       const steep = {};
-      radii.forEach((m, k) => {
-        const fb = dem.slope == null ? null : Math.min(dem.slope, MAX_UNDER_30);   // Rückfall: DEM am Punkt
-        steep[m] = !st[k] ? fb : fb == null ? st[k] : Math.max(st[k], fb);
-      });
-      return { lat: p.lat, lon: p.lon, elev: dem.elev, slope: dem.slope, aspect: dem.aspect, steep };
-    });
+      for (const m of radii) { const st = steepPx(gx, gy, lat, m); steep[m] = !st ? fb : fb == null ? st : Math.max(st, fb); }
+      return { lat, lon, elev: d.elev, slope: d.slope, aspect: d.aspect, steep };
+    }
+    // grösste Klassenmitte (Grad) im Pixelrechteck [x0, x1] × [y0, y1] (Weltpixel der Neigungskarte, ganzzahlig, Schritt st); 0 = keine Klasse
+    function maxClass(x0, y0, x1, y1, st = 1) {
+      let best = 0;
+      x0 = Math.max(x0, X0); y0 = Math.max(y0, Y0); x1 = Math.min(x1, X1); y1 = Math.min(y1, Y1);
+      for (let y = y0; y <= y1; y += st) { const o = (y - Y0) * PW - X0; for (let x = x0; x <= x1; x += st) if (cls2[o + x] > best) best = cls2[o + x]; }
+      return best / 2;
+    }
+    return { sample, dem: demLL, steepAt, maxClass, sz, dz };
+  }
+  // massgebende Steilheit aus steepAt und DEM-Neigung am Punkt (wie sample: höchstens 29.9 aus dem DEM)
+  const combine = (st, slope) => { const fb = slope == null ? null : Math.min(slope, MAX_UNDER_30); return !st ? fb : fb == null ? st : Math.max(st, fb); };
+
+  /* ── Zusammenbau: Punkte in Gruppen von höchstens CHUNK_M Ausdehnung, je Gruppe ein Feld ── */
+  const zD = () => CFG.demZoom, zS = () => CFG.slopeZoom;
+  // Weltpixel auf 1/256 px (wie Kachelindex bei z+16)
+  const wpx = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** (z + 16)) / 256;
+  const wpy = (lat, z) => { const s = Math.sin(lat * rad); return Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 2 ** (z + 16)) / 256; };
+  const world = (lat, lon, z) => [wpx(lon, z), wpy(lat, z)];
+  const CHUNK_M = 1200;
+  async function compute(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length;) {
+      let j = i, b = { s: pts[i].lat, n: pts[i].lat, w: pts[i].lon, e: pts[i].lon };
+      while (j + 1 < pts.length) {
+        const p = pts[j + 1], nb = { s: Math.min(b.s, p.lat), n: Math.max(b.n, p.lat), w: Math.min(b.w, p.lon), e: Math.max(b.e, p.lon) };
+        if ((nb.n - nb.s) * 111320 > CHUNK_M || (nb.e - nb.w) * 111320 * Math.cos(nb.s * rad) > CHUNK_M) break;
+        b = nb; j++;
+      }
+      const f = await field(b);
+      for (let k = i; k <= j; k++) out.push(f.sample(pts[k].lat, pts[k].lon));
+      i = j + 1;
+    }
+    return out;
   }
 
   const at = async (lat, lon) => (await compute([{ lat, lon }]))[0];
@@ -259,5 +290,5 @@ const Terrain = (() => {
     return out;
   }
 
-  return { at, sampleLine, slopeClassColor, slopeClassAt, demTileFor, slopeTileFor, elevOf, hornAt };
+  return { at, sampleLine, field, combine, radii, slopeClassColor, slopeClassAt, demTileFor, slopeTileFor, elevOf, hornAt };
 })();

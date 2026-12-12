@@ -7,7 +7,7 @@ Entwicklung: Teildateien in diesem Ordner, `node build.mjs [ziel]` setzt sie zus
 shell.html          Gerüst: <head>, Karte (#map), schwebende Knöpfe, Ebenen-Card, Sheet (#sheet), Platzhalter /*@@CSS@@*/ und /*@@JS@@*/
 styles.css          Design-Tokens (:root hell, :root[data-theme=dark]) + Komponenten + Karte; styles-*.css danach, alphabetisch:
                     styles-detail.css (Treffer, Detail), styles-route.css (Routenplaner), styles-sheet.css (Sheet, Zeilen, Bedienelemente, Ebenen-Card),
-                    styles-timeline.css (Bewertung: Risiko-/Bedingungen-Kacheln, Tourenlinie, Profilmarken, Fahrplan), styles-3d.css (3D-Ansicht),
+                    styles-check.css (Einzelhang-Check: Abzeichen, Ring, Hinweisleiste, Seite), styles-timeline.css (Bewertung: Risiko-/Bedingungen-Kacheln, Tourenlinie, Profilmarken, Fahrplan), styles-3d.css (3D-Ansicht),
                     styles-vorort.css (Vor Ort, Wissen), styles-winter.css (Winter-Ebenen der Karte)
 js/00-config.js     CFG: alle URLs, Konstanten, Wortlisten, Farben der Gefahrenstufen/Risiken – sonst nirgends Literale
 js/10-util.js       U: DOM, Formatierung, fetchJSON, Speicher, Geometrie, GPX, Event-Bus
@@ -21,14 +21,17 @@ js/43-finder.js     Finder: Logik der Tourensuche (Regionen, Routen im Umkreis, 
 js/44-filter.js     Filter: Parameter der Tourensuche (Grenzen/Vorlieben), Prüfung einer Tour
 js/45-grmlayer.js   GrmLayer: Leaflet-Kartenebene «Risiko nach GRM» (pro Pixel)
 js/46-router.js     Router: günstigste Aufstiegsspur, zweistufig (Stufe 1 Routenwahl A*, Stufe 2 Spuranlage mit Spitzkehren)
+js/48-check.js      Check: Einzelhang-Check (Speicher, Datenpunkte der Stelle, regelbasierter Vorschlag), ohne DOM
 js/47-search.js     Search: Ablaufsteuerung der Suche (Auftrag → Routen → Auswertung → Zustand), ohne Oberfläche
 js/49-eaws-icons.js EAWS: Icons der Lawinenprobleme (Bilddaten)
 js/50-ui-icons.js   Icons; js/51-ui-charts.js Charts; js/51-ui-winter-layers.js WinterLayers; js/56-ui-timeline.js Timeline (Fahrplan der Tour)
 js/52-ui-map.js     MapView: Karte, Ebenen, Marker, Linien, Suchgebiet
+js/57-ui-check.js   CheckUI: Abzeichen, Abschnitt «Einzelhang-Check» (Detail/Route), Karten-Fenster, GPX, Unterwegs-Hinweis
 js/53-ui-sheet.js   Sheet: Bottom-Sheet (Detents peek/half/full), Seitenstapel, Router der Seiten
 js/54-ui-blocks.js  Blocks: gemeinsame HTML-Bausteine; js/55-ui-controls.js Controls: Segment, Regler, Schalter
 js/60,63,64-panel-*.js  Lage, Vor Ort, Wissen (ältere Panels, als Sheet-Seiten «lage», «vorort», «info» eingehängt)
 js/65–70-view-*.js  Seiten des Sheets: Start (65), Wohin (66), Parameter (67), Treffer (68), Detail (69), Route planen (70)
+js/73-view-check.js ViewCheck: Seite «check» (Einzelhang-Check einer Schlüsselstelle)
 js/72-view-3d.js    View3D: 3D-Ansicht einer Tour (Vollbild-Overlay, CesiumJS wird beim ersten Öffnen nachgeladen)
 js/90-main.js       Start: Thema, Einbettung, Seiten registrieren, erste Seite, Suche starten
 ```
@@ -165,7 +168,7 @@ Farben nie im JS: CSS-Klassen/-Variablen (styles.css). 90-main setzt `--lv1…5`
   `marker(id, {lat, lon}, html, {size, onClick, draggable, onMove({lat, lon}, final)})`, `setClickMode(fn|null)` (Klick-Modus, z. B. Zeichnen: `fn({lat, lon})` erhält alle Kartenklicks, kein Pin, Klasse `click-mode`), `toast(msg, {error})`.
   Klick auf die Karte setzt den Pin `sel` und sendet `point`. Ebenen: Zustand in `U.store 'layers'` {base, on, winter}; die **Ebenen-Card ist die einzige Stelle zum Ein-/Ausschalten** (Grundkarte, «Schnee und Wetter» = `WinterLayers.modes`, Ebenen: Hangneigung, Skirouten, Wildruhezonen, ATH/CAT, Bulletin, Webcams, Lawinenunfälle, GRM).
   Bulletin-Flächen: Deckkraft `CFG.bulletinFill.over` (Eignungsflächen der Treffer: `.region`), ab `CFG.grmLayerMinZoom` und unter Eignungsflächen `.under` (sonst rotes Tuch bei Stufe 4). GRM-Pane: Deckkraft `--risk-op`.
-- WinterLayers (51-ui-winter-layers.js): `init(map)`, `set('measure'|'powder'|null)`, `modes`. Messwerte (Schneehöhe, Neuschnee 1/3/7/14 Tage, Wind, Lufttemperatur, TSS), Neuschnee-Prognose; Auswahl in `U.store 'winter'`.
+- WinterLayers (51-ui-winter-layers.js): `init(map)`, `set('measure'|'powder'|null)`, `modes`. Messwerte (Schneehöhe, Neuschnee 1/3/7/14 Tage, Wind, Lufttemperatur, TSS), Neuschnee-Prognose; Auswahl in `U.store 'winter'`. Die Karte ist auf dem Handy standardmässig **eine Zeile** («Titel · Zeit» mit Knopf; Antippen klappt die Legende auf, `.winter-card.collapsed`) und klappt bei Detail, Route und Check von selbst ein (`CFG.winter.collapseOn`). Der Umschalter der Routenansicht (`.rt-float`, Optimiert/SAC/Beide) steht in `.float-tl` unter der Karte, nicht darüber.
 - GrmLayer: `create({pane}) → L.GridLayer` (ab `CFG.grmLayerMinZoom`).
 - Controls (55): `segment({label, options:[{v,label}], value, onChange, cols, cls}) → {el, set, get}`, `range`, `range2`, `toggle`.
 - Ereignisse (U.bus): `point` {lat, lon} · `search:set` · `search:update` · `filter:changed` · `plan:open` {line, name} · `route:import` {name, line} · `vorort:context` {title, sub} · `sheet:inset`.
@@ -212,6 +215,25 @@ Detail (69) und Route planen (70) rufen `build`/`html` auf und verdrahten das An
 `View3D.open({line, samples?, cruxes?, name?})`, `close()`, `isOpen()`. Vollbild-Overlay (`position: fixed`, im iframe der App über dem Inhalt unter der Kopfzeile) mit Schliessen-Kreuz, Kompass (`Icons.ui('compass')`), Ebenen (Karte, Luftbild, Hangneigung), Abflug (`Abfliegen`, 1×/2×/4×) und Profilstreifen (ziehen setzt die Position).
 CesiumJS (`CFG.view3d.cesium`) wird erst beim ersten Öffnen nachgeladen (nicht Teil der Datei; Fehler → «Erneut versuchen»); Gelände swisstopo Terrain Service (Quantized Mesh), Bilder `CFG.wmts` – kein Token. Alle Konstanten in `CFG.view3d`. Ausserhalb der Schweiz und ohne WebGL: Hinweis statt Ansicht.
 Nur ein `history`-Eintrag (Browser-Zurück schliesst). Schlüsselstellen mit `lat, lon, n, zone, maxSteep` als nummerierte Marker (Farbe nach Ampel).
+
+### Check (48-check.js) – Einzelhang-Check einer Schlüsselstelle, ohne DOM
+Planungshilfe nach Merkblatt «Achtung Lawinen!» (SLF/KAT 2022); sie ersetzt die Beurteilung vor Ort nicht. Alle Fragen, Punkte, Texte und Schwellen stehen in `CFG.check` (Gruppen `alarm, hang, trap, cond, party`; Massnahmen verweisen auf `Merkblatt.measures[src][i]`).
+- **Speicher** `U.store 'check'` = `{v:1, tours:{<tourKey>:{name, at, total, items:{"<d0>-<d1>":{n, d0, d1, lat, lon, elev, plan?, site?}}}}}`; `plan` (Planung) und `site` (vor Ort) je `{at, result:'go'|'measures'|'no', suggest, score, ans:{…}, measures:[ids], note}`. `site` gilt vor `plan`. Höchstens `CFG.check.maxTours` Touren (älteste fallen weg). Ereignis `'check:changed' {key}`.
+- **tourKey** `tourKey({id, source, line})`: SAC-Route `sac:<id>`, sonst `ln:<FNV-Hash der auf 5 Stellen gerundeten, richtungsunabhängigen Linie>-<Länge>`. Gespeicherte Touren tragen ihn als `ck` (und `plan.saved` zeigt «n von m beurteilt»).
+- **Zuordnung** einer Beurteilung zur Stelle: gleicher `d0-d1`, sonst überdecken sich die Abschnitte zur Hälfte und die Mitten liegen ≤ `CFG.check.matchM` auseinander (Stellen verschieben sich mit Tag und Bulletin).
+- `get/current/result/label/save/remove/progress/items`, `facts(an, x, ev)` (nur lesen: Neigung, Exposition, Höhe, Länge, Stufe, Probleme mit Kernbereich, Risiko, Wind/Neuschnee), `profile(an, x)`, `suggest(f, a, mode) → {level, score, rows, open}`, `measureList/measuresFor/measureText`, `waypoints(key, cruxes)` (GPX).
+- **Vorschlag** (additive Punkte, Summe < 1 begehbar, < 2 mit Massnahmen, sonst verzichten): Ausgangslage Ampel der Stelle (grün 0, orange 1, rot 2, unbekannt 1, Stufe 5 = 2); Alarmzeichen Setzungsgeräusch/Risse +1, frische Lawinen +2; Hangform konkav +0.5, Rinne +1; Grösse 20–100 m +0.5, > 100 m +1; frischer Triebschnee +1; Geländefalle +1; Sicht eingeschränkt +0.5, schlecht +1; Gruppe ab 7 +0.5; LVS/Sonde/Schaufel nicht kontrolliert +2; Stufe 4 +1; Altschnee im Kernbereich +0.5; Neuschnee 3 T ≥ 20 cm +0.5. Spuren zählen nicht (Wahrnehmungsfalle, nur Hinweis). Der Benutzer wählt das Ergebnis selbst.
+
+### CheckUI (57-ui-check.js) und ViewCheck (73-view-check.js)
+- `spec = {key, name, an, ev, cruxes (Timeline.cruxes), openRoute?}`; Detail (69) und Route (70) bauen ihn (Route: `ckSpec()`; die SAC-/gespeicherte Linie behält ihren Schlüssel, optimierte und gezeichnete Linien den Hash).
+- `CheckUI.sectionHtml(spec, {track}) / bind(root, getSpec, {onTrack}) / open(spec, n, mode) / ring(spec, x) / pinPopup(spec, n) / exportGpx(spec, name, samples, fallback)`. `Timeline.build(an, {…, key})` zeigt bei gesetztem `key` je Stelle «Beurteilen» und das Abzeichen (✓ / ! / ✕); `MapView.tour` Einträge `cruxes[].ck` = Ergebnis → Ring der Kartennummer (`.tl-pin.ck-go|measures|no`).
+- **Unterwegs** (`CheckUI.Track`, nur Detail): Schalter «Unterwegs» → `MapView.watch` (watchPosition, nur solange an); Leiste `#ck-hint` (`position: fixed` auf der Seite, unter den schwebenden Karten von `.float-tl`, bei vollem Sheet ganz oben darüber; `--ck-top`) «Du bist bei Schlüsselstelle n (xx m)» unter `CFG.check.nearM`; Tippen öffnet die Seite im Modus «vor Ort» (Alarmzeichen zuoberst). Wird die Tour gewechselt, endet es. Ereignis `'check:track'`.
+- Seite `check` (Sheet, full, grouped): Parameter `{spec, n, mode}`; Gruppen einklappbar, Entwurf je Modus, Alarmzeichen aus `U.store 'vorort'` (heute) vorbelegt; Speichern/Löschen im Fuss (`.ck-foot`).
+- GPX: `U.gpx.build/save(name, samples, fallback, {waypoints:[{lat, lon, ele, name, desc}]})` schreibt `<wpt>` vor `<trk>`; Beschreibung = Ergebnis der Stelle.
+- Ereignis `'sheet:page' name` (Sheet 53): jede Seite gibt es beim Wechsel aus; WinterLayers klappt auf `CFG.winter.collapseOn` (detail, route, check) ein.
+
+### Sheet und Sicherheitsrand unten
+`.sheet` reicht bis zur Unterkante (kein `padding-bottom`); der Sicherheitsrand `--sab` steckt im Innenabstand der scrollenden Seite (`.page-body { --pb: calc(24px + var(--sab)) }`, `.fl-body`, `.legacy`), Fussleisten (`.ck-foot`) rechnen `--sab` selbst. `Sheet.measure()` leitet die Tastaturhöhe im iframe **nicht** aus `visualViewport` ab (dort meldet iOS bei der Home-Bildschirm-App die ganze Seite → Sheet wäre um die Statusleiste angehoben), sondern aus `--kbd` des Hosts (`hostKb()`); ab `CFG.sheet.kbMin` px gilt sie als Tastatur.
 
 ### Seiten (65–70) und Panels (60, 63, 64)
 Jede Seite `{mount, show, hide, detent, …}` (siehe Sheet), eine eigene Kartenschicht (Marker-IDs mit festem Präfix: `tr-pin-`, `tr-hl`, `dt-*`, `rt-*`) und räumt sie in `hide()` ab.

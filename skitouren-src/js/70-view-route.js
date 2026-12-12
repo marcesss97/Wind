@@ -24,6 +24,7 @@ const ViewRoute = (() => {
   let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
   let mode = 'tour', key = '', session = 0, keepDraw = false;
   let refLabel = 'SAC', name = '', goalName = '';
+  let refKey = null;                                // Schlüssel der Beurteilungen der Vergleichslinie (SAC-Tour bzw. gespeicherte Tour)
   let ref = null, opt = null;                      // {an} (Tour.analyze) der Vergleichslinie bzw. {an, turns} der optimierten Linie
   let track = U.store.get(RC.trackStore, true) !== false;   // Spur mit Spitzkehren (Stufe 2 des Routers)
   let startPt = null, goalPt = null, vias = [];    // [{lat, lon}]
@@ -143,9 +144,12 @@ const ViewRoute = (() => {
   // Fahrplan der gewählten Linie (bei der SAC-Linie mit der optimierten als Alternative)
   function plan() {
     const an = state === 'ready' && opt ? shown() : null;
-    tl = an ? Timeline.build(an, { startMs: Timeline.startMs(Timeline.day()), alt: primary() === 'sac' ? opt.an.samples : null }) : null;
+    tl = an ? Timeline.build(an, { startMs: Timeline.startMs(Timeline.day()), alt: primary() === 'sac' ? opt.an.samples : null, key: ckKey(an) }) : null;
     return tl;
   }
+  // Einzelhang-Check (CheckUI 57): die SAC-/gespeicherte Linie behält ihren Schlüssel, optimierte und gezeichnete Linien den Hash ihrer Linie
+  const ckKey = (an) => (an && an === (ref && ref.an) && refKey ? refKey : Check.tourKey({ line: an.line }));
+  const ckSpec = () => { if (!tl || !tl.key) return null; const an = shown() || (opt && opt.an); return an ? { key: tl.key, name: goalName || 'Route', an, ev: null, cruxes: tl.cruxes, openRoute: null } : null; };
   function drawLines() {
     if (lineGroup) { map().removeLayer(lineGroup); lineGroup = null; }
     MapView.clear(IDS.tour);
@@ -157,7 +161,7 @@ const ViewRoute = (() => {
       const an = shown(), other = primary() === 'opt' ? ref && ref.an : opt.an;
       if (other && an) addLine(runsOf(other.samples), 'rt-sac', LINE_W.sac, view !== 'both', true);
       plan();
-      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r })), onCrux: (n) => pickCrux(n) }); }
+      if (an) { MapView.tour(IDS.tour, an.samples, { turns: primary() === 'opt' && opt.turns ? opt.turns : [], cruxes: tl.cruxes.map((x) => ({ n: x.n, zone: x.zone, s: x.s, r: x.c.r, ck: CheckUI.ring(ckSpec(), x) })), onCrux: (n) => { pickCrux(n); CheckUI.pinPopup(ckSpec(), n); } }); }
       return;
     }
     // Rechnen: Vergleichslinie grau; gerechnete Abschnitte aus dem Merker, noch fehlende gerade und gestrichelt (vorläufig)
@@ -348,14 +352,17 @@ const ViewRoute = (() => {
     moreEl.innerHTML = `
       <h3 class="vlabel">Höhenprofil · ${isRef ? U.esc(refLabel) : 'Optimiert'}</h3><div class="rt-card"><div class="rt-prof"></div></div>
       <h3 class="vlabel">Fahrplan · Start ${U.fmt.time(t0)}</h3><div class="rt-card rt-plan">${Timeline.html(tl, selRow)}</div>
+      <div class="rt-ck"></div>
       ${viaRows ? `<h3 class="vlabel">Wegpunkte</h3><div class="vgroup">${viaRows}</div>` : ''}
       <div class="vgroup"><button type="button" class="vrow tight link" data-act="gpx"><span>GPX der optimierten Route</span>${Icons.ui('import', 18)}</button></div>
       <p class="vnote">Planungshilfe auf Grundlage von Lawinenbulletin und Gelände. Die Beurteilung vor Ort ersetzt sie nicht.</p>`;
+    renderCk();
     prof = Charts.profile(q('.rt-prof'), an.samples, {
       cruxes: tl.cruxes.map((x) => ({ n: x.n, d0: x.c.d0, d1: x.c.d1, zone: x.zone })), eta: an.time.eta,
       onHover: (s) => { if (s && !s.gap) MapView.marker(IDS.hover, s, '<div class="rt-hv"></div>', { size: [14, 14] }); else MapView.clear(IDS.hover); },
     });
   }
+  function renderCk() { const el = q('.rt-ck'), sp = ckSpec(); if (el && sp) el.innerHTML = CheckUI.sectionHtml(sp); }
   // Zeile des Fahrplans: Abschnitt auf Karte und Profil hervorheben und hinfliegen (nochmals antippen hebt auf)
   function selectRow(k, scroll = false) {
     selRow = selRow === k ? -1 : k;
@@ -400,7 +407,7 @@ const ViewRoute = (() => {
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
     cache.clear(); cacheT.clear();
-    ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
+    refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
     state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
   }
@@ -422,7 +429,7 @@ const ViewRoute = (() => {
       if (params.id != null) {
         const r = Search.result(params.id);
         if (!r) throw new Error('Diese Tour ist in der Suche nicht mehr vorhanden. Bitte die Suche erneut öffnen.');
-        refLabel = 'SAC'; goalName = r.route.target || r.route.name || '';
+        refLabel = 'SAC'; goalName = r.route.target || r.route.name || ''; refKey = Check.tourKey({ id: r.route.id, source: 'sac', line: r.a.line });
         if (!(await adopt(r.a, my))) return;
       } else {
         let src = null;
@@ -431,7 +438,7 @@ const ViewRoute = (() => {
           src = arr.find((r) => r && r.id != null && String(r.id) === String(params.saved)) || arr[+params.saved] || null;
         } else if (pendingImport) { src = pendingImport; pendingImport = null; }
         if (!src || !Array.isArray(src.line) || src.line.length < 2) throw new Error('Keine Route zum Optimieren vorhanden.');
-        refLabel = 'Original'; goalName = src.name || 'Importierte Route';
+        refLabel = 'Original'; goalName = src.name || 'Importierte Route'; refKey = src.ck || null;
         const sac = src.source === 'sac';
         const an = await Tour.analyze(src.line.map(pt), { orient: true, gaps: sac });
         if (my !== loadSeq) return;
@@ -471,7 +478,7 @@ const ViewRoute = (() => {
     const k = params.mode === 'draw' ? `draw${session}` : params.id != null ? `id:${params.id}` : params.saved != null ? `saved:${params.saved}` : `import:${imp ? imp.name + imp.line.length : ''}`;
     floatEl.hidden = true;
     if (k === key && (ref || mode === 'draw')) {            // Rückkehr auf dieselbe Route: Zustand behalten
-      render(); drawMarkers(); syncClick();
+      render(); drawLines(); drawMarkers(); syncClick();     // drawLines: Ringe der Schlüsselstellen nach dem Check
       if (planned() && state !== 'ready') markDirty(0);
       return;
     }
@@ -483,7 +490,7 @@ const ViewRoute = (() => {
   function hide() {
     active = false;
     loadSeq++; abortRun(); seq++; clearTimeout(timer); clearTimeout(findTimer);
-    clearMap(); dim(false);
+    clearMap(); dim(false); MapView.closePopup();
     if (floatEl) floatEl.hidden = true;
   }
 
@@ -506,7 +513,7 @@ const ViewRoute = (() => {
   }
 
   /* ── GPX ── */
-  const exportGpx = () => { if (opt) U.gpx.save(`${goalName || 'Route'} (optimiert)`, opt.an.samples, 'route'); };
+  const exportGpx = () => { if (opt) CheckUI.exportGpx(ckSpec(), `${goalName || 'Route'} (optimiert)`, opt.an.samples, 'route'); };
 
   /* ── Aktionen ── */
   function adoptRoute() {
@@ -548,12 +555,14 @@ const ViewRoute = (() => {
     trackEl = U.$('.rt-track', sc.body); btnTrack = U.$('[data-act="track"]', sc.body);
     btnWp = U.$('[data-act="wp"]', sc.body); btnOk = U.$('[data-act="ok"]', sc.body);
     el.addEventListener('click', onClick);
+    CheckUI.bind(el, ckSpec);
+    U.bus.on('check:changed', () => { if (active && tl) { renderMore(); drawLines(); } });
     el.addEventListener('input', (e) => { if (e.target.matches('.rt-find input')) { clearTimeout(findTimer); const v = e.target.value; findTimer = setTimeout(() => find(v), FIND_DELAY_MS); } });
     // Umschalter über der Karte (Entwurf: schwebend unter der Kopfzeile)
     seg = Controls.segment({ label: 'Linie auf der Karte', options: VIEWS, value: view, cls: 'rt-seg', onChange: (v) => { view = v; selRow = -1; render(); } });
     floatEl = U.h('<div class="rt-float" hidden></div>');
     floatEl.appendChild(seg.el);
-    (U.$('.stage') || document.body).appendChild(floatEl);
+    (U.$('.float-tl') || U.$('.stage') || document.body).appendChild(floatEl);
   }
 
   return { mount, show, hide, detent: 'half' };

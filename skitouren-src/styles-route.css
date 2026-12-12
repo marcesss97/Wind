@@ -7,7 +7,7 @@
 .rt-sub[hidden] { display: none; }
 
 /* Umschalter über der Karte (schwebend) */
-.rt-float { position: absolute; z-index: 1000; top: calc(66px + var(--sat)); left: var(--inset-l); right: 0; display: flex; justify-content: center; pointer-events: none; }
+.rt-float { display: flex; }   /* steht in .float-tl unter Bulletin-Chip und Messwerte-Karte (nichts liegt übereinander) */
 .rt-float[hidden] { display: none; }
 .rt-float > * { pointer-events: auto; }
 .vseg.rt-seg { gap: 0; padding: 3px; border-radius: 10px; background: var(--glass); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }

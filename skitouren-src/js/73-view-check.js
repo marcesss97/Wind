@@ -237,7 +237,7 @@ const ViewCheck = (() => {
     loadMode(params.mode || (e && e.site ? 'site' : 'plan'));
     subEl.textContent = `Schlüsselstelle ${x.n} · ${spec.name}`;
     build();
-    bodyEl.closest('.page-body').scrollTop = 0;
+    bodyEl.scrollTop = 0;
     if (!S.f.hasEv) loadEv();
   }
   function hide() { if (S) stash(); }

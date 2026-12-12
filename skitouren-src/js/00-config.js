@@ -204,9 +204,11 @@ const CFG = (() => {
        Raster cellM m, Rand marginM um Start/Ziel, höchstens maxCells Felder. Spursteigung (Höhe/Strecke) über trackMax
        kostet Spitzkehren (Faktor 1 + kink × Überschuss²); Gelände über blockDeg ist gesperrt.
        Spuranlage (Stufe 2): track = {maxDeg Ziel-Spurneigung °, corridorM Korridor, minLegM Mindestlänge nach Kehre, kehreM Kehrenstrafe, redRunM, minPieceM}.
-       Risiko: Zuschlag riskMin × max(0, r − riskFree)² Minuten je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. */
+       Risiko (gleiche Bewertung wie Linie und GRM-Ebene: Terrain.field + Risk.radiusFor): Zuschlag riskMin × (min(r, riskCap) − riskFree)² Minuten
+       je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. Rot meiden: liegt Rot ausserhalb protectM um die Punkte, sucht der Router nochmals mit
+       redMin aus redAvoidMin und nimmt die Linie, wenn Mehrzeit ≤ detourMax × vermiedener Anteil Rot; sonst Ergebnis forced (unvermeidbar). */
     router: { cellM: 20, marginM: 1200, maxCells: 260000, trackMax: 0.42, kink: 30, blockDeg: 45, steepDeg: 40, steepMin: 6,
-      riskFree: 0.6, riskMin: 25, redMin: 60, downMin: 0.03, yieldEvery: 15000, simplifyM: 6,
+      riskFree: 0.6, riskMin: 25, redMin: 150, redAvoidMin: [600, 300], riskCap: 2, downMin: 0.03, yieldEvery: 15000, yieldMs: 40, simplifyM: 6,
       track: { maxDeg: 12, corridorM: 60, minLegM: 30, kehreM: 30, redRunM: 30, minPieceM: 80 },   // Spuranlage mit Spitzkehren (Stufe 2, Router); weitere Vorgaben stehen im Router, hier überschreibbar
       blockM: 200,          // Kantenlänge der Blöcke, für die die Bulletin-Region einmal bestimmt wird (m)
       maxSpanM: 15000,      // grösster Abstand zweier aufeinanderfolgender Punkte (m)
@@ -214,7 +216,15 @@ const CFG = (() => {
       flatDeg: 0.5,         // darunter ist die Exposition unbestimmt (wie Terrain)
       footSamples: 6,       // höchstens so viele Neigungspixel je Richtung im Fussabdruck einer Zelle
       steepK: 10,           // Steilheitszuschlag: Kosten × (1 + K·max(0, Neigung − steepDeg)/10)²
-      protectM: 60 },       // Umkreis um Start/Ziel/Wegpunkte, in dem Zellen ≥ blockDeg nicht gesperrt sind (Gipfelaufbau)
+      protectM: 20,         // Umkreis um Start/Ziel/Wegpunkte, in dem gesperrte Zellen (≥ blockDeg bzw. rot) offen bleiben – nur wenn der Punkt selbst so liegt
+      riskPadM: 0,          // Zuschlag (m) auf den GRM-Umkreis für die Zellen der Suche (null = halbe Zellbreite); 0: Zelle = Wert an der Zellmitte wie die Linie
+      detourMax: 0.5,       // Rot meiden: Mehrzeit für weniger Rot höchstens detourMax × vermiedener Anteil Rot (ganz ohne Rot: +50 % Gehzeit des Abschnitts); sonst «unvermeidbar»
+      /* Geländeform (Krümmung c, Router: Mittel der Steigung zu 8 Punkten im Abstand curvRadiusM; c > 0 Mulde/Rinne, c < 0 Rücken):
+         Gehzeit × (1 + curvK · min(1, c/curvRef) · w) in Mulden, × (1 + curvBonus · max(−1, c/curvRef)) auf Rücken; w = 0 bei Neigung (grösste im
+         3×3) bis curvSlopeLo, 1 ab curvSlopeHi. Begründung: Rinnen und Mulden sammeln Triebschnee, sind Lawinenbahnen und Geländefallen; Spuren
+         werden in der Praxis auf Rücken und Kanten oder im flachen Talboden angelegt (Übersicht, abgeblasen, kleinere Verschüttungstiefe).
+         Im flachen Talboden (w = 0) kostet die Mulde nichts. Klein gewählt: Gehzeit und Risiko bleiben massgebend. */
+      curvRadiusM: 40, curvRef: 0.08, curvK: 0.35, curvBonus: 0.1, curvSlopeLo: 20, curvSlopeHi: 32 },
 
     /* WMTS-Kachel-URL von swisstopo (gemeinsam für Karte und 3D): CFG.wmts('ch.swisstopo.swissimage', 'jpeg') */
     wmts,
@@ -406,7 +416,7 @@ const CFG = (() => {
           { k: 'trapKind', type: 'multi', label: 'Art', when: 'trap', opts: [{ v: 'absturz', label: 'Absturz' }, { v: 'baeume', label: 'Bäume, Felsblöcke' }, { v: 'graben', label: 'Loch, Bachgraben' }, { v: 'eis', label: 'Gletscher, Wechte' }] },
         ] },
         { id: 'cond', title: 'Verhältnisse vor Ort', lead: 'Spuren, Sicht', items: [
-          { k: 'tracks', type: 'seg', site: true, label: 'Spuren im Hang', note: 'Vorhandene Spuren lassen einen Hang stabil erscheinen (Wahrnehmungsfalle): kein Beweis.', opts: [{ v: 'keine', label: 'Keine' }, { v: 'einzelne', label: 'Einzelne' }, { v: 'viele', label: 'Häufig befahren' }] },
+          { k: 'tracks', type: 'seg', site: true, label: 'Spuren im Hang', note: 'Vorhandene Spuren lassen einen Hang stabil erscheinen (Wahrnehmungsfalle): kein Beweis.', opts: [{ v: 'keine', label: 'Keine' }, { v: 'einzelne', label: 'Einzelne' }, { v: 'viele', label: 'Viele' }] },
           { k: 'vis', type: 'seg', site: true, label: 'Sicht', why: 'Schlechte Sicht (Nebel) erschwert die Beurteilung stark (Merkblatt Beobachtungen)', opts: [{ v: 'gut', label: 'Gut' }, { v: 'mittel', label: 'Eingeschränkt', pts: 0.5 }, { v: 'schlecht', label: 'Schlecht', pts: 1 }] },
         ] },
         { id: 'party', title: 'Gruppe und Verhalten', lead: 'Grösse, Ausrüstung', items: [
@@ -432,5 +442,8 @@ const CFG = (() => {
     msToKmh: 3.6,    // SLF-Stationen liefern Wind in m/s (IMIS), die Oberfläche zeigt km/h
     bulletinFill: { over: 0.3, under: 0.12, region: 0.28 },   // Deckkraft: Bulletin-Flächen in der Übersicht bzw. nah herangezoomt (ab grmLayerMinZoom, auch unter Eignungsflächen); Eignungsflächen (Treffer) in der Übersicht
     grmLayerMinZoom: 12, // Kartenebene «Risiko nach GRM» erst ab dieser Zoomstufe
+    grmCellM: [{ z: 16, m: 4 }, { z: 15, m: 7 }, { z: 14, m: 14 }, { z: 0, m: 60 }],   // Kartenebene GRM: Zellgrösse (m, höchstens) ab Zoomstufe z (Zellen in ganzen Bildpunkten)
+    grmFineZoom: 14,     // ab dieser Zoomstufe rechnet die Ebene mit der Hangneigungskarte in slopeZoom (wie Linie und Router), darunter genähert mit …
+    grmCoarseSlopeZoom: 13, // … der Hangneigungskarte in dieser Zoomstufe (Übersicht)
   });
 })();
