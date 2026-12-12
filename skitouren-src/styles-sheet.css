@@ -121,10 +121,8 @@ button.vrow:active, a.vrow:active { background: var(--fill); }
 .vrow.tight .vtext b { font-size: 15px; line-height: 20px; }
 .vrow.link { justify-content: space-between; color: var(--acc-ink); font-size: 16px; font-weight: 600; }
 .vrow .ui-ic.chev { color: var(--muted); width: 16px; height: 16px; }
-.score { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--score-1); color: #fff; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.score.s5 { background: var(--score-5); } .score.s4 { background: var(--score-4); } .score.s3 { background: var(--score-3); } .score.s2 { background: var(--score-2); }
 .rdot { width: 12px; height: 12px; border-radius: 6px; flex: none; background: var(--nolevel); }
-.rdot.r0 { background: var(--risk0); } .rdot.r1 { background: var(--risk1); } .rdot.r2 { background: var(--risk2); }
+.rdot.r0 { background: var(--zone0); } .rdot.r1 { background: var(--zone1); } .rdot.r2 { background: var(--zone2); }
 .vic { width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--ic-bg); color: var(--acc-ink); }
 .vic .ui-ic { width: 16px; height: 16px; }
 .vic.acc { background: var(--acc); color: var(--on-acc); }

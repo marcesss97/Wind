@@ -150,6 +150,7 @@ const Icons = (() => {
     alert: ['<path d="M12 6.5v7M12 17.2v.01"/>', 2.6],
     route: ['<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h7a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h7"/>', 2.2],
     share: ['<path d="M12 3.5v11.5M8.5 7L12 3.5 15.5 7M7.5 10H6.5a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V11a1 1 0 0 0-1-1h-1"/>', 2],
+    cube: ['<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>', 2],
     link: ['<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 2],
   };
   // Symbol als SVG-String: size in px; extra = zusätzliche Klasse

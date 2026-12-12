@@ -93,9 +93,30 @@ const CFG = (() => {
         { gMax: 9, m: 80 },    // ganzer Hang inkl. Auslauf (Näherung)
       ],
       windowM: 20,       // steilste Stelle ca. 20 × 20 m: Mittelwert der Neigung im Fenster (nicht Einzelpixel)
-      routeWindowM: 250, // Routenwert = Mittel über die riskantesten 250 m (Schmudlach & Köhler, ISSW 2016)
+      routeWindowM: 250, // Spitzenwert der Route = Mittel über die riskantesten 250 m (Schmudlach & Köhler, ISSW 2016)
+      /* Routen-Risikoindex R (eine Zahl, Ampel wie Skitourenguru: grün < 1, orange 1–2, rot > 2; CFG.risk[].max):
+           R = Spitze + redPerKm · (Länge im roten Gelände in km)
+         Spitze = Mittel des ungeklemmten Risikowerts rx über die riskantesten routeWindowM m. rx = Wert der GRM-Skala ohne obere Grenze
+         (r klemmt bei 3 und unterscheidet bei Stufe 4 nichts mehr), nach oben nur durch cap begrenzt (Ausreisser im Hangbereich 80 m).
+         Die Spitze sagt, wie schlimm die schlimmste Stelle ist; der Zuschlag, wie lange die Route im roten Gelände bleibt (Dauer der Exposition).
+         redPerKm 0.5: ein Kilometer rotes Gelände wiegt so viel wie eine halbe Zone. So bewertet eine Route mit kürzerem Rot-Anteil besser,
+         auch wenn beide dieselbe steilste Stelle haben. Bewertung (Gefahrenstufe, Gelände) und Bedingungen (Schnee) werden nie verrechnet. */
+      index: { cap: 6, redPerKm: 0.5 },
+      detourM: 60,       // Alternative zur Schlüsselstelle: die andere Linie liegt mindestens so weit weg …
+      detourGain: 0.3,   // … und ist um so viel geringer im Risiko
+      /* Hinweis zur Schlüsselstelle (Risk.describe): Wörter der Begründung und Empfehlung nach Risikowert rx (grösster passender min zuerst).
+         Inhalt sinngemäss nach Merkblatt «Achtung Lawinen!»: orange = detaillierte Beurteilung, defensives Verhalten; rot = Verzicht empfohlen. */
+      text: { core: 'im Kernbereich', outside: 'ausserhalb des Kernbereichs', noProblem: 'ohne Lawinenproblem im Bulletin', level: 'Stufe', from: 'ab' },
+      advice: [
+        { min: 3, text: 'Meiden oder umgehen' },
+        { min: 2, text: 'Verzicht empfohlen, sonst einzeln begehen' },
+        { min: 1, text: 'Hang beurteilen, defensiv, mit Entlastungsabständen' },
+      ],
       source: 'GRM nach SLF/KAT-Merkblatt «Achtung Lawinen!» 2022 (Grenzen aus der Grafik abgelesen)',
     },
+    /* Tourenlinie, Profil und Fahrplan (Timeline, MapView.tour, Charts.profile): Abschnitte nach Zone kürzer als minSectionM werden
+       mit dem Nachbarn vereint; Fahrplan lässt Abschnitte unter minLegM weg; Zonenpunkte und Richtungspfeile (alle arrowEveryM m) ab Zoomstufe arrowZoom. */
+    timeline: { minSectionM: 60, minLegM: 80, arrowEveryM: 450, arrowZoom: 13, lineW: 5, casingExtra: 4, haloExtra: 10, dotPx: 4, cruxPx: 24, arrowPx: 14, laneH: 20, cruxLaneGapPx: 20 },
     risk: [
       { max: 1, name: 'geringes Risiko', color: '#3aa35b' },
       { max: 2, name: 'erhöhtes Risiko', color: '#f08c00' },
@@ -125,12 +146,12 @@ const CFG = (() => {
       sunnyFrom: 90, sunnyTo: 270,
       types: { pulver: 'Pulverschnee', firn: 'Firn', wind: 'Windgepresst', feucht: 'Feucht / verharscht', nass: 'Nassschnee', alt: 'Altschnee', wenig: 'Wenig Schnee' },
       short: { pulver: 'Pulver', firn: 'Firn', wind: 'Wind', feucht: 'Feucht', nass: 'Nass', alt: 'Altschnee', wenig: 'Wenig Schnee' },   // Kurzform für enge Zeilen (Startliste)
-      /* Gesamtpunktzahl einer Tour («Empfehlung») = Schneequalität × Risikofaktor:
-           Punkte = score (0–100, Conditions, nach Schneevorliebe) × risk[Zone der Route]
-         Zone = Routenrisiko nach GRM (CFG.risk): grün 1, orange 0.55, rot 0.15. Der Filter «Max. Risiko» schliesst Zonen ganz aus.
+      /* Bewertung einer Tour = zwei getrennte Werte, nie verrechnet:
+           Risiko = Routen-Risikoindex R mit Ampel (CFG.grm.index, CFG.risk), Bedingungen = Schneequalität × Filterfaktor (0–100).
+         «Empfehlung» sortiert zuerst nach Ampel (grün vor orange vor rot), innerhalb nach Bedingungen (Finder.compare).
          Reihenfolge der Auswertung (Warteschlange): Eignung der Region (0–100) minus distPenalty × (Distanz / Umkreis),
          d. h. zuerst Routen aus den besten Regionen, bei gleicher Eignung die nächsten. */
-      rank: { risk: [1, 0.55, 0.15], distPenalty: 40 },
+      rank: { distPenalty: 40 },
     },
     /* Tourensuche (Finder, Search): Standardumkreis, Anzahl Routen, Parallelität */
     finder: {
@@ -138,6 +159,7 @@ const CFG = (() => {
       maxRoutes: 150,         // so viele Routen werden zuerst ausgewertet (aussichtsreichste zuerst)
       moreRoutes: 100,        // so viele kommen mit «Weitere auswerten» dazu
       parallel: 3,            // gleichzeitige Auswertungen (Tour.analyze)
+      riskKeys: ['level', 'risk'],   // Filter, die das Risiko betreffen: Abzüge (Vorliebe) zählen nicht in die Bedingungen, das Risiko sortiert über die Ampel
     },
     /* Winter-Ebenen der Karte: Neuschnee-Summen (Tage; die Stationsdaten reichen 8 Tage zurück) und Zoomstufen der Marker */
     winter: { newSnowDays: [1, 3, 7, 14], zoomValues: 9, zoomLabels: 11 },
@@ -201,10 +223,8 @@ const CFG = (() => {
     route: {
       solveDelayMs: 350,                 // Änderungen (Wegpunkt setzen/ziehen/entfernen) zusammenfassen, dann rechnen
       pressMs: 600, pressSlopPx: 8,      // langes Drücken auf einen Wegpunkt: Dauer, erlaubte Bewegung
-      cruxPx: 36, maxCruxMarkers: 12,    // Karte: Schlüsselstellen näher als so viele Pixel werden mit Zahl zusammengefasst
       zTop: 1500,                        // Start/Ziel/Wegpunkte über den Schlüsselstellen
       hitPx: 44,                         // Berührfläche der Karten-Marker
-      maxCrux: 5, cruxSpacingM: 500,     // Schlüsselstellen (Orange/Rot) in Karte und Liste: höchstens so viele, mindestens so weit auseinander
       fitMaxZoom: 15, flyZoom: 15,
       lineW: { opt: 4.5, sac: 3.5, prov: 2.5 }, casingExtra: 4,   // Linienstärken (px), Farben in CSS
       maxFind: 5, findDelayMs: 250, findMin: 2,                    // Ortssuche: Treffer, Verzögerung, Mindestlänge
@@ -244,7 +264,6 @@ const CFG = (() => {
     views: {
       start: {
         show: 3,                                                    // Touren in der Kurzliste
-        scoreSteps: [[85, 's5'], [75, 's4'], [65, 's3'], [50, 's2']],   // ab Punktzahl → Klasse der Kachel (sonst s1), Farben --score-N
         days: [{ k: 0, chip: 'Heute', head: 'Für heute' }, { k: 1, chip: 'Morgen', head: 'Für morgen' }, { k: 2, chip: 'Übermorgen', head: 'Für übermorgen' }],
         defaultDay: 1,
         prefs: ['egal', 'pulver', 'firn'],

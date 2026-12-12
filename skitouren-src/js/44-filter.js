@@ -1,5 +1,5 @@
 /* ══════════════════════════ 44 · Filter (Parameter der Tourensuche) ══════════════════════════
-   Grenzen (hard: Tour fällt weg) und Vorlieben (weich: Abzug penalty × Erfüllungsgrad an der Gesamtpunktzahl).
+   Grenzen (hard: Tour fällt weg) und Vorlieben (weich: Abzug penalty × Erfüllungsgrad an den Bedingungen; Risiko-Vorlieben sortieren nur über die Ampel, Finder.evaluate).
    Alle Zahlen stehen in CFG.filter (Standardwerte, Presets, Abzüge, Klassen). Das Modul hält den Zustand in
    U.store 'filter' = {preset, pref, params: {k: {v, hard}}}, prüft Tourfakten (check) und formuliert Texte.
    Keine Oberfläche, kein DOM. Ladereihenfolge: 44 steht nach 43 (Finder); Finder benutzt Filter nur zur Laufzeit. */
@@ -188,7 +188,7 @@ const Filter = (() => {
         case 'risk':
           if (t.cls == null) break;
           d = t.cls > v ? 1 : 0;
-          text = `Risiko ${ZONES[t.cls]} über ${ZONES[v]}`;
+          text = `Risiko ${t.R != null ? U.fmt.num(t.R, 1) + ' ' : ''}(${ZONES[t.cls]}) über ${ZONES[v]}`;
           break;
       }
       if (d == null) { unknown.push(k); continue; }

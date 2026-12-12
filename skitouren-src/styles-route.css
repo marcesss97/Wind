@@ -38,6 +38,7 @@
 .rt-tbl > .h.opt { color: var(--rt-opt-ink); }
 .rt-tbl > .l { color: var(--muted); }
 .rt-tbl .rdot { width: 10px; height: 10px; border-radius: 5px; }
+.rt-tbl .rdot.r0 { background: var(--zone0); } .rt-tbl .rdot.r1 { background: var(--zone1); } .rt-tbl .rdot.r2 { background: var(--zone2); }
 .rt-tbl small { font-size: 12px; color: var(--muted); }
 .rt-tbl .d { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 600; }
 .rt-tbl .d.better { color: var(--success); }
@@ -49,6 +50,7 @@
 .rt-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; font: 600 15px/20px var(--font); white-space: nowrap; }
 .rt-btn.soft { background: var(--acc-soft); color: var(--rt-soft-ink); }
 .rt-btn.soft[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.rt-btn.sq { flex: none; width: 64px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 .rt-btn.pri { background: var(--acc); color: var(--on-acc); }
 .rt-btn:active:not(:disabled) { opacity: .8; }
 .rt-btn:disabled { opacity: .45; }
@@ -79,9 +81,7 @@
 .rt-res .vrow .vic { background: var(--ic-bg); }
 
 /* Listen unter dem Profil */
-.rt-cxic { color: var(--ink); }
-.rt-cxic .ic-crux .cx { fill: none; stroke: currentColor; stroke-width: 1.6; }
-.rt-cxic.z2 { background: var(--tint-err); } .rt-cxic.z1 { background: var(--tint-warn); }
+.rt-plan { padding: 8px 8px 4px; }
 .rt-wpn { font-size: 13px; font-weight: 700; }
 
 /* Linien auf der Karte (Leaflet className; die Karte bleibt in beiden Themen hell) */
@@ -100,9 +100,6 @@ path.rt-line.ref { opacity: .4; }
 .rt-mk.rt-wp i { width: 17px; height: 17px; background: var(--map-white); border: 3px solid var(--acc); }
 .rt-mk.rt-top svg { display: block; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .3)); }
 .rt-mk.rt-top path { fill: var(--map-ink); stroke: var(--map-white); stroke-width: 2; stroke-linejoin: round; }
-.rt-cx { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--map-white); display: flex; align-items: center; justify-content: center; font: 700 12px/1 var(--font); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-.rt-cx.z2 { background: var(--risk2); }
-.rt-cx.z1 { background: var(--risk1); color: var(--map-ink); }
 .rt-hv { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--map-ink); border: 2px solid var(--map-white); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
 
 /* Routenansicht: Bulletin-Flächen dämpfen, Regions-Badges aus, damit sich die Linien abheben (GRM-Ebene: überall --risk-op, styles.css) */

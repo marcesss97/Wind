@@ -21,6 +21,13 @@ const Blocks = (() => {
   const callout = (kind, title, html, icon = kind === 'info' ? 'info' : 'warning') =>
     `<div class="callout ${kind}" role="${kind === 'err' ? 'alert' : 'note'}"><span class="ic">${Icons.icon(icon)}</span><div class="grow">${title ? `<div class="callout-title">${esc(title)}</div>` : ''}${html}</div></div>`;
 
+  /* ── Bewertung: zwei getrennte Werte (nie verrechnet) ──
+     Risiko = Routenindex R mit Ampel (Klasse r0 grün, r1 orange, r2 rot; CFG.grm.index), Bedingungen = Schneequalität 0–100 */
+  const riskTile = (R, cls, extra = '') => (CFG.risk[cls]
+    ? `<span class="rk r${cls}${extra ? ' ' + extra : ''}" role="img" aria-label="Risiko ${Risk.rText(R)}, ${esc(CFG.risk[cls].name)}">${Risk.rText(R)}</span>`
+    : `<span class="rk${extra ? ' ' + extra : ''}" role="img" aria-label="Risiko unbekannt">–</span>`);
+  const condNum = (total) => `<span class="cn" role="img" aria-label="Bedingungen ${Math.round(total)} von 100"><b>${Math.round(total)}</b><small>Bedingungen</small></span>`;
+
   // Kennzahl: Beschriftung (escaped) und Wert (html bzw. bei meta escaped)
   const stat = (label, valueHtml) => `<div class="meta-item"><div class="l">${esc(label)}</div><div class="v">${valueHtml}</div></div>`;
   const meta = (label, value) => stat(label, esc(value));
@@ -106,5 +113,5 @@ const Blocks = (() => {
     return walk(new DOMParser().parseFromString(src, 'text/html').body);
   }
 
-  return { card, section, bullets, fold, callout, stat, meta, skel, state, empty, retryBtn, failure, errText, onRetry, fill, dot, dotted, stationCard, stationTable, webcams, sanitize };
+  return { card, section, bullets, fold, callout, riskTile, condNum, stat, meta, skel, state, empty, retryBtn, failure, errText, onRetry, fill, dot, dotted, stationCard, stationTable, webcams, sanitize };
 })();
