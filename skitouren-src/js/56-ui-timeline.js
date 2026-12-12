@@ -44,10 +44,11 @@ const Timeline = (() => {
     return out;
   }
   // Zeile für eine Gruppe: zusammengesetzte Crux (Länge gesamt, steilste, höchste r), massgebendes Mitglied für den Text
+  const fin = (v) => (Number.isFinite(v) ? v : null);
   function merged(g) {
     const rep = g.reduce((b, x) => ((x.c.r ?? -1) > (b.c.r ?? -1) || ((x.c.r ?? -1) === (b.c.r ?? -1) && x.c.maxSteep > b.c.maxSteep) ? x : b), g[0]);
     const cs = g.map((x) => x.c), mx = (k) => Math.max(...cs.map((c) => c[k] ?? -Infinity)), mn = (k) => Math.min(...cs.map((c) => c[k] ?? Infinity));
-    const c = { ...rep.c, i0: mn('i0'), i1: mx('i1'), d0: mn('d0'), d1: mx('d1'), len: cs.reduce((a, b) => a + b.len, 0), maxSteep: mx('maxSteep'), elev: mx('elev'), elevMin: mn('elevMin'), r: rep.c.r };
+    const c = { ...rep.c, i0: mn('i0'), i1: mx('i1'), d0: mn('d0'), d1: mx('d1'), len: cs.reduce((a, b) => a + b.len, 0), maxSteep: mx('maxSteep'), elev: fin(mx('elev')), elevMin: fin(mn('elevMin')), r: rep.c.r };
     return { rep, c, n: g[0].n, n1: g[g.length - 1].n, count: g.length };
   }
 

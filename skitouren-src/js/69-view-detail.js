@@ -53,9 +53,9 @@ const ViewDetail = (() => {
   function riskHtml() {
     const as = D.a.assess, ev = D.ev, cls = as.cls, zone = CFG.risk[cls], sh = as.share.map((x) => Math.round(x * 100));
     const lv = ev && ev.facts.level, c = ev && ev.cond;
-    const shares = CFG.labels.zone.map((w, z) => `${w} ${sh[z]} %`).join(' · ');
+    const shares = CFG.labels.zone.map((w, z) => `${w}\u00a0${sh[z]}\u00a0%`).join(' · ');   // geschützte Leerzeichen: Zahl und % brechen nicht auseinander
     const bar = `<span class="rk-bar" role="img" aria-label="Anteile der Strecke: ${esc(shares)}">${sh.map((p, z) => (p ? `<i class="z${z}" style="flex:${p}"></i>` : '')).join('')}</span>`;
-    const left = `<div class="rk-card${zone ? ' r' + cls : ''}"><span class="rk-l">Lawinenrisiko</span><span class="rk-big">${Risk.rText(as.r)}</span><span class="rk-w">${esc(zone ? zone.name : 'unbekannt')}</span>${bar}<span class="rk-s">${esc(shares)}${lv ? ` · Stufe ${lv}` : ''}</span></div>`;
+    const left = `<div class="rk-card${zone ? ' r' + cls : ''}"><span class="rk-l">Lawinenrisiko</span><span class="rk-big">${Risk.rText(as.r)}</span><span class="rk-w">${esc(zone ? zone.name : 'unbekannt')}</span>${bar}<span class="rk-s">${esc(shares)}${lv ? ` · Stufe\u00a0${lv}` : ''}</span></div>`;
     const right = `<div class="rk-card cond${c ? ' t-' + esc(c.type) : ''}"><span class="rk-l">Bedingungen</span><span class="rk-big">${ev ? U.fmt.num(ev.total) : DASH}<small>/ 100</small></span><span class="rk-w">${esc(c ? c.label : 'keine Höhendaten')}</span><span class="rk-s">${esc([c && c.aspect != null ? `Exposition ${U.fmt.aspect(c.aspect)}` : '', DC.dayLabels[D.day] || ''].filter(Boolean).join(' · '))}</span></div>`;
     const how = `Risikoindex = Spitze ${Risk.rText(as.rPeak)} (riskanteste ${CFG.grm.routeWindowM} m) + ${U.fmt.num(CFG.grm.index.redPerKm, 1)} × ${U.fmt.num(as.redM / 1000, 1)} km rotes Gelände. Ampel: grün unter ${CFG.risk[0].max}, orange bis ${CFG.risk[1].max}, rot darüber. Bedingungen (Schnee, Wetter) fliessen nicht ein.`;
     return `<div class="rk-pair">${left}${right}</div><p class="dt-fine">${esc(how)}</p>`;

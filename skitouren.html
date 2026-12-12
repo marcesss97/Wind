@@ -383,6 +383,7 @@ body.v3d-on { overflow: hidden; }
 .v3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .v3d-area { fill: var(--hair-strong); opacity: .55; }
 .v3d-svg polyline { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.v3d-gap { stroke: var(--muted); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }
 .v3d-mark { position: absolute; top: 0; bottom: 0; left: 0; width: 0; pointer-events: none; }
 .v3d-mark i { position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--ink); }
 .v3d-mark i::after { content: ""; position: absolute; left: -7px; top: calc(50% - 8px); width: 12px; height: 12px; border-radius: 50%; background: var(--acc); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--acc); }
@@ -531,7 +532,7 @@ button.tr-card:active { background: var(--fill); }
 .dt-grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dt-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px; border-radius: 10px; background: var(--group); }
 .dt-tile > span { font-size: 11px; line-height: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-tile > b { font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-tile > b { font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dt-tile > b small { margin-left: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .dt-tile.snow > b { font-size: 14px; }
 .dt-more { justify-content: center; color: var(--acc-ink); font-weight: 600; font-size: 15px; }
@@ -9269,8 +9270,10 @@ const View3D = (() => {
     const x = (d) => (d / (S.total || 1)) * W, y = (e) => H - 5 - ((e - lo) / (hi - lo || 1)) * (H - 12);
     const area = `M0,${H} ` + P.map((p) => `L${x(p.d).toFixed(1)},${y(p.elev).toFixed(1)}`).join(' ') + ` L${W},${H} Z`;
     const col = runs(P).map((r) => `<polyline points="${r.pts.map((p) => `${x(p.d).toFixed(1)},${y(p.elev).toFixed(1)}`).join(' ')}" style="stroke:${r.zone < 0 ? 'var(--acc)' : Icons.zoneColor(r.zone)}"/>`).join('');
+    // Lücken (Sprung > 500 m, keine Bewertung) bleiben im Profil sichtbar: gestrichelt in neutraler Farbe, damit die ganze Linie zu sehen ist
+    const bridge = P.map((p, i) => (i && (p.gap || P[i - 1].gap) ? `<line class="v3d-gap" x1="${x(P[i - 1].d).toFixed(1)}" y1="${y(P[i - 1].elev).toFixed(1)}" x2="${x(p.d).toFixed(1)}" y2="${y(p.elev).toFixed(1)}"/>` : '')).join('');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `<path class="v3d-area" d="${area}"/>${col}`;
+    svg.innerHTML = `<path class="v3d-area" d="${area}"/>${bridge}${col}`;
   }
 
   function wireStrip() {
