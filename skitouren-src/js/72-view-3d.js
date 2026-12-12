@@ -2,33 +2,9 @@
    Vollbild-Overlay über dem Planer. CesiumJS wird erst beim ersten Öffnen nachgeladen (nicht Teil der Datei).
    Gelände: swisstopo Terrain Service (Quantized Mesh), Bilder: swisstopo WMTS. Kein Cesium-Ion, kein Token.
    API: View3D.open({line, samples?, cruxes?, name?}), View3D.close(), View3D.isOpen().
-   Die Literale stehen vorläufig in K (Vorschlag: CFG.view3d), Farben nur aus Tokens und CFG.risk. */
+   Konstanten in CFG.view3d (K), Farben nur aus Tokens und CFG.risk. */
 const View3D = (() => {
-  const V = '1.147.0';
-  const K = {
-    cesium: { css: `https://cdn.jsdelivr.net/npm/cesium@${V}/Build/Cesium/Widgets/widgets.css`, js: `https://cdn.jsdelivr.net/npm/cesium@${V}/Build/Cesium/Cesium.js`, base: `https://cdn.jsdelivr.net/npm/cesium@${V}/Build/Cesium/` },
-    terrain: 'https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/',
-    wmts: (layer, ext) => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`,
-    layers: {
-      karte: { layer: 'ch.swisstopo.pixelkarte-farbe-winter', ext: 'jpeg', max: 18 },
-      foto: { layer: 'ch.swisstopo.swissimage', ext: 'jpeg', max: 18 },
-      slope: { layer: 'ch.swisstopo-karto.hangneigung', ext: 'png', max: 17, alpha: 0.6 },
-    },
-    bounds: { w: 5.8, s: 45.7, e: 10.7, n: 47.9 },   // Kartenabdeckung swisstopo (Schweiz mit Rand)
-    sse: 3,              // maximumScreenSpaceError (Handy)
-    maxDpr: 2,           // höchste Auflösungsskala
-    msaa: 2,
-    stepM: 25,           // Abstand der Profilpunkte, falls die Linie erst abgetastet werden muss
-    liftM: 3,            // Erhöhung der Linie über dem Gelände (nur ohne Bodenklemmung)
-    clamp: true,         // Linie an das Gelände klemmen (sonst Höhen aus den Profilpunkten + liftM)
-    widthOut: 10, widthLine: 6,
-    zoom: { min: 40, max: 60000 },
-    overview: { pitch: -38, headingOff: -30, fill: 1.25 },
-    fly: { speedMps: 90, speeds: [1, 2, 4], pitch: -26, range: 650, lookM: 140, smoothS: 0.7, liftM: 20, maxDt: 0.1 },
-    tapMs: 320, tapPx: 24, moveSlop: 6,
-    dblFactor: 0.45, camMs: 0.7,
-    pin: { r: 11, border: 2.5, font: '700 13px', label: '600 13px', dot: 9 },
-  };
+  const K = CFG.view3d;
 
   let S = null;        // Sitzung (null = geschlossen)
   let loadP = null;    // Promise des Skript-Nachladens
@@ -271,7 +247,7 @@ const View3D = (() => {
   function imagery(key) {
     const { C, viewer } = S, L = K.layers[key];
     const prov = new C.UrlTemplateImageryProvider({
-      url: K.wmts(L.layer, L.ext), maximumLevel: L.max, minimumLevel: 0,
+      url: CFG.wmts(L.layer, L.ext), maximumLevel: L.max, minimumLevel: 0,
       rectangle: C.Rectangle.fromDegrees(K.bounds.w, K.bounds.s, K.bounds.e, K.bounds.n), credit: '',
     });
     const layer = viewer.imageryLayers.addImageryProvider(prov);

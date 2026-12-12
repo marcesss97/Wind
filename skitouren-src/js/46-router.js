@@ -26,12 +26,14 @@ const Router = (() => {
      riskMargin  Zellen mit Risiko über dem der Stufe-1-Linie (Maximum im Umkreis riskSpanM) + riskMargin kosten riskK m je m und Risikoeinheit;
                  rote Zellen redAllK m je m, wenn die Stufe-1-Linie dort nicht rot ist zusätzlich redK; einzelne rote Zellen mit Ziel maxDeg + redDeg;
                  redRunM rote Stücke der Stufe-1-Linie ab dieser Länge bleiben unverändert (0 = aus)
+     minPieceM   Teilstücke für Kehren (zwischen roten Stücken/Abschnittsgrenzen) kürzer als so viele m bleiben Stufe 1; ebenso Ergebnisse mit nur
+                 1–2 Kehren und einem Leg unter minPieceLegM (m) oder mit Median der Legs unter minPieceLegM (kein Mini-Zickzack)
      simplifyM   Vereinfachung je Leg (m); outStepM Unterteilung der Spur (m); weight Gewicht der Heuristik (1 = optimal); maxStates Obergrenze der
                  Zustände je Abschnitt (sonst Stufe 1); yieldEvery Takt für Abbruch; searchShare Anteil der Stufe 1 am Fortschritt */
   const TRACK = { maxDeg: 12, corridorM: 60, cellM: 7.5, windowM: 50, minRunM: 40, mergeM: 60, extM: 30, goalM: 10,
     kLow: 1, kHigh: 20, downDeg: 3, overDeg: 2, headings: 64, stepTrackM: 10, bendSmallDeg: 12, bendSmallM: 0.5, bendMidDeg: 23, bendMidM: 6,
     kehreDeg: 90, kehreAlt: 2, kehreM: 30, kehreFlat: 0.6, kehreSteep: 0.5, kehreLoDeg: 20, kehreHiDeg: 40, minLegM: 30,
-    riskMargin: 0.1, riskSpanM: 10, riskK: 3, redK: 10, redAllK: 2, redDeg: 10, redRunM: 30, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
+    riskMargin: 0.1, riskSpanM: 10, riskK: 3, redK: 10, redAllK: 2, redDeg: 10, redRunM: 30, minPieceM: 80, minPieceLegM: 40, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
 
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
   const radiiM = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
@@ -440,7 +442,8 @@ const Router = (() => {
       for (let k = a; k <= b + 1; k++) {
         if (k <= b && !keep[k]) continue;
         const e0 = Math.min(k, b);
-        if ((e0 - s0) * f >= tk.minRunM / 2 && Z[e0] - Z[s0] > 3) parts.push([s0, e0]);
+        if ((e0 - s0) * f >= tk.minPieceM && Z[e0] - Z[s0] > 3) parts.push([s0, e0]);
+        else for (let q = s0; q < e0; q++) if (wg[q] > tOver) keptOverM += f;   // zu kurz für ruhige Kehren: Stufe 1
         while (k <= b && keep[k]) { if (wg[k] > tOver) keptOverM += f; k++; }
         s0 = k;
       }
@@ -609,12 +612,21 @@ const Router = (() => {
     let overM = keptOverM, i = 0, states = 0, its = 0;
     for (const [a, b] of parts) {
       for (; i < a; i++) { pts.push([X[i], Y[i]]); kehre.push(0); }
-      const r = await solve(a, b);
+      let r = await solve(a, b);
+      if (r) {   // nur 1–2 Kehren mit kurzen Legs oder überwiegend kurze Legs: unruhiges Mini-Zickzack, Stufe 1 bleibt
+        const legs = [];
+        let last = r.pts[0], len = 0;
+        for (let k = 1; k < r.pts.length; k++) {
+          len += Math.hypot(r.pts[k][0] - r.pts[k - 1][0], r.pts[k][1] - r.pts[k - 1][1]);
+          if (r.kehre[k] || k === r.pts.length - 1) { legs.push(len); len = 0; }
+        }
+        const nK = legs.length - 1, sorted = legs.slice().sort((p, q) => p - q);
+        if (nK > 0 && ((nK <= 2 && sorted[0] < tk.minPieceLegM) || sorted[sorted.length >> 1] < tk.minPieceLegM)) r = null;
+      }
       if (r) {
         pts.push(...r.pts); kehre.push(...r.kehre); overM += r.overM; states = Math.max(states, r.states); its += r.it;
-      } else {   // nicht lösbar: Stufe-1-Linie bleibt, zählt als Ausnahme
-        for (let k = a; k <= b; k++) { pts.push([X[k], Y[k]]); kehre.push(0); }
-        overM += (b - a) * f;
+      } else {   // nicht lösbar oder unruhig: Stufe-1-Linie bleibt, zu steile Stellen zählen als Ausnahme
+        for (let k = a; k <= b; k++) { pts.push([X[k], Y[k]]); kehre.push(0); if (k < b && wg[k] > tOver) overM += f; }
       }
       i = b + 1;
     }

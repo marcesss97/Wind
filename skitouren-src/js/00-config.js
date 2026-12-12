@@ -5,6 +5,8 @@ const CFG = (() => {
   // Lawinengelände des SLF (ATH: Anriss, Auslauf, Folgen · CAT: Anriss- und Auslaufzonen); Kachelordnung z/y/x
   const slfTiles = (id) => `https://map.slf.ch/public/mapcache/wmts/1.0.0/${id}/default/GoogleMapsCompatible/{z}/{y}/{x}.png`;
   const wmts = (layer, ext) => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`;
+  const CESIUM = '1.147.0';   // 3D-Ansicht (View3D): nachgeladene CesiumJS-Version
+  const CES = `https://cdn.jsdelivr.net/npm/cesium@${CESIUM}/Build/Cesium/`;
   const ZONE_WORDS = ['grün', 'orange', 'rot'];   // Risikozonen als Farbwort (Reihenfolge risk)
   const PULVER_ASPECTS = ['NW', 'N', 'NE', 'E'];   // Expositionen des Presets «Pulver sicher» und Vorgabe beim Einschalten der Zeile
   return Object.freeze({
@@ -198,9 +200,11 @@ const CFG = (() => {
        Kosten je Schritt in Minuten: Gehzeit (DAV wie CFG.time) × Steilheitsfaktor der Spur + Risiko (GRM-Wert r am Zielfeld).
        Raster cellM m, Rand marginM um Start/Ziel, höchstens maxCells Felder. Spursteigung (Höhe/Strecke) über trackMax
        kostet Spitzkehren (Faktor 1 + kink × Überschuss²); Gelände über blockDeg ist gesperrt.
+       Spuranlage (Stufe 2): track = {maxDeg Ziel-Spurneigung °, corridorM Korridor, minLegM Mindestlänge nach Kehre, kehreM Kehrenstrafe, redRunM, minPieceM}.
        Risiko: Zuschlag riskMin × max(0, r − riskFree)² Minuten je 100 m; rot (r ≥ 2) zusätzlich redMin je 100 m. */
     router: { cellM: 20, marginM: 1200, maxCells: 260000, trackMax: 0.42, kink: 30, blockDeg: 45, steepDeg: 40, steepMin: 6,
       riskFree: 0.6, riskMin: 25, redMin: 60, downMin: 0.03, yieldEvery: 15000, simplifyM: 6,
+      track: { maxDeg: 12, corridorM: 60, minLegM: 30, kehreM: 30, redRunM: 30, minPieceM: 80 },   // Spuranlage mit Spitzkehren (Stufe 2, Router); weitere Vorgaben stehen im Router, hier überschreibbar
       blockM: 200,          // Kantenlänge der Blöcke, für die die Bulletin-Region einmal bestimmt wird (m)
       maxSpanM: 15000,      // grösster Abstand zweier aufeinanderfolgender Punkte (m)
       maxUnder30: 29.9,     // DEM-Neigung ohne Klasse der Hangneigungskarte (wie Terrain)
@@ -208,6 +212,34 @@ const CFG = (() => {
       footSamples: 6,       // höchstens so viele Neigungspixel je Richtung im Fussabdruck einer Zelle
       steepK: 10,           // Steilheitszuschlag: Kosten × (1 + K·max(0, Neigung − steepDeg)/10)²
       protectM: 60 },       // Umkreis um Start/Ziel/Wegpunkte, in dem Zellen ≥ blockDeg nicht gesperrt sind (Gipfelaufbau)
+
+    /* WMTS-Kachel-URL von swisstopo (gemeinsam für Karte und 3D): CFG.wmts('ch.swisstopo.swissimage', 'jpeg') */
+    wmts,
+
+    /* 3D-Ansicht (View3D): CesiumJS wird erst beim Öffnen nachgeladen; Gelände swisstopo Terrain Service, Bilder swisstopo WMTS */
+    view3d: {
+      cesium: { css: `${CES}Widgets/widgets.css`, js: `${CES}Cesium.js`, base: CES },
+      terrain: 'https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/',
+      layers: {
+        karte: { layer: 'ch.swisstopo.pixelkarte-farbe-winter', ext: 'jpeg', max: 18 },
+        foto: { layer: 'ch.swisstopo.swissimage', ext: 'jpeg', max: 18 },
+        slope: { layer: 'ch.swisstopo-karto.hangneigung', ext: 'png', max: 17, alpha: 0.6 },
+      },
+      bounds: { w: 5.8, s: 45.7, e: 10.7, n: 47.9 },   // Kartenabdeckung swisstopo (Schweiz mit Rand)
+      sse: 3,              // maximumScreenSpaceError (Handy)
+      maxDpr: 2,           // höchste Auflösungsskala
+      msaa: 2,
+      stepM: 25,           // Abstand der Profilpunkte, falls die Linie erst abgetastet werden muss
+      liftM: 3,            // Erhöhung der Linie über dem Gelände (nur ohne Bodenklemmung)
+      clamp: true,         // Linie an das Gelände klemmen (sonst Höhen aus den Profilpunkten + liftM)
+      widthOut: 10, widthLine: 6,
+      zoom: { min: 40, max: 60000 },
+      overview: { pitch: -38, headingOff: -30, fill: 1.25 },
+      fly: { speedMps: 90, speeds: [1, 2, 4], pitch: -26, range: 650, lookM: 140, smoothS: 0.7, liftM: 20, maxDt: 0.1 },
+      tapMs: 320, tapPx: 24, moveSlop: 6,
+      dblFactor: 0.45, camMs: 0.7,
+      pin: { r: 11, border: 2.5, font: '700 13px', label: '600 13px', dot: 9 },
+    },
 
     gpx: { creator: 'Skitourenplaner', minSpacingM: 10 },   // GPX-Export/-Import (U.gpx): Programmname, Punkte dichter als so viele m werden beim Lesen ausgelassen
 
