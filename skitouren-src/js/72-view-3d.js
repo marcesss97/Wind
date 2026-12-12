@@ -23,7 +23,7 @@ const View3D = (() => {
     clamp: true,         // Linie an das Gelände klemmen (sonst Höhen aus den Profilpunkten + liftM)
     widthOut: 10, widthLine: 6,
     zoom: { min: 40, max: 60000 },
-    overview: { pitch: -38, headingOff: -30, fill: 1.1 },
+    overview: { pitch: -38, headingOff: -30, fill: 1.25 },
     fly: { speedMps: 90, speeds: [1, 2, 4], pitch: -26, range: 650, lookM: 140, smoothS: 0.7, liftM: 20, maxDt: 0.1 },
     tapMs: 320, tapPx: 24, moveSlop: 6,
     dblFactor: 0.45, camMs: 0.7,

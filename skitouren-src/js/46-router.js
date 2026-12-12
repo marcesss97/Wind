@@ -1,32 +1,26 @@
 /* ══════════════════════════ 46 · Router (günstigste Aufstiegsspur) ══════════════════════════
    A* über ein lokales Geländeraster (Höhe: Terrarium-DEM, Steilheit: Hangneigungskarte swisstopo, Risiko: GRM nach Bulletin).
-   Kosten je Schritt in Minuten (Gehzeit DAV, Steilheit, Risiko); alle Parameter in CFG.router und CFG.time.
-   Aufstiegsspur: Zustand = (Zelle, Richtung) mit 16 Richtungen; Spurneigung höchstens maxDeg (TRACK), Spitzkehren (feste Zusatzzeit) im Steilhang, Kehrpunkte bleiben beim Glätten fest.
+   Stufe 1 (Routenwahl): isotroper 8-Nachbar-A*, Kosten je Schritt in Minuten (Gehzeit DAV, Steilheit, Risiko); Parameter in CFG.router und CFG.time.
+   Stufe 2 (Spuranlage): wo die Linie steiler als maxDeg steigt, wird der Abschnitt in einem Korridor um die Stufe-1-Linie durch Legs mit konstanter Spurneigung
+   (Richtung aus der geglätteten Falllinie des DEM nachgeführt) und Spitzkehren ersetzt. Opts: track = false → nur Stufe 1; track = {maxDeg, corridorM}.
    Rechnet vollständig im Browser; Kacheln über Terrain (gemeinsamer Cache). Planungshilfe, ersetzt die Beurteilung vor Ort nicht. */
 const Router = (() => {
   const EARTH_R = 6371008.8;       // wie U.geo.dist
   const rad = U.geo.rad;
   const RC = CFG.router;            // blockM, maxSpanM, maxUnder30, flatDeg, footSamples, steepK, protectM (Rest über C())
-  // 16 Richtungen: Nachbarn bis Abstand 2 («Springer»-Züge), nach Winkel sortiert (0 = Ost, gegen den Uhrzeigersinn); i + 8 = Gegenrichtung
-  const DIRS = [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [-1, 2], [-1, 1], [-2, 1], [-1, 0], [-2, -1], [-1, -1], [-1, -2], [0, -1], [1, -2], [1, -1], [2, -1]];
-  /* Aufstiegsspur (Vorschlag CFG.router.track, überschreibt diese Vorgaben):
-     maxDeg        Grenzneigung der Spur entlang der Bewegungsrichtung = atan(Δh / horizontale Strecke). Faustregel der Skitourenpraxis: Spuranlage mit
-                   etwa 10–15° (im Auftrag vorgegeben; lehrbuchübliche Richtwerte, hier nicht anhand einer Quelle im Einzelnen geprüft), 12° als Mittel.
-     downFactor    Abwärts erlaubt bis Faktor × Grenzneigung (Gegengefälle, kein Abfahren in der Spur)
-     softK         Ausnahmeschritt über der Grenzneigung (z. B. steile Stufe, Gipfelaufbau): Zeit × (1 + K·Überschreitung (als tan)), sehr teuer
-     excMin        feste Zusatzzeit (Min.) je Ausnahmeschritt (klein genug, damit A* wirksam bleibt; gross genug, damit Ausnahmen selten sind)
-     capDeg        Obergrenze: Schritte steiler als maxDeg + capDeg sind verboten
-     kehreMin      feste Zusatzzeit einer Spitzkehre (Min.; 0.5 = 30 s)
-     kehreDeg      Richtungswechsel über so viele Grad in derselben Zelle gilt als Spitzkehre …
-     kehreSlope    … nur im Hang ab so viel Grad (wirksame Neigung der Zelle)
-     turnMin       Zeit (Min.) für 90° Richtungsänderung im sanften Gelände, quadratisch in der Abweichung (kleine Wechsel fast gratis)
-     turnSteepMin  dasselbe im Hang ≥ kehreSlope (weite Bögen dort teurer als die Kehre)
-     minLegM       Mindestlänge der Spur nach einer Kehre (Kehrenabstand; Kehre und Folgestrecke bilden einen Schritt)
-     kehreSpread   Zielrichtungen der Kehre: Gegenrichtung ± so viele Stufen (1 ≈ ±22°)
-     gentleDeg     Zellen unter dieser wirksamen Neigung haben keinen Richtungszustand (jede Richtung, kein Richtungswechsel-Zuschlag): spart Rechenzeit
-     hW            Gewicht der A*-Heuristik (1 = optimal, > 1 schneller, leicht über dem Optimum)
-     maxTurnIdx    höchste Richtungsabweichung je Schritt in Richtungsstufen (2 ≈ 45°) */
-  const TRACK = { maxDeg: 12, downFactor: 1.5, softK: 300, excMin: 10, capDeg: 30, kehreMin: 0.5, kehreDeg: 100, kehreSlope: 20, turnMin: 0.03, turnSteepMin: 0.5, maxTurnIdx: 2, minLegM: 40, kehreSpread: 1, gentleDeg: 12, hW: 1 };
+  const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
+  /* Spuranlage (Vorschlag CFG.router.track, überschreibt diese Vorgaben).
+     maxDeg      Spurneigung der Legs (Grad) = atan(Δh / horizontale Strecke). Faustregel der Skitourenpraxis: Spuranlage mit etwa 10–15°
+                 (im Auftrag vorgegeben, hier nicht anhand einer Quelle im Einzelnen geprüft); 12° als Mittel.
+     corridorM   Halbbreite des Korridors um die Stufe-1-Linie (m)
+     stepM       Schrittweite der Spurpunkte (m)
+     windowM     Fenster, in dem die Steigung der Stufe-1-Linie gemessen wird (m)
+     minRunM     steile Abschnitte kürzer als so viele m bleiben unverändert (Kehre lohnt nicht); mergeM: Lücken kürzer als so viele m werden überbrückt
+     minLegM     Mindestlänge eines Legs (m)
+     riskMargin  Zellen mit höherem Risiko als das Maximum der Stufe-1-Linie im Umkreis riskSpanM (m) + so viel sind Hindernis
+     shiftM      Kehre bis so viele m zurückverlegen, wenn dort das Gelände flacher ist
+     simplifyM   Vereinfachung der Spur (m) */
+  const TRACK = { maxDeg: 12, corridorM: 50, stepM: 5, windowM: 50, minRunM: 60, mergeM: 60, minLegM: 25, riskMargin: 0.1, riskSpanM: 5, shiftM: 15, simplifyM: 1.5 };
 
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
   const radiiM = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
@@ -207,61 +201,48 @@ const Router = (() => {
     return risk;
   }
 
-  /* ── Binärer Heap über Zustände (Typed Arrays, mit Duplikaten: Verbesserung = neuer Eintrag, veraltete Einträge fällt der Aufrufer über `closed` aus) ── */
-  function makeHeap(cap0) {
-    let cap = Math.max(1024, cap0 >> 2), keys = new Float32Array(cap), vals = new Int32Array(cap), n = 0;
+  /* ── Binärer Heap (indiziert, Typed Arrays) ── */
+  function makeHeap(N) {
+    const h = new Int32Array(N), pos = new Int32Array(N).fill(-1), f = new Float64Array(N);
+    let n = 0;
+    const up = (i) => {
+      const node = h[i], fv = f[node];
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (f[h[p]] <= fv) break;
+        h[i] = h[p]; pos[h[i]] = i; i = p;
+      }
+      h[i] = node; pos[node] = i;
+    };
+    const down = (i) => {
+      const node = h[i], fv = f[node];
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= n) break;
+        if (c + 1 < n && f[h[c + 1]] < f[h[c]]) c++;
+        if (f[h[c]] >= fv) break;
+        h[i] = h[c]; pos[h[i]] = i; i = c;
+      }
+      h[i] = node; pos[node] = i;
+    };
     return {
       get size() { return n; },
-      push(v, k) {
-        if (n === cap) {
-          cap *= 2;
-          const k2 = new Float32Array(cap), v2 = new Int32Array(cap);
-          k2.set(keys); v2.set(vals); keys = k2; vals = v2;
-        }
-        let i = n++;
-        while (i > 0) {
-          const p = (i - 1) >> 1;
-          if (keys[p] <= k) break;
-          keys[i] = keys[p]; vals[i] = vals[p]; i = p;
-        }
-        keys[i] = k; vals[i] = v;
-      },
-      pop() {
-        const top = vals[0];
-        n--;
-        if (n > 0) {
-          const k = keys[n], v = vals[n];
-          let i = 0;
-          for (;;) {
-            let c = 2 * i + 1;
-            if (c >= n) break;
-            if (c + 1 < n && keys[c + 1] < keys[c]) c++;
-            if (keys[c] >= k) break;
-            keys[i] = keys[c]; vals[i] = vals[c]; i = c;
-          }
-          keys[i] = k; vals[i] = v;
-        }
-        return top;
-      },
+      set(node, fv) { f[node] = fv; if (pos[node] < 0) { h[n] = node; pos[node] = n; n++; } up(pos[node]); },
+      pop() { const top = h[0]; pos[top] = -1; n--; if (n > 0) { h[0] = h[n]; pos[h[0]] = 0; down(0); } return top; },
     };
   }
 
   const C = () => CFG.router;
-  const TK = () => Object.assign({}, TRACK, CFG.router.track);   // Spuranlage: CFG.router.track überschreibt die Vorgaben oben
 
-  /* ── Suche eines Abschnitts: Zustand = Zelle × Richtung (16), Spur mit Grenzneigung und Spitzkehren ── */
-  async function searchSegment(a, b, signal, onFrac, trackOpt) {
+  /* ── Suche eines Abschnitts ── */
+  async function searchSegment(a, b, signal, onFrac) {
     const grid = await buildGrid(a, b, signal);
     onFrac(0.08);
     const risk = await riskLayer(grid, signal);
     onFrac(0.12);
-
     const { W, H, N, cellM, elev, slope } = grid;
-    const cfg = C(), T = CFG.time, tk = TK();
-    const maxDeg = trackOpt === false ? 89.9 : (trackOpt && trackOpt.maxDeg != null ? trackOpt.maxDeg : tk.maxDeg);
-    const gUp = Math.tan(maxDeg * rad), gDown = gUp * tk.downFactor;
-    const gCap = Math.tan(Math.min(maxDeg + tk.capDeg, 89.9) * rad), gCapDown = gCap * tk.downFactor;
-    const rate = 60 / (1000 * T.flatKmH);       // min je m flach
+    const cfg = C(), T = CFG.time;
+    const rate = 60 / (1000 * T.flatKmH);       // min je m flach (Heuristik und Gehzeit)
     const vRate = 60 / T.upHmH;                 // min je Hm
     const cellOf = (p) => {
       const [x, y] = grid.toXY(p);
@@ -281,195 +262,63 @@ const Router = (() => {
       for (let k = 0; k < N; k++) if (elev[k] !== elev[k] || (strict && eff[k] >= cfg.blockDeg && !near(k))) bl[k] = 1;
       return bl;
     };
-    // Zuschläge je Zelle: Zeitfaktor (Steilheit) und Minuten je m (Steilheit, Risiko)
-    const mulC = new Float32Array(N), addC = new Float32Array(N), steepC = new Uint8Array(N), gentle = new Uint8Array(N);
-    for (let k = 0; k < N; k++) {
-      const ev = eff[k], r = risk[k];
-      mulC[k] = ev > cfg.steepDeg ? (1 + RC.steepK * (ev - cfg.steepDeg) / 10) ** 2 : 1;
-      addC[k] = ((ev > cfg.steepDeg ? cfg.steepMin : 0) + (r > cfg.riskFree ? cfg.riskMin * (r - cfg.riskFree) ** 2 : 0) + (r >= 2 ? cfg.redMin : 0)) / 100;
-      steepC[k] = ev >= tk.kehreSlope ? 1 : 0;
-      gentle[k] = ev < tk.gentleDeg ? 1 : 0;
-    }
-    // Richtungen: 16, nach Winkel sortiert (0 = Ost, gegen den Uhrzeigersinn), i + 8 = Gegenrichtung
-    const ND = DIRS.length;
-    const dOff = Int32Array.from(DIRS, ([dx, dy]) => dy * W + dx);
-    const dLen = Float64Array.from(DIRS, ([dx, dy]) => Math.hypot(dx, dy) * cellM);
-    const dDx = Int8Array.from(DIRS, (q) => q[0]), dDy = Int8Array.from(DIRS, (q) => q[1]);
-    const dMid1 = new Int32Array(ND), dMid2 = new Int32Array(ND), dKnight = new Uint8Array(ND);
-    // Mittelzellen der Springerzüge (Versatz in Zellen): (±2, dy): (±1, 0) und (±1, dy); (dx, ±2): (0, ±1) und (dx, ±1)
-    for (let d = 0; d < ND; d++) {
-      const [dx, dy] = DIRS[d];
-      if (Math.abs(dx) === 2) { dMid1[d] = dx / 2; dMid2[d] = dx / 2 + dy * W; dKnight[d] = 1; }
-      else if (Math.abs(dy) === 2) { dMid1[d] = (dy / 2) * W; dMid2[d] = dx + (dy / 2) * W; dKnight[d] = 1; }
-    }
-    const dAng = DIRS.map(([dx, dy]) => Math.atan2(dy, dx) / rad);
-    const turnDeg = (d0, d1) => { let t = Math.abs(dAng[d0] - dAng[d1]) % 360; return t > 180 ? 360 - t : t; };
-    const tFlat = new Float32Array(ND * ND), tSteep = new Float32Array(ND * ND);
-    for (let d0 = 0; d0 < ND; d0++) for (let d1 = 0; d1 < ND; d1++) {
-      const q = (turnDeg(d0, d1) / 90) ** 2;
-      tFlat[d0 * ND + d1] = tk.turnMin * q; tSteep[d0 * ND + d1] = tk.turnSteepMin * q;
-    }
-    // Spitzkehre: Richtungswechsel von mehr als kehreDeg in derselben Zelle (nur im Hang ≥ kehreSlope), feste Zusatzzeit
-    const kehreTo = [];
-    for (let d0 = 0; d0 < ND; d0++) {
-      const l = [];
-      for (let d1 = 0; d1 < ND; d1++) if (turnDeg(d0, d1) > tk.kehreDeg && Math.min((d1 - d0 + ND) & 15, (d0 - d1 + ND) & 15) >= ND / 2 - tk.kehreSpread) l.push(d1);
-      kehreTo.push(l);
-    }
-    const maxT = tk.maxTurnIdx, hW = tk.hW;
-
     let blocked = makeBlocked(true);
+    const dist = [cellM, cellM * Math.SQRT2];
     const total0 = Math.hypot(gi - si, gj - sj) || 1;
-    const NS = N * ND;
-    const stepC = new Float32Array(NS), closed = new Uint8Array(NS), gc = new Float32Array(NS), parent = new Int32Array(NS), kflag = new Uint8Array(NS);
-    const hc = new Float32Array(N);
-    const eg = elev[goal];
-    // Zeit eines Schritts von u in Richtung d1 (ohne Richtungswechsel); −1 = nicht möglich (Rand, gesperrt, zu steil)
-    const stepT = (u, ui, uj, d1, eu) => {
-      const vi = ui + dDx[d1], vj = uj + dDy[d1];
-      if (vi < 0 || vj < 0 || vi >= W || vj >= H) return -1;
-      const v = u + dOff[d1];
-      if (curBl[v] && v !== goal) return -1;
-      let mul, add;
-      if (dKnight[d1]) {
-        const m1 = u + dMid1[d1], m2 = u + dMid2[d1];
-        if (curBl[m1] || curBl[m2]) return -1;
-        mul = 0.5 * mulC[v] + 0.25 * (mulC[m1] + mulC[m2]);
-        add = 0.5 * addC[v] + 0.25 * (addC[m1] + addC[m2]);
-      } else { mul = mulC[v]; add = addC[v]; }
-      const len = dLen[d1], dh = elev[v] - eu, grade = dh / len;
-      let t;
-      if (dh >= 0) { const tH = len * rate, tV = dh * vRate; t = Math.max(tH, tV) + Math.min(tH, tV) / 2; }
-      else t = len * rate - dh * cfg.downMin;
-      if (grade > gUp || -grade > gDown) {
-        // über der Grenzneigung: nur als teurer Ausnahmeschritt (z. B. steile Stufe im Gipfelaufbau), über der Obergrenze verboten
-        if (grade > gCap || -grade > gCapDown) return -1;
-        t *= 1 + tk.softK * (grade > gUp ? grade - gUp : -grade - gDown);
-        return t * mul + len * add + tk.excMin;
+
+    const gc = new Float64Array(N), parent = new Int32Array(N), closed = new Uint8Array(N);
+    const hfn = (i, j) => Math.hypot(i - gi, j - gj) * cellM * rate;
+    let expanded = 0, minRem = total0, found = false, heap;
+    for (let pass = 0; pass < 2 && !found; pass++) {
+    if (pass === 1) blocked = makeBlocked(false);   // Rückfall: ohne Sperre, nur Zuschläge
+    gc.fill(Infinity); parent.fill(-1); closed.fill(0);
+    heap = makeHeap(N);
+    gc[start] = 0; heap.set(start, hfn(si, sj)); found = start === goal;
+    while (heap.size > 0 && !found) {
+      const u = heap.pop();
+      closed[u] = 1;
+      if (u === goal) { found = true; break; }
+      expanded++;
+      const ui = u % W, uj = (u / W) | 0;
+      const rem = Math.hypot(ui - gi, uj - gj);
+      if (rem < minRem) minRem = rem;
+      if (expanded % cfg.yieldEvery === 0) {
+        onFrac(0.12 + 0.88 * (1 - minRem / total0));
+        await pause(signal);
       }
-      return t * mul + len * add;
-    };
-    const legSteps = DIRS.map((_, d) => Math.max(1, Math.ceil(tk.minLegM / dLen[d])));   // Schritte der Spur nach einer Kehre
-    let curBl = blocked;
-    let expanded = 0, minRem = total0, found = -1, heap, relaxed = false;
-    for (let pass = 0; pass < 2 && found < 0; pass++) {
-      relaxed = pass === 1;
-      if (relaxed) blocked = makeBlocked(false);   // Rückfall: ohne Sperre (nur Zuschläge)
-      curBl = blocked;
-      gc.fill(Infinity); parent.fill(-1); kflag.fill(0); hc.fill(NaN);
-      heap = makeHeap(NS);
-      closed.fill(0); stepC.fill(NaN);   // stepC: Schrittzeit je (Zelle, Richtung), gilt für alle Zustände der Zelle
-      // Heuristik (zulässig und konsistent): Zeit mit Mindest-Horizontallänge max(Luftlinie, Δh / Grenzneigung) und Mindest-Höhengewinn
-      const hfn = (k) => {
-        let v = hc[k];
-        if (v === v) return v;
-        const i = k % W, j = (k / W) | 0;
-        const D = Math.hypot(i - gi, j - gj) * cellM;
-        const dh = eg - elev[k];
-        let L = D, tV = 0;
-        if (dh > 0) { tV = dh * vRate; L = Math.max(D, dh / gUp); }
-        const tH = L * rate;
-        v = Math.max(tH, tV) + Math.min(tH, tV) / 2;
-        hc[k] = v;
-        return v;
-      };
-      for (let d = 0; d < (gentle[start] ? 1 : ND); d++) { const s = start * ND + d; gc[s] = 0; heap.push(s, hW * hfn(start)); }
-      while (heap.size > 0) {
-        const s = heap.pop();
-        if (closed[s]) continue;
-        closed[s] = 1;
-        const u = s >> 4, d0 = s & 15;
-        if (u === goal) { found = s; break; }
-        expanded++;
-        const ui = u % W, uj = (u / W) | 0;
-        const rem = Math.hypot(ui - gi, uj - gj);
-        if (rem < minRem) minRem = rem;
-        if (expanded % (cfg.yieldEvery * 2) === 0) {
-          onFrac(0.12 + 0.88 * (1 - minRem / total0));
-          await pause(signal);
-        }
-        const gu = gc[s], eu = elev[u];
-        if (gentle[u]) {
-          // sanftes Gelände: alle 16 Richtungen, kein Richtungszustand
-          for (let d1 = 0; d1 < ND; d1++) {
-            const vi = ui + dDx[d1], vj = uj + dDy[d1];
-            if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
-            const v = u + dOff[d1], s2 = gentle[v] ? v * ND : v * ND + d1;
-            if (closed[s2]) continue;
-            let t = stepC[u * ND + d1];
-            if (t !== t) t = stepC[u * ND + d1] = stepT(u, ui, uj, d1, eu);
-            if (t < 0) continue;
-            const ng = gu + t;
-            if (ng < gc[s2]) { gc[s2] = ng; parent[s2] = s; kflag[s2] = 0; heap.push(s2, ng + hW * hfn(v)); }
-          }
-          continue;
-        }
-        const turnTab = steepC[u] ? tSteep : tFlat;
-        // Spitzkehre im Hang: Richtungswechsel um mehr als kehreDeg in der Zelle, danach mindestens minLegM Spur (Kehrenabstand): ein Sprung
-        if (steepC[u]) {
-          const kt = kehreTo[d0];
-          for (let q = 0; q < kt.length; q++) {
-            const d1 = kt[q];
-            let t = stepT(u, ui, uj, d1, eu);
-            if (t < 0) continue;
-            let v = u + dOff[d1], vi = ui + dDx[d1], vj = uj + dDy[d1], ok = true;
-            for (let m = 1; m < legSteps[d1]; m++) {
-              const t2 = stepT(v, vi, vj, d1, elev[v]);
-              if (t2 < 0) { ok = false; break; }
-              t += t2; v += dOff[d1]; vi += dDx[d1]; vj += dDy[d1];
-            }
-            if (!ok) continue;
-            const s2 = gentle[v] ? v * ND : v * ND + d1;
-            if (closed[s2]) continue;
-            const ng = gu + tk.kehreMin + t;
-            if (ng < gc[s2]) { gc[s2] = ng; parent[s2] = s; kflag[s2] = 1; heap.push(s2, ng + hW * hfn(v)); }
-          }
-        }
-        // Schritte mit höchstens maxT Richtungsstufen Abweichung
-        for (let k = -maxT; k <= maxT; k++) {
-          const d1 = (d0 + k + ND) & (ND - 1);
-          const vi = ui + dDx[d1], vj = uj + dDy[d1];
-          if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
-          const v = u + dOff[d1], s2 = gentle[v] ? v * ND : v * ND + d1;
-          if (closed[s2]) continue;
-          let t = stepC[u * ND + d1];
-          if (t !== t) t = stepC[u * ND + d1] = stepT(u, ui, uj, d1, eu);
-          if (t < 0) continue;
-          const ng = gu + t + turnTab[d0 * ND + d1];
-          if (ng < gc[s2]) { gc[s2] = ng; parent[s2] = s; kflag[s2] = 0; heap.push(s2, ng + hW * hfn(v)); }
-        }
+      const gu = gc[u], eu = elev[u];
+      for (let k = 0; k < DX.length; k++) {
+        const vi = ui + DX[k], vj = uj + DY[k];
+        if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
+        const v = vj * W + vi;
+        if (closed[v] || (blocked[v] && v !== goal)) continue;
+        const d = dist[k & 1 ? 1 : 0], dh = elev[v] - eu;
+        const tH = d * rate;
+        let t;
+        if (dh >= 0) { const tV = dh * vRate; t = Math.max(tH, tV) + Math.min(tH, tV) / 2; }
+        else t = tH - dh * cfg.downMin;
+        const grade = Math.abs(dh) / d;
+        if (grade > cfg.trackMax) t *= 1 + cfg.kink * (grade - cfg.trackMax) ** 2;
+        const ev = eff[v];
+        if (ev > cfg.steepDeg) { t *= (1 + RC.steepK * (ev - cfg.steepDeg) / 10) ** 2; t += cfg.steepMin * d / 100; }
+        const r = risk[v];
+        if (r > cfg.riskFree) t += cfg.riskMin * (r - cfg.riskFree) ** 2 * d / 100;
+        if (r >= 2) t += cfg.redMin * d / 100;
+        const ng = gu + t;
+        if (ng < gc[v]) { gc[v] = ng; parent[v] = u; heap.set(v, ng + hfn(vi, vj)); }
       }
     }
-    if (found < 0) throw new Error('Kein Weg gefunden: Gelände zwischen Start und Ziel ist gesperrt oder zu steil.');
+    }
+    if (!found) throw new Error('Kein Weg gefunden: Gelände zwischen Start und Ziel ist gesperrt oder zu steil.');
     onFrac(1);
-    // Zustandspfad zurückverfolgen → Zellmitten; Richtungswechsel über kehreDeg zwischen zwei Zuständen = Spitzkehre in der Zelle davor
-    const chain = [];
-    for (let s = found; s >= 0; s = parent[s]) chain.push(s);
-    chain.reverse();
-    const cells = [], kehre = [];
-    let prevIdx = -1;
-    for (let i = 0; i < chain.length; i++) {
-      const c = chain[i] >> 4;
-      if (i > 0) {
-        const pc = chain[i - 1] >> 4, di = (c % W) - (pc % W), dj = ((c / W) | 0) - ((pc / W) | 0);
-        if (kflag[chain[i]]) {   // Kehre + Spur: Sprung über mehrere Zellen (nur Königsrichtungen), Zwischenzellen ergänzen
-          const dd = DIRS[chain[i] & 15], n = Math.max(Math.abs(di), Math.abs(dj));
-          if (dd[0] * dd[0] + dd[1] * dd[1] <= 2) for (let m = 1; m < n; m++) { cells.push(pc + m * (dd[0] + dd[1] * W)); kehre.push(0); }
-        }
-        if (kflag[chain[i]]) kehre[prevIdx] = 1;
-      }
-      cells.push(c); kehre.push(0); prevIdx = cells.length - 1;
-    }
-    let overSteps = 0;
-    for (let i = 1; i < cells.length; i++) {
-      const dd = Math.hypot(((cells[i] % W) - (cells[i - 1] % W)), (((cells[i] / W) | 0) - ((cells[i - 1] / W) | 0))) * cellM;
-      if (dd > 0 && (elev[cells[i]] - elev[cells[i - 1]]) / dd > gUp * 1.001 + 1e-9) overSteps++;
-    }
+    // Pfad zurückverfolgen → metrische Koordinaten (Zellmitten)
+    const cells = [];
+    for (let n = goal; n >= 0; n = parent[n]) { cells.push(n); if (n === start) break; }
+    cells.reverse();
     const xy = cells.map((n) => [grid.xmin + ((n % W) + 0.5) * cellM, grid.ymin + (((n / W) | 0) + 0.5) * cellM]);
     const [ax, ay] = grid.toXY(a), [bx, by] = grid.toXY(b);
     xy[0] = [ax, ay]; xy[xy.length - 1] = [bx, by];
-    kehre[0] = 0; kehre[kehre.length - 1] = 0;
-    return { grid, xy, kehre, expanded, cost: gc[found], relaxed, overSteps };
+    return { grid, xy, eff, risk, expanded, cost: gc[goal] };
   }
 
   /* ── Linie: Douglas–Peucker, Chaikin, Unterteilung ── */
@@ -509,15 +358,159 @@ const Router = (() => {
     }
     return out;
   }
-  // Glätten je Spurstück zwischen zwei Spitzkehren: die Kehrpunkte bleiben feste Ecken (kein Wegglätten)
-  function smoothTrack(xy, kehre, cellM) {
+
+  /* ── Stufe 2: Spuranlage im Korridor um die Stufe-1-Linie ── */
+  function layTrack(grid, eff, risk, base, maxDeg, tk, startP, goalP) {
+    const { W, H, cellM, elev, xmin, ymin } = grid;
+    const cfg = C(), lim = Math.tan(maxDeg * rad), step = tk.stepM, w2 = tk.corridorM * tk.corridorM;
+    const zAt = (x, y) => {
+      const fx = (x - xmin) / cellM - 0.5, fy = (y - ymin) / cellM - 0.5, i = Math.floor(fx), j = Math.floor(fy);
+      if (i < 0 || j < 0 || i + 1 >= W || j + 1 >= H) return NaN;
+      const tx = fx - i, ty = fy - j, k = j * W + i;
+      return (elev[k] * (1 - tx) + elev[k + 1] * tx) * (1 - ty) + (elev[k + W] * (1 - tx) + elev[k + W + 1] * tx) * ty;
+    };
+    const cellAt = (x, y) => {
+      const i = Math.floor((x - xmin) / cellM), j = Math.floor((y - ymin) / cellM);
+      return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i;
+    };
+    const grad = (x, y) => [(zAt(x + cellM, y) - zAt(x - cellM, y)) / (2 * cellM), (zAt(x, y + cellM) - zAt(x, y - cellM)) / (2 * cellM)];   // über ~40 m geglättet
+    const nearEnds = (x, y) => Math.hypot(x - startP[0], y - startP[1]) <= RC.protectM || Math.hypot(x - goalP[0], y - goalP[1]) <= RC.protectM;
+    // Stufe-1-Linie in step-Abständen
+    const X = [base[0][0]], Y = [base[0][1]];
+    let carry = 0;
+    for (let i = 1; i < base.length; i++) {
+      const [x0, y0] = base[i - 1], [x1, y1] = base[i], L = Math.hypot(x1 - x0, y1 - y0);
+      let s = step - carry;
+      for (; s <= L; s += step) { X.push(x0 + ((x1 - x0) * s) / L); Y.push(y0 + ((y1 - y0) * s) / L); }
+      carry = L - (s - step);
+    }
+    X.push(base[base.length - 1][0]); Y.push(base[base.length - 1][1]);
+    const n = X.length, Z = X.map((x, i) => zAt(x, Y[i]));
+    for (let i = 0; i < n; i++) if (Z[i] !== Z[i]) Z[i] = i ? Z[i - 1] : 0;
+    // steile Abschnitte: Steigung im windowM-Fenster über der Grenze
+    const hw = Math.max(1, Math.round(tk.windowM / step / 2)), steep = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const i0 = Math.max(0, i - hw), i1 = Math.min(n - 1, i + hw);
+      if (i1 > i0 && (Z[i1] - Z[i0]) / ((i1 - i0) * step) > lim) steep[i] = 1;
+    }
+    const runs = [];
+    for (let i = 0; i < n; i++) if (steep[i]) {
+      let j = i;
+      while (j + 1 < n && steep[j + 1]) j++;
+      if (runs.length && (i - runs[runs.length - 1][1]) * step < tk.mergeM) runs[runs.length - 1][1] = j; else runs.push([i, j]);
+      i = j;
+    }
+    const long = runs.filter(([a, b]) => (b - a) * step >= tk.minRunM && Z[b] - Z[a] > 3);
+
+    // ein Abschnitt a..b: Legs abwechselnd links/rechts der Falllinie; null = nicht möglich
+    function zig(a, b) {
+      const lo = Math.max(0, a - 10), hi = Math.min(n - 1, b + 10), Bx = X[b], By = Y[b], zB = Z[b];
+      // Risikogrenze je Stelle: Maximum der Stufe-1-Linie im Umkreis von ±riskSpanM plus Rand
+      const rs = Math.round(tk.riskSpanM / step), rloc = new Float32Array(n);
+      for (let i = lo; i <= hi; i++) {
+        let m = 0;
+        for (let k = Math.max(0, i - rs); k <= Math.min(n - 1, i + rs); k++) { const c = cellAt(X[k], Y[k]); if (c >= 0 && risk[c] > m) m = risk[c]; }
+        rloc[i] = m + tk.riskMargin;
+      }
+      let hint = a, hintNew = a;
+      const ok = (x, y) => {
+        const c = cellAt(x, y);
+        if (c < 0 || elev[c] !== elev[c] || (eff[c] >= cfg.blockDeg && !nearEnds(x, y))) return false;
+        let best = Infinity, bi = hint;
+        for (let k = Math.max(lo, hint - 40); k <= Math.min(hi, hint + 40); k++) { const d = (X[k] - x) ** 2 + (Y[k] - y) ** 2; if (d < best) { best = d; bi = k; } }
+        hintNew = bi;
+        return best <= w2 && risk[c] <= rloc[bi];
+      };
+      const direct = (x, y) => {
+        const D = Math.hypot(Bx - x, By - y), m = Math.ceil(D / step);
+        for (let k = 1; k < m; k++) { const t = k / m, px = x + (Bx - x) * t, py = y + (By - y) * t; if (cellAt(px, py) < 0 || risk[cellAt(px, py)] > rloc[Math.min(hi, Math.max(lo, a + Math.round(t * (b - a))))] || (eff[cellAt(px, py)] >= cfg.blockDeg && !nearEnds(px, py))) return false; }
+        return true;
+      };
+      // ein Leg ab (x, y), Seite sg = ±1; Spurpunkte folgen der lokalen Falllinie mit Winkel φ, cos φ = tan(maxDeg) / tan(Hang)
+      function leg(x, y, sg) {
+        const pts = [[x, y]];
+        let bd = Infinity;
+        for (let k = lo; k <= hi; k++) { const d = (X[k] - x) ** 2 + (Y[k] - y) ** 2; if (d < bd) { bd = d; hint = k; } }
+        for (let it = 0; it < 600; it++) {
+          const z = zAt(x, y), D = Math.hypot(Bx - x, By - y);
+          if (D < step || ((zB - z) <= lim * D * 1.02 && direct(x, y))) return { pts, goal: true };
+          const g = grad(x, y), tanS = Math.hypot(g[0], g[1]);
+          if (!(tanS === tanS)) break;
+          let hx, hy;
+          if (tanS <= lim) { hx = (Bx - x) / D; hy = (By - y) / D; }
+          else {
+            const ph = sg * Math.acos(lim / tanS), c = Math.cos(ph), s = Math.sin(ph), ux = g[0] / tanS, uy = g[1] / tanS;
+            hx = ux * c - uy * s; hy = ux * s + uy * c;
+          }
+          const nx = x + hx * step, ny = y + hy * step;
+          if (!ok(nx, ny)) break;
+          hint = hintNew; x = nx; y = ny; pts.push([x, y]);
+        }
+        return { pts, goal: false };
+      }
+      const out = [[X[a], Y[a]]], kh = [0];
+      let x = X[a], y = Y[a], sg = 1, legs = 0, first = null, zNow = zAt(x, y);
+      const Z_end = (r) => zAt(r.pts[r.pts.length - 1][0], r.pts[r.pts.length - 1][1]);
+      const r1 = leg(x, y, 1), r2 = leg(x, y, -1);
+      const sc = (r) => (r.goal ? 1e9 : r.pts.length);
+      first = sc(r1) >= sc(r2) ? r1 : r2; sg = first === r1 ? 1 : -1;
+      for (let it = 0; it < 400; it++) {
+        const r = it === 0 ? first : leg(x, y, sg);
+        const len = (r.pts.length - 1) * step;
+        if (r.goal) {
+          for (let k = 1; k < r.pts.length; k++) { out.push(r.pts[k]); kh.push(0); }
+          out.push([Bx, By]); kh.push(0);
+          return { pts: out, kehre: kh, end: b };
+        }
+        if (len < tk.minLegM) break;
+        if (Z_end(r) < zNow + 1) break;
+        zNow = Z_end(r);
+        let cut = r.pts.length - 1, bestE = eff[cellAt(r.pts[cut][0], r.pts[cut][1])];
+        for (let k = cut - 1; k >= cut - Math.round(tk.shiftM / step) && k * step >= tk.minLegM; k--) {
+          const e = eff[cellAt(r.pts[k][0], r.pts[k][1])];
+          if (e < bestE - 1) { bestE = e; cut = k; }
+        }
+        for (let k = 1; k <= cut; k++) { out.push(r.pts[k]); kh.push(0); }
+        kh[kh.length - 1] = 1; legs++;
+        [x, y] = r.pts[cut]; sg = -sg;
+      }
+      if (!legs) return null;
+      // Rest nicht möglich: Anschluss an die Stufe-1-Linie ab hier (nächster Punkt hinter a)
+      let j = a + 1, bd = Infinity;
+      for (let k = a + 1; k <= b; k++) { const d = (X[k] - x) ** 2 + (Y[k] - y) ** 2; if (d < bd) { bd = d; j = k; } }
+      kh[kh.length - 1] = 0; out.push([X[j], Y[j]]); kh.push(0);
+      return { pts: out, kehre: kh, end: j };
+    }
+
+    const pts = [], kehre = [];
+    let over = 0, ri = 0, i = 0;
+    while (i < n) {
+      while (ri < long.length && long[ri][1] < i) ri++;
+      const run = ri < long.length && long[ri][0] <= i ? long[ri] : null;
+      if (!run) { pts.push([X[i], Y[i]]); kehre.push(0); i++; continue; }
+      const r = zig(i, run[1]);
+      if (r && r.end > i) {
+        for (let k = 0; k < r.pts.length; k++) { pts.push(r.pts[k]); kehre.push(r.kehre[k]); }
+        i = r.end + 1;
+      } else {   // nicht möglich: Stufe-1-Linie bleibt, Abschnitt zählt als Ausnahme
+        for (let k = i; k <= run[1]; k++) { pts.push([X[k], Y[k]]); kehre.push(0); }
+        over += run[1] - i;
+        i = run[1] + 1;
+      }
+    }
+    pts[0] = base[0].slice(); pts[pts.length - 1] = base[base.length - 1].slice();
+    kehre[0] = 0; kehre[kehre.length - 1] = 0;
+    return { pts, kehre, overM: over * step, sections: long.length };
+  }
+
+  // Glätten je Spurstück zwischen zwei Kehren: Kehrpunkte bleiben feste Ecken
+  function finishTrack(xy, kehre, cellM, tol) {
     const cuts = [0];
     for (let i = 1; i < xy.length - 1; i++) if (kehre[i]) cuts.push(i);
     cuts.push(xy.length - 1);
     const out = [], turnIdx = [];
     for (let c = 0; c + 1 < cuts.length; c++) {
-      let piece = xy.slice(cuts[c], cuts[c + 1] + 1);
-      piece = subdivide(chaikin(douglasPeucker(piece, C().simplifyM)), 2 * cellM);
+      let piece = subdivide(douglasPeucker(xy.slice(cuts[c], cuts[c + 1] + 1), tol), 2 * cellM);
       if (c > 0) piece.shift();
       out.push(...piece);
       if (c + 2 < cuts.length) turnIdx.push(out.length - 1);
@@ -536,28 +529,42 @@ const Router = (() => {
       if (d > RC.maxSpanM) throw new Error(`Gebiet zu gross: Abstand zwischen zwei Punkten über ${RC.maxSpanM / 1000} km.`);
       segLen.push(Math.max(d, 1));
     }
+    const tk = Object.assign({}, TRACK, RC.track, track && typeof track === 'object' ? track : null);
     const sum = segLen.reduce((s, v) => s + v, 0);
-    let before = 0, expanded = 0, cells = 0, cellM = 0, relaxed = false, overSteps = 0;
-    const line = [], turns = [];
+    let before = 0, expanded = 0, cells = 0, cellM = 0, trackMs = 0, overM = 0;
+    const line = [], base = [], turns = [];
     const report = (f) => { if (typeof onProgress === 'function') onProgress(U.clamp(f, 0, 1)); };
     report(0);
-    for (let s = 0; s < segLen.length; s++) {
-      const a = points[s], b = points[s + 1], w = segLen[s] / sum, base = before;
-      const res = await searchSegment(a, b, signal, (f) => report(base + w * f), track);
-      before += w;
-      expanded += res.expanded; cells += res.grid.N; cellM = Math.max(cellM, res.grid.cellM); relaxed = relaxed || res.relaxed; overSteps += res.overSteps;
-      const sm = smoothTrack(res.xy, res.kehre, res.grid.cellM);
+    const toLL = (res, xy, a, b) => {
       const { lat0, lon0, kx, ky } = res.grid;
-      const seg = sm.xy.map(([x, y]) => ({ lat: U.geo.round5(lat0 + y / ky), lon: U.geo.round5(lon0 + x / kx) }));
+      const seg = xy.map(([x, y]) => ({ lat: U.geo.round5(lat0 + y / ky), lon: U.geo.round5(lon0 + x / kx) }));
       seg[0] = { lat: a.lat, lon: a.lon };
       seg[seg.length - 1] = { lat: b.lat, lon: b.lon };
+      return seg;
+    };
+    for (let s = 0; s < segLen.length; s++) {
+      const a = points[s], b = points[s + 1], w = segLen[s] / sum, bs = before;
+      const res = await searchSegment(a, b, signal, (f) => report(bs + w * f));
+      before += w;
+      expanded += res.expanded; cells += res.grid.N; cellM = Math.max(cellM, res.grid.cellM);
+      const bxy = chaikin(douglasPeucker(res.xy, C().simplifyM));
+      const bseg = toLL(res, subdivide(bxy, 2 * res.grid.cellM), a, b);
+      let seg = bseg, tIdx = [];
+      if (track !== false && bxy.length > 1) {
+        const t1 = performance.now();
+        const maxDeg = tk.maxDeg;
+        const lt = layTrack(res.grid, res.eff, res.risk, bxy, maxDeg, tk, bxy[0], bxy[bxy.length - 1]);
+        const fin = finishTrack(lt.pts, lt.kehre, res.grid.cellM, tk.simplifyM);
+        seg = toLL(res, fin.xy, a, b); tIdx = fin.turnIdx; overM += lt.overM;
+        trackMs += performance.now() - t1;
+      }
       const joined = line.length > 0, off = joined ? line.length - 1 : 0;
-      if (joined) seg.shift();   // Verbindungspunkt nicht doppeln
-      for (const i of sm.turnIdx) { const p = seg[i - (joined ? 1 : 0)]; turns.push({ lat: p.lat, lon: p.lon, i: off + i }); }
-      line.push(...seg);
+      if (joined) { seg.shift(); bseg.shift(); }
+      for (const i of tIdx) { const p = seg[i - (joined ? 1 : 0)]; turns.push({ lat: p.lat, lon: p.lon, i: off + i }); }
+      line.push(...seg); base.push(...bseg);
     }
     report(1);
-    return { line, turns, relaxed, overSteps, cellM, cells, expanded, ms: Math.round(performance.now() - t0) };
+    return { line, turns, base, overSteps: Math.round(overM / cellM), cellM, cells, expanded, trackMs: Math.round(trackMs), ms: Math.round(performance.now() - t0) };
   }
 
   return { route };
