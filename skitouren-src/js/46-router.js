@@ -321,7 +321,7 @@ const Router = (() => {
     let blocked = makeBlocked(true);
     const total0 = Math.hypot(gi - si, gj - sj) || 1;
     const NS = N * ND;
-    const closed = new Uint8Array(NS), gc = new Float32Array(NS), parent = new Int32Array(NS), kflag = new Uint8Array(NS);
+    const stepC = new Float32Array(NS), closed = new Uint8Array(NS), gc = new Float32Array(NS), parent = new Int32Array(NS), kflag = new Uint8Array(NS);
     const hc = new Float32Array(N);
     const eg = elev[goal];
     // Zeit eines Schritts von u in Richtung d1 (ohne Richtungswechsel); −1 = nicht möglich (Rand, gesperrt, zu steil)
@@ -358,7 +358,7 @@ const Router = (() => {
       curBl = blocked;
       gc.fill(Infinity); parent.fill(-1); kflag.fill(0); hc.fill(NaN);
       heap = makeHeap(NS);
-      closed.fill(0);
+      closed.fill(0); stepC.fill(NaN);   // stepC: Schrittzeit je (Zelle, Richtung), gilt für alle Zustände der Zelle
       // Heuristik (zulässig und konsistent): Zeit mit Mindest-Horizontallänge max(Luftlinie, Δh / Grenzneigung) und Mindest-Höhengewinn
       const hfn = (k) => {
         let v = hc[k];
@@ -396,7 +396,8 @@ const Router = (() => {
             if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
             const v = u + dOff[d1], s2 = gentle[v] ? v * ND : v * ND + d1;
             if (closed[s2]) continue;
-            const t = stepT(u, ui, uj, d1, eu);
+            let t = stepC[u * ND + d1];
+            if (t !== t) t = stepC[u * ND + d1] = stepT(u, ui, uj, d1, eu);
             if (t < 0) continue;
             const ng = gu + t;
             if (ng < gc[s2]) { gc[s2] = ng; parent[s2] = s; kflag[s2] = 0; heap.push(s2, ng + hW * hfn(v)); }
@@ -431,7 +432,8 @@ const Router = (() => {
           if (vi < 0 || vj < 0 || vi >= W || vj >= H) continue;
           const v = u + dOff[d1], s2 = gentle[v] ? v * ND : v * ND + d1;
           if (closed[s2]) continue;
-          const t = stepT(u, ui, uj, d1, eu);
+          let t = stepC[u * ND + d1];
+          if (t !== t) t = stepC[u * ND + d1] = stepT(u, ui, uj, d1, eu);
           if (t < 0) continue;
           const ng = gu + t + turnTab[d0 * ND + d1];
           if (ng < gc[s2]) { gc[s2] = ng; parent[s2] = s; kflag[s2] = 0; heap.push(s2, ng + hW * hfn(v)); }
