@@ -215,6 +215,11 @@ Detail (69) und Route planen (70) rufen `build`/`html` auf und verdrahten das An
 `View3D.open({line, samples?, cruxes?, name?})`, `close()`, `isOpen()`. Vollbild-Overlay (`position: fixed`, im iframe der App über dem Inhalt unter der Kopfzeile) mit Schliessen-Kreuz, Kompass (`Icons.ui('compass')`), Ebenen (Karte, Luftbild, Hangneigung), Abflug (`Abfliegen`, 1×/2×/4×) und Profilstreifen (ziehen setzt die Position).
 CesiumJS (`CFG.view3d.cesium`) wird erst beim ersten Öffnen nachgeladen (nicht Teil der Datei; Fehler → «Erneut versuchen»); Gelände swisstopo Terrain Service (Quantized Mesh), Bilder `CFG.wmts` – kein Token. Alle Konstanten in `CFG.view3d`. Ausserhalb der Schweiz und ohne WebGL: Hinweis statt Ansicht.
 Nur ein `history`-Eintrag (Browser-Zurück schliesst). Schlüsselstellen mit `lat, lon, n, zone, maxSteep` als nummerierte Marker (Farbe nach Ampel).
+**Leistung (Handy):** Profil `CFG.view3d.profile.mobile|desktop` – «mobil» bei `(pointer: coarse)` und kürzerer Bildschirmseite ≤ `mobileMaxPx` oder `navigator.deviceMemory` ≤ `lowMemGb` (kein User-Agent); Klasse `v3d-mobile|v3d-desktop` am Overlay.
+Je Profil: `dpr` (wirksames Pixelverhältnis; Cesium rechnet `devicePixelRatio × resolutionScale`, daher `resolutionScale = min(dpr, prf.dpr) / dpr`), `sse`, `cache` (tileCacheSize), `msaa`, `flyFps` (Abflug gedrosselt), `normals` (Geländenormalen nur mit Beleuchtung nötig).
+Gezeichnet wird nur auf Anforderung (`requestRenderMode`; jede Änderung ruft `render()`), FXAA aus, Linie mit `simplifyM` vereinfacht (an das Gelände geklemmt), ausgeblendete Ebenen werden entfernt statt verborgen, kein `backdrop-filter` über der Szene.
+Schliessen: `freeViewer` zerstört den Viewer, gibt den WebGL-Kontext frei (`WEBGL_lose_context`, Zeichenfläche 1×1) und entfernt alle Listener; die WebGL-Prüfung läuft einmal und gibt ihren Prüfkontext frei.
+`webglcontextlost` und `scene.renderError` → Meldung mit «Neu laden» (baut die Szene neu auf) statt Absturz; im Hintergrund (`visibilitychange`) hält der Abflug an.
 
 ### Check (48-check.js) – Einzelhang-Check einer Schlüsselstelle, ohne DOM
 Planungshilfe nach Merkblatt «Achtung Lawinen!» (SLF/KAT 2022); sie ersetzt die Beurteilung vor Ort nicht. Alle Fragen, Punkte, Texte und Schwellen stehen in `CFG.check` (Gruppen `alarm, hang, trap, cond, party`; Massnahmen verweisen auf `Merkblatt.measures[src][i]`).

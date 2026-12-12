@@ -239,9 +239,17 @@ const CFG = (() => {
         slope: { layer: 'ch.swisstopo-karto.hangneigung', ext: 'png', max: 17, alpha: 0.6 },
       },
       bounds: { w: 5.8, s: 45.7, e: 10.7, n: 47.9 },   // Kartenabdeckung swisstopo (Schweiz mit Rand)
-      sse: 3,              // maximumScreenSpaceError (Handy)
-      maxDpr: 2,           // höchste Auflösungsskala
-      msaa: 2,
+      /* Leistungsprofile: «mobil» bei grobem Zeiger (Finger) und kleinem Bildschirm oder wenig Gerätespeicher, sonst «desktop».
+         dpr = höchstes wirksames Pixelverhältnis der Zeichenfläche (Cesium: Pixel = devicePixelRatio × resolutionScale, daher auf diesen Wert begrenzt),
+         sse = maximumScreenSpaceError (CSS-Pixel, höher = weniger Kacheln), cache = tileCacheSize, msaa = Kantenglättung (1 = aus),
+         flyFps = höchste Bildrate beim Abfliegen (0 = jedes Bild), normals = Normalen des Geländes laden (nur nötig mit Beleuchtung) */
+      profile: {
+        mobile: { dpr: 2, sse: 3, cache: 60, msaa: 1, flyFps: 30, normals: false },
+        desktop: { dpr: 2, sse: 3, cache: 120, msaa: 2, flyFps: 0, normals: false },
+        mobileMaxPx: 1024,   // kürzere Bildschirmseite (CSS-Pixel), bis zu der ein Gerät mit Fingerbedienung als «mobil» gilt
+        lowMemGb: 4,         // navigator.deviceMemory bis zu diesem Wert gilt immer als «mobil»
+      },
+      simplifyM: 1.5,      // Linie im 3D vereinfachen: höchste seitliche Abweichung (m); weniger Stützpunkte der an das Gelände geklemmten Linie
       stepM: 25,           // Abstand der Profilpunkte, falls die Linie erst abgetastet werden muss
       liftM: 3,            // Erhöhung der Linie über dem Gelände (nur ohne Bodenklemmung)
       clamp: true,         // Linie an das Gelände klemmen (sonst Höhen aus den Profilpunkten + liftM)

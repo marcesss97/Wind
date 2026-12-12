@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.18 · 12.12.2026">
+<meta name="windsack-version" content="16.19 · 12.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2873,6 +2873,48 @@ details .as-desc { margin-top: 6px; }
 .bl-g summary span { display: flex; flex-direction: column; min-width: 0; }
 .bl-g summary small { font-size: 12.5px; color: var(--muted); }
 .bl-g[open] summary { margin-bottom: 6px; }
+/* ── 3D-Ansicht der Karte (open3d): Vollbild über der App, Bedienung wie die Kartenknöpfe ── */
+html.k3d-on, html.k3d-on body { overflow: hidden; overscroll-behavior: none; }
+html.k3d-on #app { visibility: hidden; } /* Karte darunter nicht mitzeichnen */
+.k3d { position: fixed; inset: 0; z-index: 6000; background: var(--bg); color: var(--ink); font-family: var(--font-ui); touch-action: none; overscroll-behavior: none; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.k3d-stage { position: absolute; inset: 0; }
+.k3d-stage .cesium-widget, .k3d-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.k3d-stage .cesium-widget-credits { display: none; }
+.k3d-top { position: absolute; z-index: 3; top: calc(var(--safe-t) + 10px); left: calc(var(--safe-l) + 12px); right: calc(var(--safe-r) + 12px); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.k3d-top > * { pointer-events: auto; }
+.k3d-b { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); box-shadow: var(--float); display: grid; place-items: center; }
+.k3d-b:active { transform: scale(0.95); }
+.k3d-b svg { width: 26px; height: 26px; display: block; }
+.k3d-2d { font: 700 15px/1 var(--font-ui); color: var(--acc); }
+.k3d-needle { transition: none; }
+.k3d-seg { flex: 1 1 auto; min-width: 0; max-width: 340px; margin: 0 auto; display: flex; gap: 2px; padding: 3px; border-radius: 14px; border: 1px solid var(--hair); background: var(--surface); box-shadow: var(--float); }
+.k3d-seg button { flex: 1 1 0; min-width: 0; height: 38px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font: 600 14px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3d-seg button[aria-checked="true"] { background: var(--acc); color: #fff; }
+.k3d-bot { position: absolute; z-index: 3; left: calc(var(--safe-l) + 12px); right: calc(var(--safe-r) + 12px); bottom: calc(var(--safe-b) + 12px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.k3d-bot > * { pointer-events: auto; }
+.k3d-chip { height: 36px; max-width: 60%; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); box-shadow: var(--float); font: 600 13.5px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3d-chip[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+.k3d-load, .k3d-note { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 5px 11px; border-radius: 10px; background: var(--surface); color: var(--ink-2); box-shadow: var(--float); font-size: 12.5px; line-height: 1.3; }
+.k3d-load[hidden], .k3d-note[hidden], .k3d-chip[hidden] { display: none; }
+.k3d-load .k3d-spin { width: 14px; height: 14px; border-width: 2px; }
+.k3d-attr { margin-left: auto; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.72); color: #333; font-size: 10.5px; pointer-events: none; }
+.k3d-state { position: absolute; z-index: 2; inset: 0; padding: 0 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--bg); text-align: center; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.k3d-state[hidden] { display: none; }
+.k3d-state p { margin: 0; max-width: 320px; }
+.k3d-state.err p { color: var(--ink); }
+.k3d-acts { display: flex; gap: 10px; }
+.k3d-acts .btn { min-height: 44px; padding: 0 16px; }
+.k3d-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--hair-strong); border-top-color: var(--acc); animation: k3d-rot 0.9s linear infinite; flex: none; }
+@keyframes k3d-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .k3d-spin { animation-duration: 3s; } }
+/* Eintrag im Ebenen-Blatt */
+.k3d-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 14px; background: var(--surface-2); color: var(--ink); text-align: left; font: inherit; }
+.k3d-open:active { background: var(--hair); }
+.k3d-open > svg:first-child { width: 30px; height: 30px; flex: none; color: var(--acc); }
+.k3d-open > svg:last-child { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.k3d-open span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.k3d-open b { font-size: 15.5px; font-weight: 650; }
+.k3d-open small { font-size: 12.5px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -9826,7 +9868,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.18 · 12.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.19 · 12.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -9932,11 +9974,28 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   /* ───── swisstopo-Karte: Hintergründe und Ebenen (map.geo.admin.ch) ───── */
   const API3 = 'https://api3.geo.admin.ch/rest/services/';
   const KBASES = {
-    farbe: { name: 'Landeskarte', id: 'ch.swisstopo.pixelkarte-farbe', ext: 'jpeg', max: 18 },
-    grau: { name: 'Grau', id: 'ch.swisstopo.pixelkarte-grau', ext: 'jpeg', max: 18 },
-    winter: { name: 'Winter', id: 'ch.swisstopo.pixelkarte-farbe-winter', ext: 'jpeg', max: 18 },
-    luftbild: { name: 'Luftbild', id: 'ch.swisstopo.swissimage', ext: 'jpeg', max: 19 },
+    farbe: { name: 'Landeskarte', id: 'ch.swisstopo.pixelkarte-farbe', ext: 'jpeg' },
+    grau: { name: 'Grau', id: 'ch.swisstopo.pixelkarte-grau', ext: 'jpeg' },
+    winter: { name: 'Winter', id: 'ch.swisstopo.pixelkarte-farbe-winter', ext: 'jpeg' },
+    luftbild: { name: 'Luftbild', id: 'ch.swisstopo.swissimage', ext: 'jpeg' },
   };
+  /* Feinste Kachelstufe, die es je Ebene wirklich gibt (Web-Mercator). Darüber vergrössert Leaflet die letzten Kacheln
+     (maxNativeZoom) – die Ebene bleibt bis zum grössten Zoom der Karte sichtbar. Vorher galt für alle swisstopo-Ebenen 18:
+     Ebenen mit Stufe 17 (16) bekamen ab Zoom 17,5 (16,5) nur Fehler (HTTP 400) und verschwanden.
+     Quelle swisstopo: WMTSCapabilities EPSG/3857 (TileMatrixSet «3857_NN» = Stufen 0–NN), Stand 12.2026, mit Probeabrufen
+     bestätigt. SLF: Probeabrufe (Stufe 17 → 404, obwohl die Capabilities bis 21 reichen). Skitourenguru: laut Anbieter 9–15.
+     WMS-Ebenen (wms: true) kennen keine Stufen: Sie haben keine Massstabsgrenze (keine Min/MaxScaleDenominator). */
+  const MAXN = {
+    'ch.swisstopo.pixelkarte-farbe': 19, 'ch.swisstopo.pixelkarte-grau': 19, 'ch.swisstopo.pixelkarte-farbe-winter': 19,
+    'ch.swisstopo.swissimage': 20,
+    'ch.swisstopo.swisstlm3d-wanderwege': 18, 'ch.astra.winterwanderwege': 17, 'ch.astra.schneeschuhwanderwege': 17,
+    'ch.swisstopo-karto.skitouren': 17, 'ch.swisstopo-karto.schneeschuhrouten': 17, 'ch.swisstopo.hangneigung-ueber_30': 17,
+    'ch.bafu.wrz-wildruhezonen_portal': 18, 'ch.bafu.bundesinventare-jagdbanngebiete': 18, 'ch.swisstopo.geologie-geocover': 16,
+    'ch.bazl.luftraeume-kontrollzonen': 18, 'ch.bazl.luftraeume-nahkontrollbezirke': 18,
+    'ch.slf.terrainclassification-hom': 16, 'ch.slf.terrainclassification-hybr': 16, 'sg-corridors': 15,
+  };
+  const KMAXZ = 19; // höchster Zoom, bis zu dem jede Ebene gezeichnet wird (Karte selbst: bis 18, setMapMode)
+  const maxN = (id) => MAXN[id] ?? 17;
   // Ebenen-Typen: (ohne) = swisstopo-WMTS (PNG, Rückfall auf WMS) · xyz = fremde Kacheln (url) · huts = Hütten aus OpenStreetMap
   //               quake = Erdbeben (SED) · alert = Gebiete der Alertswiss-Meldungen.
   //               Schnee, Lawinenbulletin, SLF-Messnetz und Lawinengelände: Blatt «Schnee & Lawinen».
@@ -9954,7 +10013,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     { g: 'Winter: Gelände & Wildschutz', id: 'ch.swisstopo.hangneigung-ueber_30', name: 'Hangneigungsklassen ab 30°', short: 'Hangneigung', src: 'swisstopo', op: 0.65 },
     { g: 'Winter: Gelände & Wildschutz', id: 'ch.bafu.wrz-wildruhezonen_portal', name: 'Wildruhezonen', src: 'BAFU / Kantone', op: 0.8 },
     { g: 'Winter: Gelände & Wildschutz', id: 'ch.bafu.bundesinventare-jagdbanngebiete', name: 'Wildtierschutzgebiete (Jagdbanngebiete)', short: 'Jagdbanngebiete', src: 'BAFU', op: 0.7 },
-    { g: 'Winter: Gelände & Wildschutz', id: 'sg-corridors', type: 'xyz', url: SG_TILES('CH_SG_CORRIDORS'), minZ: 9, maxN: 15, quiet: true, leg: 'sg', name: 'Skitourenguru: Skitouren-Korridore', short: 'Skitourenguru', src: 'Skitourenguru · automatisch erzeugte Skitouren, ab Zoom 9', op: 0.85 },
+    { g: 'Winter: Gelände & Wildschutz', id: 'sg-corridors', type: 'xyz', url: SG_TILES('CH_SG_CORRIDORS'), minZ: 9, quiet: true, leg: 'sg', name: 'Skitourenguru: Skitouren-Korridore', short: 'Skitourenguru', src: 'Skitourenguru · automatisch erzeugte Skitouren, ab Zoom 9', op: 0.85 },
     { g: 'Naturgefahren', id: 'quakes', type: 'quake', name: 'Erdbeben (30 Tage)', short: 'Erdbeben', src: 'Schweizerischer Erdbebendienst SED · ab Magnitude 1' },
     { g: 'Naturgefahren', id: 'alerts', type: 'alert', name: 'Alertswiss: betroffene Gebiete', short: 'Alertswiss', src: 'Alertswiss · Gebiete der aktuellen Meldungen von Bund und Kantonen' },
     { g: 'Gelände & Geologie', id: 'ch.swisstopo.geologie-geocover', name: 'GeoCover – geologische Vektordaten', short: 'GeoCover', src: 'swisstopo', op: 0.7 },
@@ -10905,7 +10964,9 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       const b = KBASES[key];
       // Scharfes Kartenbild: auf hochauflösenden Bildschirmen holt Leaflet die nächstfeinere Stufe und zeigt sie in halber
       // Grösse (detectRetina) – ein Kartenpunkt auf mindestens zwei Gerätepunkte, wie in einer Karten-App
-      baseLayer = L.tileLayer(WMTS(b.id, b.ext), { maxZoom: 19, maxNativeZoom: b.max - (L.Browser.retina ? 1 : 0), detectRetina: true, keepBuffer: 2, className: 'base-tiles', zIndex: 1 });
+      // detectRetina zählt maxZoom und die Stufe der Kacheln um eins zurück (zoomOffset +1): darum hier je eins mehr
+      const r = L.Browser.retina ? 1 : 0;
+      baseLayer = L.tileLayer(WMTS(b.id, b.ext), { maxZoom: KMAXZ + r, maxNativeZoom: maxN(b.id) - r, detectRetina: true, keepBuffer: 2, className: 'base-tiles', zIndex: 1 });
       map.removeLayer(chLine);
     }
     baseLayer.addTo(map);
@@ -16472,7 +16533,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   // Kachel-Ebene (WMTS/PNG); fällt nach wiederholten Fehlern auf den WMS-Dienst zurück
   function wmsOverlay(d, z) {
     let ok = 0, bad = 0, told = false;
-    const w = L.tileLayer.wms('https://wms.geo.admin.ch/?', { layers: d.id, format: 'image/png', transparent: true, version: '1.3.0', opacity: opOf(d), zIndex: 10 + z, maxZoom: 19 });
+    const w = L.tileLayer.wms('https://wms.geo.admin.ch/?', { layers: d.id, format: 'image/png', transparent: true, version: '1.3.0', opacity: opOf(d), zIndex: 10 + z, maxZoom: KMAXZ });
     w.on('tileload', () => { ok++; });
     w.on('tileerror', () => { bad++; if (!told && ok === 0 && bad >= 6) { told = true; toast(`${d.name}: zurzeit nicht verfügbar`, 3500); } });
     return w;
@@ -16480,7 +16541,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   function tileOverlay(d, z) {
     if (d.wms) return wmsOverlay(d, z);
     let ok = 0, bad = 0, swapped = false;
-    const opts = { opacity: opOf(d), maxZoom: 19, maxNativeZoom: 18, zIndex: 10 + z, className: 'ov-tiles', keepBuffer: 2 };
+    const opts = { opacity: opOf(d), maxZoom: KMAXZ, maxNativeZoom: maxN(d.id), zIndex: 10 + z, className: 'ov-tiles', keepBuffer: 2 };
     const t = L.tileLayer(WMTS(d.id, 'png'), opts);
     t.on('tileload', () => { ok++; });
     t.on('tileerror', () => {
@@ -16495,11 +16556,11 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     });
     return t;
   }
-  // Fremde Kacheln (z. B. SLF-Lawinengelände, Skitourenguru; Web-Mercator). minZ/maxN: Zoombereich des Dienstes;
+  // Fremde Kacheln (z. B. SLF-Lawinengelände, Skitourenguru; Web-Mercator). minZ: kleinster Zoom des Dienstes, feinste Stufe: MAXN;
   // quiet: Dienste ohne Kacheln für leere Gebiete melden sich erst nach vielen Fehlern
   function xyzOverlay(d, z) {
     let ok = 0, bad = 0, told = false;
-    const t = L.tileLayer(d.url, { opacity: opOf(d), maxZoom: 19, maxNativeZoom: d.maxN || 17, minZoom: d.minZ || 0, zIndex: 10 + z, className: 'ov-tiles', keepBuffer: 2 });
+    const t = L.tileLayer(d.url, { opacity: opOf(d), maxZoom: KMAXZ, maxNativeZoom: maxN(d.id), minZoom: d.minZ || 0, zIndex: 10 + z, className: 'ov-tiles', keepBuffer: 2 });
     t.on('tileload', () => { ok++; });
     t.on('tileerror', () => { bad++; if (!told && ok === 0 && bad >= (d.quiet ? 40 : 6)) { told = true; toast(`${d.name}: zurzeit nicht verfügbar`, 3500); } });
     return t;
@@ -16975,7 +17036,9 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   /* ───── Ebenen-Blatt ───── */
   function openLayers() {
     const thumb = (b) => `https://wmts.geo.admin.ch/1.0.0/${b.id}/default/current/3857/8/133/90.${b.ext}`;
-    let h = '<h2 class="sheet-t">Kartenebenen</h2><div class="sec-t">Hintergrund</div><div class="lyr-bases">';
+    let h = '<h2 class="sheet-t">Kartenebenen</h2>'
+      + `<button class="k3d-open" type="button" data-k3d-open>${IC.mtn}<span><b>3D-Ansicht</b><small>Gelände mit Luftbild, ab diesem Ausschnitt</small></span>${IC.chevR}</button>`
+      + '<div class="sec-t">Hintergrund</div><div class="lyr-bases">';
     for (const [k, b] of Object.entries(KBASES)) h += `<button class="lyr-base" data-base="${k}" aria-pressed="${S.karteBase === k}"><img src="${thumb(b)}" alt="" loading="lazy"><span>${esc(b.name)}</span></button>`;
     h += '</div>';
     let g = '';
@@ -16994,6 +17057,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     });
     h += '<p class="note">Lawinenbulletin, SLF-Messwerte, Schneehöhen und Lawinengelände findest du im Blatt «Schnee & Lawinen».</p><p class="note">Quellen: swisstopo, BAFU, BAZL, ASTRA (map.geo.admin.ch), SAC, OpenStreetMap, SED.</p>';
     const inner = openSheet(h, { cls: 'layers', label: 'Kartenebenen' });
+    inner.querySelector('[data-k3d-open]').addEventListener('click', () => { closeSheet(); open3d(); });
     inner.querySelectorAll('[data-base]').forEach((b) => b.addEventListener('click', () => {
       S.karteBase = b.dataset.base; store.set('karteBase', S.karteBase);
       inner.querySelectorAll('[data-base]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -17016,6 +17080,307 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
         void d;
       });
     });
+  }
+
+  /* ───── 3D-Ansicht der Karte (CesiumJS, swisstopo-Gelände) ─────
+     Vollbild über der Karte; CesiumJS wird erst beim ersten Öffnen nachgeladen (jsDelivr). Gelände: swisstopo Terrain
+     Service (Quantized Mesh), Bilder: swisstopo WMTS (SWISSIMAGE, Winterkarte oder die gewählte Grundkarte) und die
+     zugeschalteten Ebenen darüber. Kein Cesium-Ion, kein Token. Ein Winter-Luftbild bietet swisstopo nicht an (WMTS- und
+     WMS-Capabilities, Stand 12.2026): «Winter» zeigt darum die Landeskarte Winter.
+     Handy zuerst: nur zeichnen, wenn sich etwas ändert (requestRenderMode), Pixeldichte begrenzt, wenige Kacheln im
+     Speicher, keine Atmosphäre, Schatten, Kantenglättung oder Gebäude; beim Schliessen wird der WebGL-Kontext freigegeben. */
+  const K3D = {
+    lib: 'https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/',
+    terrain: 'https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/',
+    rect: [5.140242, 45.398181, 11.47757, 48.230651], // WGS84BoundingBox der swisstopo-WMTS-Ebenen (Capabilities)
+    bases: {
+      foto: { id: 'ch.swisstopo.swissimage', ext: 'jpeg', label: 'Luftbild' },
+      winter: { id: 'ch.swisstopo.pixelkarte-farbe-winter', ext: 'jpeg', label: 'Winter', aria: 'Winterkarte' },
+      karte: { label: 'Karte' }, // gewählte Grundkarte der 2D-Karte (Relief «hell» → Landeskarte)
+    },
+    /* Leistungsprofile. dpr: höchste Pixeldichte der Zeichenfläche · sse: maximumScreenSpaceError (CSS-Pixel; höher =
+       gröbere, weniger Kacheln) · cache: tileCacheSize · fps: Bildrate beim Bewegen (0 = Bildschirmrate) · desc:
+       loadingDescendantLimit · tilt: grösste Neigung aus der Senkrechten (flacher Blick zum Horizont lädt sehr viele Kacheln) */
+    prof: {
+      mobile: { dpr: 1.5, sse: 3, cache: 90, fps: 30, desc: 10, tilt: 72 },
+      desktop: { dpr: 2, sse: 2, cache: 200, fps: 0, desc: 20, tilt: 80 },
+    },
+    pitch: -45, minDist: 120, maxDist: 90000, minRange: 600,
+  };
+  let K3S = null, k3dLoad = null, k3dSeq = 0;
+  const k3dMobile = () => (touchUi && Math.min(screen.width, screen.height) <= 1024) || (navigator.deviceMemory || 8) <= 4;
+  function k3dWebgl() {
+    try {
+      const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
+      if (!g) return false;
+      const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); // Testkontext sofort freigeben
+      return true;
+    } catch { return false; }
+  }
+  function k3dLib() {
+    if (window.Cesium) return Promise.resolve(window.Cesium);
+    if (k3dLoad) return k3dLoad;
+    window.CESIUM_BASE_URL = K3D.lib; // Worker und Hilfsdateien von dort
+    k3dLoad = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = K3D.lib + 'Cesium.js'; sc.async = true; sc.crossOrigin = 'anonymous';
+      sc.onload = () => (window.Cesium ? res(window.Cesium) : rej(new Error('3D-Bibliothek unvollständig geladen')));
+      sc.onerror = () => { sc.remove(); rej(new Error('3D-Bibliothek konnte nicht geladen werden (Netz?)')); };
+      document.head.appendChild(sc);
+    });
+    k3dLoad.catch(() => { k3dLoad = null; });
+    return k3dLoad;
+  }
+  // Bildquelle einer Grundkarte der 3D-Ansicht: { url, max, alpha }
+  function k3dBaseSrc(key) {
+    let b = K3D.bases[key];
+    if (key === 'karte') { const kb = KBASES[S.karteBase]; b = kb && S.karteBase !== 'luftbild' && S.karteBase !== 'winter' ? kb : KBASES.farbe; }
+    return { url: WMTS(b.id, b.ext), max: maxN(b.id), alpha: b.ext === 'png' };
+  }
+  function k3dProv(C, url, max, alpha, min = 0) {
+    return new C.UrlTemplateImageryProvider({ url, maximumLevel: max, minimumLevel: min, rectangle: C.Rectangle.fromDegrees(...K3D.rect), credit: '', hasAlphaChannel: alpha });
+  }
+  const k3dRender = () => { const s = K3S; if (s && s.w && !s.w.isDestroyed()) s.w.scene.requestRender(); };
+  function k3dState(msg, { err = false, spin = false } = {}) {
+    const st = $('.k3d-state', K3S.el);
+    st.hidden = !msg;
+    if (!msg) { st.innerHTML = ''; return; }
+    st.className = 'k3d-state' + (err ? ' err' : '');
+    st.innerHTML = `${spin ? '<i class="k3d-spin" aria-hidden="true"></i>' : ''}<p>${esc(msg)}</p>`
+      + (err ? '<div class="k3d-acts"><button class="btn" type="button" data-k3d="close">Zur 2D-Karte</button><button class="btn primary" type="button" data-k3d="retry">Erneut versuchen</button></div>' : '');
+  }
+  function k3dNote(msg, ms = 0) {
+    const n = $('.k3d-note', K3S.el);
+    clearTimeout(K3S.noteT);
+    n.textContent = msg || ''; n.hidden = !msg;
+    if (msg && ms) K3S.noteT = setTimeout(() => { if (K3S) n.hidden = true; }, ms);
+  }
+  // Grundbild wechseln: das bisherige wird ganz entfernt (nicht nur versteckt) – seine Texturen belegen sonst weiter Speicher
+  function k3dSetBase(key) {
+    const s = K3S;
+    if (!K3D.bases[key]) key = 'foto';
+    s.base = key; store.set('k3dBase', key);
+    s.el.querySelectorAll('[data-k3d-base]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.k3dBase === key)));
+    if (!s.w) return;
+    const C = s.C, il = s.w.imageryLayers;
+    if (s.baseLayer) il.remove(s.baseLayer, true);
+    const src = k3dBaseSrc(key);
+    s.baseLayer = il.addImageryProvider(k3dProv(C, src.url, src.max, src.alpha), 0);
+    if (key === 'winter') k3dNote('Winterkarte: swisstopo bietet kein Winter-Luftbild an.', 4500);
+    k3dRender();
+  }
+  // Zugeschaltete Ebenen der 2D-Karte als Bildschichten über dem Gelände (Punkte wie Hütten oder Erdbeben nur in 2D)
+  function k3dOverlays() {
+    const s = K3S, C = s.C, il = s.w.imageryLayers;
+    s.ov = [];
+    for (const d of KLAYERS) {
+      if (!S.karteOn.has(d.id) || K_POINTS.has(d.type)) continue;
+      let prov;
+      if (d.type === 'xyz') prov = k3dProv(C, d.url, maxN(d.id), true, d.minZ || 0);
+      else if (d.wms) prov = new C.WebMapServiceImageryProvider({ url: 'https://wms.geo.admin.ch/', layers: d.id, parameters: { format: 'image/png', transparent: true }, tilingScheme: new C.WebMercatorTilingScheme(), rectangle: C.Rectangle.fromDegrees(...K3D.rect), maximumLevel: 18, credit: '' });
+      else prov = k3dProv(C, WMTS(d.id, 'png'), maxN(d.id), true);
+      const l = il.addImageryProvider(prov);
+      l.alpha = opOf(d);
+      s.ov.push({ d, l });
+    }
+    const pts = KLAYERS.filter((d) => S.karteOn.has(d.id) && K_POINTS.has(d.type)).length;
+    const chip = $('[data-k3d="ov"]', s.el);
+    chip.hidden = !s.ov.length;
+    chip.textContent = s.ov.length === 1 ? (s.ov[0].d.short || s.ov[0].d.name) : `${s.ov.length} Ebenen`;
+    chip.setAttribute('aria-pressed', 'true');
+    if (pts) k3dNote('Hütten, Erdbeben und Meldungen zeigt nur die 2D-Karte.', 4000);
+  }
+  // Ausschnitt der 2D-Karte ↔ Kamera: Kartenmassstab in der Bildmitte = Abstand Kamera–Boden (Blickwinkel 60° über die längere Seite)
+  const k3dMpp = (lat, z) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
+  function k3dRange(lat, z, cv) {
+    const D = Math.max(cv.clientWidth, cv.clientHeight) || 800;
+    return Math.max(K3D.minRange, (k3dMpp(lat, z) * D) / 2 / Math.tan(Math.PI / 6));
+  }
+  function k3dWhere() {
+    const s = K3S, C = s.C, sc = s.w.scene, cam = sc.camera, cv = sc.canvas;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    const ray = cam.getPickRay(new C.Cartesian2(w / 2, h / 2));
+    const hit = ray && sc.globe.pick(ray, sc);
+    let lat, lon, dist;
+    if (hit) { const c = C.Cartographic.fromCartesian(hit); lat = C.Math.toDegrees(c.latitude); lon = C.Math.toDegrees(c.longitude); dist = C.Cartesian3.distance(cam.position, hit); }
+    else { const c = cam.positionCartographic; lat = C.Math.toDegrees(c.latitude); lon = C.Math.toDegrees(c.longitude); dist = c.height * 1.4; }
+    const mpp = (2 * dist * Math.tan(Math.PI / 6)) / (Math.max(w, h) || 800);
+    return { lat, lon, z: clamp(Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180)) / mpp), 6, 18) };
+  }
+  async function k3dGround(C, terrain, lat, lon) {
+    try {
+      const r = await Promise.race([C.sampleTerrainMostDetailed(terrain, [C.Cartographic.fromDegrees(lon, lat)]), new Promise((_, no) => setTimeout(() => no(new Error('Zeit')), 3500))]);
+      if (Number.isFinite(r[0].height)) return r[0].height;
+    } catch { /* weiter ohne Höhe */ }
+    return null;
+  }
+  function k3dNorth() {
+    const s = K3S, C = s.C, sc = s.w.scene, cam = sc.camera, cv = sc.canvas;
+    const ray = cam.getPickRay(new C.Cartesian2(cv.clientWidth / 2, cv.clientHeight / 2));
+    const hit = ray && sc.globe.pick(ray, sc);
+    if (!hit) { cam.flyTo({ destination: cam.position, orientation: { heading: 0, pitch: cam.pitch, roll: 0 }, duration: 0.6 }); return; }
+    cam.flyToBoundingSphere(new C.BoundingSphere(hit, 0), { offset: new C.HeadingPitchRange(0, cam.pitch, C.Cartesian3.distance(cam.position, hit)), duration: 0.6 });
+  }
+
+  async function k3dBuild(id) {
+    const s = K3S, alive = () => K3S === s && s.id === id;
+    k3dState('3D-Ansicht wird geladen …', { spin: true });
+    if (!k3dWebgl()) { k3dState('Dieses Gerät oder dieser Browser unterstützt kein WebGL. Die 3D-Ansicht ist deshalb nicht verfügbar.', { err: true }); $('[data-k3d="retry"]', s.el).remove(); return; }
+    const C = await k3dLib();
+    if (!alive()) return;
+    s.C = C;
+    const P = K3D.prof[k3dMobile() ? 'mobile' : 'desktop'], dpr = window.devicePixelRatio || 1;
+    const stage = $('.k3d-stage', s.el);
+    stage.innerHTML = '';
+    const w = new C.CesiumWidget(stage, {
+      baseLayer: false, skyBox: false, skyAtmosphere: false, scene3DOnly: true, shadows: false, msaaSamples: 1,
+      orderIndependentTranslucency: false, requestRenderMode: true, maximumRenderTimeChange: Infinity,
+      useBrowserRecommendedResolution: false, showRenderLoopErrors: false, creditContainer: document.createElement('div'),
+      contextOptions: { webgl: { alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: 'default' } },
+    });
+    s.w = w;
+    // Cesium zeichnet mit devicePixelRatio × resolutionScale Pixeln: höchstens P.dpr (iPhone 3 → 1.5 = ein Viertel der Pixel)
+    w.resolutionScale = Math.min(dpr, P.dpr) / dpr;
+    if (P.fps) w.targetFrameRate = P.fps;
+    const sc = w.scene, g = sc.globe, cv = sc.canvas;
+    s.lost = (e) => { e.preventDefault(); if (K3S === s) { k3dState('Die 3D-Ansicht wurde vom Browser beendet (zu wenig Grafikspeicher).', { err: true }); } };
+    cv.addEventListener('webglcontextlost', s.lost);
+    const tok = (n, d) => getComputedStyle(s.el).getPropertyValue(n).trim() || d;
+    g.baseColor = C.Color.fromCssColorString(tok('--surface-2', '#eef2f6'));
+    sc.backgroundColor = C.Color.fromCssColorString(tok('--bg', '#10161c'));
+    g.maximumScreenSpaceError = P.sse;
+    g.tileCacheSize = P.cache;
+    g.preloadSiblings = false;        // keine Nachbarkacheln auf Vorrat
+    g.preloadAncestors = true;        // gröbere Stufe bleibt, bis die feine da ist (kein Loch beim Zoomen)
+    g.loadingDescendantLimit = P.desc;
+    g.enableLighting = false; g.showGroundAtmosphere = false; g.showWaterEffect = false; g.depthTestAgainstTerrain = false;
+    if (sc.sun) sc.sun.show = false;
+    if (sc.moon) sc.moon.show = false;
+    sc.highDynamicRange = false;
+    sc.postProcessStages.fxaa.enabled = false;
+    // Nebel unsichtbar, aber seine Auslese bleibt: ferne Kacheln am Horizont werden gröber geladen (weniger Kacheln)
+    sc.fog.enabled = true; sc.fog.renderable = false;
+    const ssc = sc.screenSpaceCameraController;
+    ssc.minimumZoomDistance = K3D.minDist; ssc.maximumZoomDistance = K3D.maxDist;
+    ssc.enableCollisionDetection = true;   // nicht unter das Gelände
+    ssc.maximumTiltAngle = C.Math.toRadians(P.tilt);
+    sc.camera.percentageChanged = 0.02;
+
+    let terrain = null;
+    try { terrain = await C.CesiumTerrainProvider.fromUrl(K3D.terrain, { requestVertexNormals: false, requestWaterMask: false }); sc.terrainProvider = terrain; }
+    catch { k3dNote('Geländemodell nicht erreichbar – flache Darstellung.', 5000); }
+    if (!alive()) return;
+    k3dSetBase(store.get('k3dBase', 'foto'));
+    k3dOverlays();
+
+    // Start: Mitte und Massstab der 2D-Karte, Blick von Süden mit 45° Neigung
+    const c = map.getCenter(), z = map.getZoom();
+    const h0 = terrain ? await k3dGround(C, terrain, c.lat, c.lng) : 0;
+    if (!alive()) return;
+    s.el.dataset.ground = h0 == null ? 'unbekannt' : Math.round(h0); // Bodenhöhe am Start (auch für Tests)
+    const tgt = C.Cartesian3.fromDegrees(c.lng, c.lat, h0 ?? 1200);
+    sc.camera.lookAt(tgt, new C.HeadingPitchRange(0, C.Math.toRadians(K3D.pitch), k3dRange(c.lat, z, cv)));
+    sc.camera.lookAtTransform(C.Matrix4.IDENTITY);
+
+    // Kompass, Ladeanzeige; nach dem ersten Laden Kamera über das Gelände heben, falls ein Hang davor höher ist
+    const needle = $('.k3d-needle', s.el);
+    let lastH = null, first = true;
+    s.offs = [
+      sc.postRender.addEventListener(() => {
+        const hd = Math.round(C.Math.toDegrees(sc.camera.heading));
+        if (hd !== lastH) { lastH = hd; needle.style.transform = `rotate(${-hd}deg)`; }
+      }),
+      g.tileLoadProgressEvent.addEventListener((n) => {
+        if (!K3S || K3S !== s) return;
+        $('.k3d-load', s.el).hidden = n === 0;
+        if (n === 0 && first) {
+          first = false;
+          const cp = sc.camera.positionCartographic, gh = g.getHeight(cp);
+          if (gh != null && cp.height < gh + 80) { sc.camera.setView({ destination: C.Cartesian3.fromRadians(cp.longitude, cp.latitude, gh + 250), orientation: { heading: sc.camera.heading, pitch: sc.camera.pitch, roll: 0 } }); }
+        }
+      }),
+    ];
+    k3dState('');
+    k3dRender();
+  }
+
+  function open3d() {
+    if (K3S) return;
+    const id = ++k3dSeq;
+    const needle = '<svg class="k3d-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 15.2 12H8.8z" fill="#e0342b"/><path d="M12 21.5 8.8 12h6.4z" fill="currentColor" opacity=".55"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
+    const seg = Object.entries(K3D.bases).map(([k, b]) => `<button type="button" role="radio" aria-checked="false" data-k3d-base="${k}"${b.aria ? ` aria-label="${b.aria}"` : ''}>${b.label}</button>`).join('');
+    const el = document.createElement('div');
+    el.className = 'k3d';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '3D-Ansicht');
+    el.innerHTML = `<div class="k3d-stage"></div>
+      <div class="k3d-top">
+        <button class="k3d-b k3d-2d" type="button" data-k3d="close" aria-label="Zurück zur 2D-Karte">2D</button>
+        <div class="k3d-seg" role="radiogroup" aria-label="Bild auf dem Gelände">${seg}</div>
+        <button class="k3d-b" type="button" data-k3d="north" aria-label="Nach Norden ausrichten">${needle}</button>
+      </div>
+      <div class="k3d-bot">
+        <button class="k3d-chip" type="button" data-k3d="ov" aria-pressed="true" hidden></button>
+        <span class="k3d-load" hidden><i class="k3d-spin" aria-hidden="true"></i>Lädt</span>
+        <span class="k3d-note" role="status" hidden></span>
+        <span class="k3d-attr">© swisstopo</span>
+      </div>
+      <div class="k3d-state" role="status" hidden></div>`;
+    K3S = { id, el, w: null, C: null, base: null, baseLayer: null, ov: [], offs: [] };
+    document.body.appendChild(el);
+    document.documentElement.classList.add('k3d-on');
+    el.querySelectorAll('[data-k3d-base]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.k3dBase === store.get('k3dBase', 'foto'))));
+    try { history.pushState({ k3d: 1 }, '', location.href); K3S.pushed = true; } catch { /* Sandbox */ }
+    const s = K3S;
+    s.onPop = () => { if (K3S === s) { s.pushed = false; close3d(); } };
+    s.onKey = (e) => { if (e.key === 'Escape') close3d(); };
+    s.onHash = () => { if (K3S === s) { s.pushed = false; close3d({ keep: true }); } }; // andere Ansicht gewählt: Verlauf nicht zurücksetzen
+    s.onVis = () => { if (s.w && !s.w.isDestroyed()) s.w.useDefaultRenderLoop = !document.hidden; }; // im Hintergrund nichts zeichnen
+    s.noGest = (e) => e.preventDefault(); // iOS: kein Zoomen der Seite mit zwei Fingern
+    window.addEventListener('popstate', s.onPop);
+    window.addEventListener('hashchange', s.onHash);
+    document.addEventListener('keydown', s.onKey);
+    document.addEventListener('visibilitychange', s.onVis);
+    el.addEventListener('gesturestart', s.noGest);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k3d], [data-k3d-base]');
+      if (!b || K3S !== s) return;
+      if (b.dataset.k3dBase) { k3dSetBase(b.dataset.k3dBase); return; }
+      const a = b.dataset.k3d;
+      if (a === 'close') close3d();
+      else if (a === 'north' && s.w) k3dNorth();
+      else if (a === 'ov') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); for (const o of s.ov) o.l.show = on; k3dRender(); }
+      else if (a === 'retry') { k3dFree(s); k3dBuild(s.id).catch((er) => { if (K3S === s) k3dState((er && er.message) || '3D-Ansicht nicht möglich', { err: true }); }); }
+    });
+    k3dBuild(id).catch((er) => { if (K3S === s) k3dState((er && er.message) || '3D-Ansicht nicht möglich', { err: true }); });
+  }
+  // Cesium und WebGL-Kontext vollständig freigeben (iOS: ein zweiter, nicht freigegebener Kontext kostet Hunderte MB)
+  function k3dFree(s) {
+    for (const f of s.offs || []) { try { f(); } catch { /* weg */ } }
+    s.offs = []; s.ov = []; s.baseLayer = null;
+    const w = s.w; s.w = null;
+    if (!w) return;
+    let lose = null, cv = null;
+    try { cv = w.scene.canvas; cv.removeEventListener('webglcontextlost', s.lost); const gl = w.scene.context._gl; lose = gl && gl.getExtension('WEBGL_lose_context'); } catch { /* egal */ }
+    try { if (!w.isDestroyed()) w.destroy(); } catch { /* egal */ }
+    try { if (lose) lose.loseContext(); } catch { /* egal */ }
+    if (cv) { cv.width = 1; cv.height = 1; cv.remove(); }
+  }
+  function close3d({ keep = false } = {}) {
+    const s = K3S;
+    if (!s) return;
+    let at = null;
+    try { if (s.w && !s.w.isDestroyed() && !keep) at = k3dWhere(); } catch { /* ohne Kamera */ }
+    K3S = null;
+    clearTimeout(s.noteT);
+    window.removeEventListener('popstate', s.onPop);
+    window.removeEventListener('hashchange', s.onHash);
+    document.removeEventListener('keydown', s.onKey);
+    document.removeEventListener('visibilitychange', s.onVis);
+    k3dFree(s);
+    s.el.remove();
+    document.documentElement.classList.remove('k3d-on');
+    if (at && S.mode === 'karte') { mapSettle(); map.setView([at.lat, at.lon], at.z, { animate: false }); }
+    if (s.pushed) { try { history.back(); } catch { /* Sandbox */ } }
   }
 
   /* ───── Ortssuche (swisstopo) ───── */

@@ -2,7 +2,10 @@
    Vollbild-Overlay über dem Planer. CesiumJS wird erst beim ersten Öffnen nachgeladen (nicht Teil der Datei).
    Gelände: swisstopo Terrain Service (Quantized Mesh), Bilder: swisstopo WMTS. Kein Cesium-Ion, kein Token.
    API: View3D.open({line, samples?, cruxes?, name?}), View3D.close(), View3D.isOpen().
-   Konstanten in CFG.view3d (K), Farben nur aus Tokens und CFG.risk. */
+   Konstanten in CFG.view3d (K), Farben nur aus Tokens und CFG.risk.
+   Leistung (Handy): Profil «mobil»/«desktop» (K.profile), Zeichnen nur auf Anforderung (requestRenderMode), Pixelverhältnis begrenzt,
+   Abflug mit gedrosselter Bildrate, Linie vereinfacht, verborgene Ebenen entfernt, WebGL-Kontext beim Schliessen freigegeben,
+   Kontextverlust → Meldung mit «Neu laden» statt Absturz. */
 const View3D = (() => {
   const K = CFG.view3d;
 
@@ -11,7 +14,29 @@ const View3D = (() => {
   let seq = 0;
 
   const tok = (el, n) => getComputedStyle(el).getPropertyValue(n).trim();
-  const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+  // WebGL-Prüfung einmal; den Prüfkontext sofort freigeben (iOS erlaubt nur wenige gleichzeitige WebGL-Kontexte)
+  let glOk = null;
+  const webgl = () => {
+    if (glOk != null) return glOk;
+    try {
+      const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
+      glOk = !!g;
+      if (g) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+    } catch { glOk = false; }
+    return glOk;
+  };
+  // Leistungsprofil: «mobil» bei Fingerbedienung und kleinem Bildschirm oder wenig Gerätespeicher (nicht nach User-Agent)
+  let prof = null;
+  function profile() {
+    if (prof) return prof;
+    const P = K.profile, mq = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+    const short = Math.min(screen.width || innerWidth, screen.height || innerHeight);
+    const mem = navigator.deviceMemory;
+    const mobile = (mq('(pointer: coarse)') && short <= P.mobileMaxPx) || (mem != null && mem <= P.lowMemGb);
+    prof = { ...(mobile ? P.mobile : P.desktop), key: mobile ? 'mobile' : 'desktop' };
+    return prof;
+  }
+  const dprCap = () => Math.min(window.devicePixelRatio || 1, profile().dpr);
   const inCH = (p) => p.lat >= K.bounds.s && p.lat <= K.bounds.n && p.lon >= K.bounds.w && p.lon <= K.bounds.e;
   const angDiff = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
 
@@ -61,9 +86,31 @@ const View3D = (() => {
     return out.filter((r) => r.pts.length > 1);
   }
 
+  // Linie vereinfachen (Douglas-Peucker, Abweichung ≤ tolM): an das Gelände geklemmte Linien kosten je Stützpunkt; Endpunkte bleiben
+  function simplify(list, tolM) {
+    if (!tolM || list.length < 3) return list;
+    const lat0 = list[0].lat * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110540;
+    const xy = list.map((p) => [p.lon * kx, p.lat * ky]);
+    const keep = new Uint8Array(list.length); keep[0] = keep[list.length - 1] = 1;
+    const stack = [[0, list.length - 1]], t2 = tolM * tolM;
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      const [ax, ay] = xy[a], dx = xy[b][0] - ax, dy = xy[b][1] - ay, L = dx * dx + dy * dy;
+      let mi = -1, md = t2;
+      for (let i = a + 1; i < b; i++) {
+        const px = xy[i][0] - ax, py = xy[i][1] - ay;
+        const f = L ? Math.max(0, Math.min(1, (px * dx + py * dy) / L)) : 0;
+        const ex = px - f * dx, ey = py - f * dy, d = ex * ex + ey * ey;
+        if (d > md) { md = d; mi = i; }
+      }
+      if (mi > 0) { keep[mi] = 1; stack.push([a, mi], [mi, b]); }
+    }
+    return list.filter((_, i) => keep[i]);
+  }
+
   /* ── Marker als Canvas (Pixelverhältnis berücksichtigt) ── */
   function canvasFor(w, h) {
-    const r = Math.min(window.devicePixelRatio || 1, K.maxDpr);
+    const r = dprCap();
     const c = document.createElement('canvas');
     c.width = Math.ceil(w * r); c.height = Math.ceil(h * r);
     const g = c.getContext('2d'); g.scale(r, r);
@@ -126,11 +173,13 @@ const View3D = (() => {
     return el;
   }
 
-  function showState(msg, { err = false, retry = false, spinner = false } = {}) {
+  function showState(msg, { err = false, retry = false, reload = false, spinner = false } = {}) {
     const st = U.$('.v3d-state', S.el);
     if (!msg) { st.hidden = true; st.innerHTML = ''; return; }
     st.hidden = false; st.className = 'v3d-state' + (err ? ' err' : '');
-    st.innerHTML = `${spinner ? '<i class="v3d-spin" aria-hidden="true"></i>' : ''}<p>${U.esc(msg)}</p>${retry ? '<button class="btn btn-primary" type="button" data-act="retry">Erneut versuchen</button>' : ''}`;
+    const btn = reload ? '<button class="btn btn-primary" type="button" data-act="retry">Neu laden</button>'
+      : retry ? '<button class="btn btn-primary" type="button" data-act="retry">Erneut versuchen</button>' : '';
+    st.innerHTML = `${spinner ? '<i class="v3d-spin" aria-hidden="true"></i>' : ''}<p>${U.esc(msg)}</p>${btn}`;
   }
   function note(msg) {
     const n = U.$('.v3d-info', S.el);
@@ -157,12 +206,12 @@ const View3D = (() => {
 
   function paintMarker() {
     const f = S.total ? S.d / S.total : 0;
-    U.$('.v3d-mark', S.el).style.left = (f * 100) + '%';
+    S.markEl.style.left = (f * 100) + '%';
     const p = at(S.d);
     const z = p.zone == null ? '' : ` · ${CFG.labels.zone[Math.min(2, p.zone)]}`;
-    U.$('.v3d-pos', S.el).textContent = `${U.fmt.km(S.d)} von ${U.fmt.km(S.total)} · ${U.fmt.m(p.elev)}${z}`;
-    const dotE = S.dot;
-    if (dotE) { dotE.position = S.C.Cartesian3.fromDegrees(p.lon, p.lat, p.elev + K.liftM); }
+    const txt = `${U.fmt.km(S.d)} von ${U.fmt.km(S.total)} · ${U.fmt.m(p.elev)}${z}`;
+    if (txt !== S.posTxt) { S.posTxt = txt; S.posEl.textContent = txt; }   // nur bei Änderung (Abflug: jedes Bild)
+    if (S.dotPos) S.dotPos.setValue(S.C.Cartesian3.fromDegrees(p.lon, p.lat, p.elev + K.liftM, undefined, S.dotXyz));
   }
 
   /* ── Kamera ── */
@@ -214,13 +263,16 @@ const View3D = (() => {
     S.playing = false; cancelAnimationFrame(S.raf);
     U.$('.v3d-play', S.el).textContent = S.d >= S.total - 1 ? 'Nochmals' : 'Abfliegen';
   }
+  // Abflug: ein Schritt je Bild des Browsers, auf dem Handy höchstens prf.flyFps Bilder/s (jeder Schritt zeichnet die Szene neu)
   function tick(t) {
     if (!S || !S.playing) return;
+    S.raf = requestAnimationFrame(tick);
+    const fps = S.prf.flyFps;
+    if (fps && S.last != null && t - S.last < 1000 / fps - 2) return;
     const dt = S.last == null ? 0 : Math.min((t - S.last) / 1000, K.fly.maxDt);
     S.last = t;
     setPos(S.d + K.fly.speedMps * S.speed * dt, { smooth: true, dt: S.hdg == null ? null : dt });
-    if (S.d >= S.total) { pause(); return; }
-    S.raf = requestAnimationFrame(tick);
+    if (S.d >= S.total) pause();
   }
 
   function north() {
@@ -244,6 +296,8 @@ const View3D = (() => {
   }
 
   /* ── Ebenen ── */
+  // Ebenen werden beim Ausblenden entfernt (nicht nur verborgen): sonst bleiben ihre Bilder in allen zwischengespeicherten Kacheln im Grafikspeicher
+  function dropLayer(k) { const l = S.layers[k]; if (!l) return; S.layers[k] = null; try { S.viewer.imageryLayers.remove(l, true); } catch { /* weg */ } }
   function imagery(key) {
     const { C, viewer } = S, L = K.layers[key];
     const prov = new C.UrlTemplateImageryProvider({
@@ -258,7 +312,7 @@ const View3D = (() => {
     S.base = key;
     for (const k of ['karte', 'foto']) {
       if (k === key && !S.layers[k]) { S.layers[k] = imagery(k); S.viewer.imageryLayers.lowerToBottom(S.layers[k]); }
-      if (S.layers[k]) S.layers[k].show = k === key;
+      if (k !== key) dropLayer(k);
     }
     U.store.set('view3d.base', key);
     render();
@@ -266,7 +320,7 @@ const View3D = (() => {
   function setSlope(on) {
     S.slope = on;
     if (on && !S.layers.slope) S.layers.slope = imagery('slope');
-    if (S.layers.slope) S.layers.slope.show = on;
+    if (!on) dropLayer('slope');
     const b = U.$('[data-act="slope"]', S.el);
     b.setAttribute('aria-pressed', String(on));
     U.store.set('view3d.slope', on);
@@ -332,21 +386,40 @@ const View3D = (() => {
     }, C.ScreenSpaceEventType.LEFT_CLICK);
   }
 
+  /* ── WebGL-Kontext verloren: Ansicht anhalten, verständliche Meldung, «Neu laden» baut die Szene neu auf ── */
+  function lost() {
+    if (!S || S.lost) return;
+    S.lost = true;
+    pause();
+    U.$('.v3d-bottom', S.el).hidden = true; U.$('.v3d-layers', S.el).hidden = true;
+    showState('Die 3D-Ansicht wurde vom Gerät beendet, meist weil der Grafikspeicher knapp wurde. Andere Apps oder Tabs schliessen hilft.', { err: true, reload: true });
+  }
+
   /* ── Szene aufbauen ── */
   async function buildScene(C) {
-    const el = S.el, stage = U.$('.v3d-stage', el);
+    const el = S.el, stage = U.$('.v3d-stage', el), prf = S.prf;
     const viewer = new C.Viewer(stage, {
       animation: false, baseLayerPicker: false, fullscreenButton: false, geocoder: false, homeButton: false, infoBox: false,
       sceneModePicker: false, selectionIndicator: false, timeline: false, navigationHelpButton: false, vrButton: false,
       baseLayer: false, skyBox: false, scene3DOnly: true, shouldAnimate: false,
-      requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: K.msaa,
-      creditContainer: U.h('<div hidden></div>'), useBrowserRecommendedResolution: false,
+      requestRenderMode: true, maximumRenderTimeChange: Infinity, msaaSamples: prf.msaa,
+      creditContainer: U.h('<div hidden></div>'), useBrowserRecommendedResolution: false, showRenderLoopErrors: false,
     });
     S.viewer = viewer;
-    viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, K.maxDpr);
+    // Cesium zeichnet mit devicePixelRatio × resolutionScale Pixeln: Skala so wählen, dass das Ergebnis höchstens prf.dpr ist
+    // (vorher resolutionScale = 2 → iPhone 3 × 2 = 6-fache Pixeldichte, rund 9 Mio. Pixel je Bild)
+    viewer.resolutionScale = dprCap() / (window.devicePixelRatio || 1);
     const scene = viewer.scene;
-    scene.globe.maximumScreenSpaceError = K.sse;
+    // Kontextverlust (iOS/Android beenden WebGL bei knappem Grafikspeicher) und Zeichenfehler: Meldung statt Absturz
+    const cv = viewer.canvas;
+    S.onLost = (e) => { if (e && e.preventDefault) e.preventDefault(); lost(); };
+    cv.addEventListener('webglcontextlost', S.onLost, false);
+    scene.renderError.addEventListener(() => lost());
+    scene.globe.maximumScreenSpaceError = prf.sse;
+    scene.globe.tileCacheSize = prf.cache;
+    scene.globe.preloadSiblings = false;
     scene.globe.depthTestAgainstTerrain = true;
+    if (scene.postProcessStages && scene.postProcessStages.fxaa) scene.postProcessStages.fxaa.enabled = false;
     scene.globe.baseColor = C.Color.fromCssColorString(tok(el, '--fill') || '#eef1f3');
     scene.backgroundColor = C.Color.fromCssColorString(tok(el, '--bg') || '#10161c');
     scene.screenSpaceCameraController.minimumZoomDistance = K.zoom.min;
@@ -355,13 +428,14 @@ const View3D = (() => {
     S.pitch = C.Math.toRadians(K.fly.pitch); S.range = K.fly.range;
 
     // Gelände (Fehler: flach weiter, mit Hinweis)
-    try { viewer.terrainProvider = await C.CesiumTerrainProvider.fromUrl(K.terrain, { requestVertexNormals: true }); }
+    try { viewer.terrainProvider = await C.CesiumTerrainProvider.fromUrl(K.terrain, { requestVertexNormals: prf.normals }); }
     catch { note('Geländemodell nicht erreichbar – flache Darstellung.'); }
     if (!S || S.viewer !== viewer) return;
 
     S.layers = {};
     setBase(U.store.get('view3d.base', 'karte') === 'foto' ? 'foto' : 'karte');
     const segs = U.$('.v3d-layers', el);
+    segs.innerHTML = ''; segs.hidden = false;   // «Neu laden» baut die Szene erneut auf
     S.baseSeg = Controls.segment({ label: 'Grundkarte', options: [{ v: 'karte', label: 'Karte' }, { v: 'foto', label: 'Luftbild' }], value: S.base, onChange: setBase, cls: 'v3d-seg' });
     segs.appendChild(S.baseSeg.el);
     segs.appendChild(U.h('<button type="button" class="v3d-chip" data-act="slope" aria-pressed="false">Hangneigung</button>'));
@@ -369,7 +443,7 @@ const View3D = (() => {
 
     // Linie: weisser Rand darunter, Zonenabschnitte darüber, an das Gelände geklemmt
     const clamp = K.clamp && C.GroundPolylinePrimitive.isSupported(scene);
-    const pos = (list) => list.map((p) => C.Cartesian3.fromDegrees(p.lon, p.lat, clamp ? 0 : p.elev + K.liftM));
+    const pos = (list) => simplify(list, K.simplifyM).map((p) => C.Cartesian3.fromDegrees(p.lon, p.lat, clamp ? 0 : p.elev + K.liftM));
     const white = C.Color.fromCssColorString(tok(el, '--map-white') || '#fff');
     const segsAll = []; let cur = [];
     for (const p of S.pts) { if (p.gap) { if (cur.length > 1) segsAll.push(cur); cur = []; } else cur.push(p); }
@@ -390,7 +464,11 @@ const View3D = (() => {
       const e = bb(c, drawNumber(el, c.n, Icons.zoneColor(z), z === 1 ? tok(el, '--map-ink') : tok(el, '--map-white')), { verticalOrigin: C.VerticalOrigin.CENTER });
       e.v3dCrux = c;
     }
-    S.dot = viewer.entities.add({ position: C.Cartesian3.fromDegrees(P[0].lon, P[0].lat, P[0].elev + K.liftM), billboard: { image: drawDot(el).image, scale: drawDot(el).scale, disableDepthTestDistance: Number.POSITIVE_INFINITY, heightReference: C.HeightReference.NONE } });
+    // Positionspunkt: eine Positionseigenschaft, die beim Abflug nur neu gesetzt wird (kein neues Objekt je Bild)
+    S.dotXyz = new C.Cartesian3();
+    S.dotPos = new C.ConstantPositionProperty(C.Cartesian3.fromDegrees(P[0].lon, P[0].lat, P[0].elev + K.liftM));
+    const dot = drawDot(el);
+    viewer.entities.add({ position: S.dotPos, billboard: { image: dot.image, scale: dot.scale, disableDepthTestDistance: Number.POSITIVE_INFINITY, heightReference: C.HeightReference.NONE } });
 
     // Kompass und Zustand der Kamera
     const needle = U.$('.v3d-needle', el);
@@ -403,8 +481,8 @@ const View3D = (() => {
     wireStage();
     U.$('.v3d-bottom', el).hidden = false;
     S.speedSeg = Controls.segment({ label: 'Geschwindigkeit', options: K.fly.speeds.map((v) => ({ v, label: v + '×' })), value: S.speed, onChange: (v) => { S.speed = +v; }, cls: 'v3d-seg' });
-    U.$('.v3d-speed', el).appendChild(S.speedSeg.el);
-    wireStrip();
+    U.$('.v3d-speed', el).replaceChildren(S.speedSeg.el);
+    if (!S.stripWired) { S.stripWired = true; wireStrip(); }
     drawStrip(); paintMarker();
     overview();
   }
@@ -414,13 +492,17 @@ const View3D = (() => {
     if (S) close({ silent: true });
     const id = ++seq;
     const el = build(opts);
-    S = { id, el, pts: null, cruxes: [], d: 0, total: 0, speed: 1, playing: false, viewer: null, C: null };
+    S = { id, el, pts: null, cruxes: [], d: 0, total: 0, speed: 1, playing: false, viewer: null, C: null, prf: profile(),
+      markEl: U.$('.v3d-mark', el), posEl: U.$('.v3d-pos', el), posTxt: '' };
+    el.classList.add('v3d-' + S.prf.key);
     document.body.appendChild(el);
     document.body.classList.add('v3d-on');
     try { history.pushState({ v3d: 1 }, '', location.href); S.pushed = true; } catch { /* Sandbox */ }
     S.onPop = () => { if (S) { S.pushed = false; close({ silent: true }); } };
     S.onKey = (e) => { if (e.key === 'Escape') close(); };
     S.onResize = () => { if (S && S.pts && S.viewer) { drawStrip(); paintMarker(); render(); } };
+    S.onVis = () => { if (document.hidden) pause(); else render(); };   // im Hintergrund nicht weiterfliegen
+    document.addEventListener('visibilitychange', S.onVis);
     window.addEventListener('popstate', S.onPop);
     document.addEventListener('keydown', S.onKey);
     window.addEventListener('resize', S.onResize);
@@ -456,7 +538,8 @@ const View3D = (() => {
       const C = await loadCesium();
       if (!alive()) return;
       S.C = C;
-      if (S.viewer) { try { S.viewer.destroy(); } catch { /* neu */ } S.viewer = null; U.$('.v3d-stage', S.el).innerHTML = ''; }
+      if (S.viewer) { freeViewer(S); U.$('.v3d-stage', S.el).innerHTML = ''; }
+      S.lost = false;
       await buildScene(C);
       if (!alive()) return;
       showState('');
@@ -466,6 +549,20 @@ const View3D = (() => {
     }
   }
 
+  // Viewer zerstören und den WebGL-Kontext sofort freigeben (sonst wächst der Grafikspeicher mit jedem Öffnen; iOS beendet dann die Seite)
+  function freeViewer(s) {
+    const v = s.viewer; s.viewer = null;
+    try { if (s.off) s.off(); } catch { /* weg */ }
+    s.off = null; s.dotPos = null;
+    if (!v) return;
+    let cv = null, gl = null;
+    try { cv = v.canvas; gl = v.scene && v.scene.context && v.scene.context._gl; } catch { /* weg */ }
+    try { if (cv && s.onLost) cv.removeEventListener('webglcontextlost', s.onLost, false); } catch { /* weg */ }
+    try { if (!v.isDestroyed()) v.destroy(); } catch { /* weg */ }
+    try { if (gl && !gl.isContextLost()) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch { /* weg */ }
+    try { if (cv) { cv.width = 1; cv.height = 1; } } catch { /* weg */ }   // Safari gibt den Zeichenpuffer so sofort frei
+  }
+
   function close(o = {}) {
     if (!S) return;
     const s = S; S = null;
@@ -473,8 +570,8 @@ const View3D = (() => {
     window.removeEventListener('popstate', s.onPop);
     document.removeEventListener('keydown', s.onKey);
     window.removeEventListener('resize', s.onResize);
-    try { if (s.off) s.off(); } catch { /* weg */ }
-    try { if (s.viewer && !s.viewer.isDestroyed()) s.viewer.destroy(); } catch { /* weg */ }
+    document.removeEventListener('visibilitychange', s.onVis);
+    freeViewer(s);
     s.el.remove();
     document.body.classList.remove('v3d-on');
     // Cesium/Fokus kann die Seite beim Öffnen verschieben: Scroll zurücksetzen
