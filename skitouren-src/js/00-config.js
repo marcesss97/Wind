@@ -133,7 +133,7 @@ const CFG = (() => {
        die Hälfte des kleineren (DAV, Tourenplanung Winter). Abfahrt: etwa ein Drittel der Aufstiegszeit (DAV). */
     /* Verhältnisse (Schneequalität) – eigene Planungshilfe, Schwellen als Faustregeln:
        Neuschnee zählt mit Gewicht decay^Tage (ältere Tage weniger); ab freshEff cm «frisch».
-       Wind seit dem Schneefall: Böen ab stormGust oder Mittelwind ab stormWind km/h → verfrachtet/windgepresst.
+       Wind auf dem Neuschnee (cond.wind): jeder Schneetag mit dem stärksten Wind an diesem Tag und danach → teils verblasen bzw. windgepresst.
        Wärme: Tage mit Höchsttemperatur über warmT °C → feucht/verharscht (Sonnenhänge zuerst).
        Firn: in 2 von 3 Tagen Nacht unter refreezeT, Tag über firnT °C und mind. firnSunH h Sonne.
        Nass: Nächte über noRefreezeT °C (kein Wiedergefrieren). Oberfläche gemessen über wetTss °C → feucht.
@@ -141,7 +141,10 @@ const CFG = (() => {
        Temperaturen des Modells auf die Zielhöhe umgerechnet mit lapse °C je 100 m. */
     cond: {
       days: 14, decay: 0.85, snowDay: 5, freshEff: 8,
-      stormGust: 70, stormWind: 45, breezeGust: 50,
+      /* Wind auf dem Neuschnee: Stärke 0 ab gustFrom / windFrom, 1 ab gustFull / windFull km/h (Böe bzw. Mittel, auf Zielhöhe:
+         + elevPer1000 je 1000 m über dem Modellort, höchstens × elevMax). Abzug maxPenalty × Anteil verblasenen Neuschnees;
+         ab typeAt gilt der Schnee als «Windgepresst». */
+      wind: { gustFrom: 40, gustFull: 90, windFrom: 25, windFull: 55, elevPer1000: 0.3, elevMax: 1.4, maxPenalty: 45, typeAt: 0.5 },
       warmT: 1, hotT: 4, refreezeT: -1, firnT: 2, firnSunH: 4, noRefreezeT: 0,
       wetTss: -0.5, coldTss: -5, thinHs: 30, sunCrustH: 8, powderEff: 25,
       lapse: 0.65, stationKm: 20, stationDz: 600, wxMaxKm: 40, regionElev: 2300,
