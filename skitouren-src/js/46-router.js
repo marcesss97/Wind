@@ -1,10 +1,11 @@
 /* ══════════════════════════ 46 · Router (günstigste Aufstiegsspur) ══════════════════════════
    A* über ein lokales Geländeraster (Höhe: Terrarium-DEM, Steilheit: Hangneigungskarte swisstopo, Risiko: GRM nach Bulletin).
    Stufe 1 (Routenwahl): isotroper 8-Nachbar-A*, Kosten je Schritt in Minuten (Gehzeit DAV, Steilheit, Risiko); Parameter in CFG.router und CFG.time.
-   Stufe 2 (Spuranlage): wo die Stufe-1-Linie im Fenster windowM steiler als maxDeg steigt, wird der Abschnitt (mit Anschluss an flachere Stücke) durch einen
-   lokalen, richtungsabhängigen A* auf einem feinen Raster (cellM) im Korridor um die Stufe-1-Linie neu gelegt: Zustand = (Zelle, Richtung, 32 Richtungen),
-   Kosten = Länge × Neigungsfaktor (Ziel: Spurneigung maxDeg) + Richtungswechsel + Spitzkehren (feste Strafe, Mindestleg danach) + Risiko über dem der
-   Stufe-1-Linie. Was steiler bleiben muss (Gipfelaufbau, Grat), zählt als overSteps. Opts: track = false → nur Stufe 1; track = {maxDeg, corridorM, …}.
+   Stufe 2 (Spuranlage): wo die Stufe-1-Linie im Fenster windowM steiler als maxDeg steigt, wird der Abschnitt (verlängert in die flacheren Stücke) durch
+   einen lokalen Hybrid-A* im Korridor um die Stufe-1-Linie neu gelegt: Zustand = (Zelle cellM, Kurs aus headings), Lage stetig, Schritte stepTrackM;
+   Kosten = Länge × Neigungsfaktor (Ziel: Spurneigung maxDeg) + Richtungswechsel + Spitzkehren (Strafe nach Steilheit, danach mindestens minLegM gerade)
+   + Risiko über dem der Stufe-1-Linie. In GRM-Rot (Stufe-1-Linie ≥ redRunM) keine Kehren: dort bleibt die Stufe-1-Linie (Spur sonst länger im roten Hang).
+   Steiler als maxDeg + overDeg Verbleibendes (Rot, Gipfelaufbau, nicht lösbar) meldet overSteps. Opts: track = false → nur Stufe 1; track = {maxDeg, …}.
    Rechnet vollständig im Browser; Kacheln über Terrain (gemeinsamer Cache). Planungshilfe, ersetzt die Beurteilung vor Ort nicht. */
 const Router = (() => {
   const EARTH_R = 6371008.8;       // wie U.geo.dist
@@ -14,20 +15,23 @@ const Router = (() => {
   /* Spuranlage (Stufe 2); CFG.router.track und opts.track überschreiben diese Vorgaben.
      maxDeg      Ziel-Spurneigung der Legs (Grad) = atan(Δh / horizontale Strecke). Faustregel der Skitourenpraxis etwa 10–15° (im Auftrag
                  vorgegeben, hier nicht anhand einer Quelle im Einzelnen geprüft); 12° als Mittel.
-     corridorM   Halbbreite des Korridors um die Stufe-1-Linie (m); cellM Zellgrösse des feinen Rasters (m)
+     corridorM   Halbbreite des Korridors um die Stufe-1-Linie (m); cellM Zelle des feinen Rasters (m); headings Anzahl Kurse; stepTrackM Schrittlänge (m)
      windowM     Fenster, in dem die Steigung der Stufe-1-Linie gemessen wird (m); minRunM kürzere steile Stücke bleiben; mergeM Lücken darunter werden
-                 überbrückt; extM Abschnitt so weit in die flacheren Stücke verlängern (Anschluss); goalM Ziel = Zelle in diesem Umkreis um das Abschnittsende
-     kLow        Zuschlag für Schritte flacher als maxDeg: Länge × (1 + kLow·((tan max − tan s)/tan max)²); kHigh dasselbe für steiler (weich, damit ein
-                 Gipfelaufbau lösbar bleibt); downDeg stärker abwärts ist verboten; overDeg Schritte steiler als maxDeg + overDeg zählen als overSteps
-     bendSmallDeg/bendSmallM, bendMidDeg/bendMidM  Richtungswechsel bis so viele Grad kosten so viele m; dazwischen bis kehreDeg verboten
-     kehreDeg    ab diesem Richtungswechsel Spitzkehre: kehreM (m) × (kehreFlat … 1 + kehreSteep, nach Steilheit der Zelle zwischen kehreLoDeg und kehreHiDeg)
-     minLegM     Mindestlänge eines Legs nach einer Kehre (m)
-     riskMargin  Zellen mit Risiko über dem der Stufe-1-Linie (Maximum im Umkreis riskSpanM) + riskMargin kosten riskK m je m und Risikoeinheit, rot zusätzlich redK
-     simplifyM   Vereinfachung je Leg (m); outStepM Unterteilung der Spur (m); maxStates Obergrenze der Zustände je Abschnitt; yieldEvery Takt für Abbruch */
+                 überbrückt; extM Abschnitt so weit in die flacheren Stücke verlängern (Anschluss); goalM Ziel = Lage in diesem Umkreis um das Abschnittsende
+     kLow        Zuschlag für Schritte flacher als maxDeg: Länge × (1 + kLow·((tan max − tan s)/tan max)²); kHigh dasselbe für steiler (weich: bis etwa
+                 maxDeg + 2° wird eine Steigung eher gerade begangen als mit Kehren); downDeg stärker abwärts verboten; overDeg darüber zählt als overSteps
+     bendSmallDeg/bendSmallM, bendMidDeg/bendMidM  Kursänderung je Schritt bis so viele Grad kostet bis so viele m; darüber bis kehreDeg verboten
+     kehreDeg    ab diesem Richtungswechsel Spitzkehre; neuer Kurs = Spiegelbild an der Falllinie ± kehreAlt Kurse; Strafe kehreM (m) × (kehreFlat …
+                 1 + kehreSteep, nach Steilheit der Zelle zwischen kehreLoDeg und kehreHiDeg); minLegM Mindestlänge nach einer Kehre (m)
+     riskMargin  Zellen mit Risiko über dem der Stufe-1-Linie (Maximum im Umkreis riskSpanM) + riskMargin kosten riskK m je m und Risikoeinheit;
+                 rote Zellen redAllK m je m, wenn die Stufe-1-Linie dort nicht rot ist zusätzlich redK; einzelne rote Zellen mit Ziel maxDeg + redDeg;
+                 redRunM rote Stücke der Stufe-1-Linie ab dieser Länge bleiben unverändert (0 = aus)
+     simplifyM   Vereinfachung je Leg (m); outStepM Unterteilung der Spur (m); weight Gewicht der Heuristik (1 = optimal); maxStates Obergrenze der
+                 Zustände je Abschnitt (sonst Stufe 1); yieldEvery Takt für Abbruch; searchShare Anteil der Stufe 1 am Fortschritt */
   const TRACK = { maxDeg: 12, corridorM: 60, cellM: 7.5, windowM: 50, minRunM: 40, mergeM: 60, extM: 30, goalM: 10,
     kLow: 1, kHigh: 20, downDeg: 3, overDeg: 2, headings: 64, stepTrackM: 10, bendSmallDeg: 12, bendSmallM: 0.5, bendMidDeg: 23, bendMidM: 6,
     kehreDeg: 90, kehreAlt: 2, kehreM: 30, kehreFlat: 0.6, kehreSteep: 0.5, kehreLoDeg: 20, kehreHiDeg: 40, minLegM: 30,
-    riskMargin: 0.1, riskSpanM: 10, riskK: 3, redK: 10, redAllK: 2, redDeg: 10, redRunM: 30, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 2500000, yieldEvery: 15000, searchShare: 0.85 };
+    riskMargin: 0.1, riskSpanM: 10, riskK: 3, redK: 10, redAllK: 2, redDeg: 10, redRunM: 30, simplifyM: 2, outStepM: 10, weight: 1, maxStates: 600000, yieldEvery: 15000, searchShare: 0.85 };
 
   const midOfClass = [0]; for (const s of CFG.slopeClasses) midOfClass[s.cls] = s.mid;
   const radiiM = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);
@@ -395,7 +399,7 @@ const Router = (() => {
     if (Math.hypot(X[X.length - 1] - P1[0], Y[Y.length - 1] - P1[1]) > 0.5) { X.push(P1[0]); Y.push(P1[1]); }
     const n = X.length, Z = new Float64Array(n);
     for (let i = 0; i < n; i++) { const z = demZ(X[i], Y[i]); Z[i] = z === z ? z : i ? Z[i - 1] : 0; }
-    if (n < 3) return { pts: X.map((x, i) => [x, Y[i]]), kehre: new Array(n).fill(0), overM: 0, sections: 0 };
+    if (n < 3) return { pts: X.map((x, i) => [x, Y[i]]), kehre: new Array(n).fill(0), overM: 0, sections: 0, states: 0, its: 0 };
     // Risiko der Stufe-1-Linie je Stelle (Maximum im Umkreis riskSpanM)
     const rb = new Float32Array(n), rref = new Float32Array(n), rs = Math.max(0, Math.round(tk.riskSpanM / f));
     for (let i = 0; i < n; i++) { const c = coarse(X[i], Y[i]); rb[i] = c >= 0 ? risk[c] : 0; }
@@ -444,7 +448,7 @@ const Router = (() => {
 
     // Kosten je m nach Spurneigung t = Δh / Strecke; hk = kleinster Wert von Kosten/Δh (zulässige Heuristik)
     const fcost = (t) => (t < tDown ? Infinity : t <= lim ? 1 + tk.kLow * ((lim - t) / lim) ** 2 : 1 + tk.kHigh * ((t - lim) / lim) ** 2);
-    // in roten Zellen (GRM) kürzer und steiler: weicherer Zuschlag kHighRed, damit die Spur dort nicht länger als nötig liegt
+    // in roten Zellen (GRM) steiler (Ziel maxDeg + redDeg), damit die Spur dort nicht länger als nötig liegt
     const limR = Math.tan((tk.maxDeg + tk.redDeg) * rad);
     const fcostR = (t) => (t < tDown ? Infinity : t <= limR ? 1 + tk.kLow * ((limR - t) / limR) ** 2 : 1 + tk.kHigh * ((t - limR) / limR) ** 2);
     let hk = Infinity;
@@ -466,7 +470,6 @@ const Router = (() => {
     // ein Abschnitt a..b → {pts, kehre, overM} oder null (nicht lösbar); Hybrid-A*: Zustand (Zelle, Kurs), Lage stetig
     async function solve(a, b) {
       await pause(signal);
-      globalThis.__t0 = performance.now();
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (let k = a; k <= b; k++) { x0 = Math.min(x0, X[k]); x1 = Math.max(x1, X[k]); y0 = Math.min(y0, Y[k]); y1 = Math.max(y1, Y[k]); }
       x0 -= R + 2 * f; y0 -= R + 2 * f; x1 += R + 2 * f; y1 += R + 2 * f;
@@ -507,7 +510,6 @@ const Router = (() => {
         kc[q] = tk.kehreM * (tk.kehreFlat + (1 + tk.kehreSteep - tk.kehreFlat) * t);
       }
       const S = nC * NH;
-      if (globalThis.__tprof) globalThis.__tprof.push(['prep', performance.now() - globalThis.__t0, N2, nC]);
       if (q0 < 0 || cid[q0] < 0 || S > tk.maxStates) return null;
       // Höhe an stetiger Lage (bilinear über die Zellmitten)
       const zAt = (x, y) => {
@@ -583,7 +585,6 @@ const Router = (() => {
           if (ok) relax(s, gs + cost, e, 1);
         }
       }
-      if (globalThis.__tprof) globalThis.__tprof.push(['search', performance.now() - globalThis.__t0, it]);
       if (found < 0) return null;
       const chain = [];
       for (let s = found; s >= 0; s = par[s]) chain.push(s);
