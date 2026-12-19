@@ -33,13 +33,16 @@ const CFG = (() => {
       { id: 'foto', name: 'Luftbild', url: wmts('ch.swisstopo.swissimage', 'jpeg') },
     ],
     overlays: [
-      { id: 'slope', name: 'Hangneigung über 30°', url: wmts('ch.swisstopo.hangneigung-ueber_30', 'png'), opacity: 0.55, on: true, minZoom: 12 },
-      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true, minZoom: 11 },
-      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1, minZoom: 11 },
-      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true, minZoom: 11 },
-      { id: 'ath', name: 'Lawinengelände ATH (SLF)', url: slfTiles('ch.slf.terrainclassification-hom'), opacity: 0.7, minZoom: 11 },
-      { id: 'cat', name: 'Lawinengelände CAT (SLF)', url: slfTiles('ch.slf.terrainclassification-hybr'), opacity: 0.7, minZoom: 11 },
-      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6, minZoom: 11 },
+      // Kartenebenen sind bei jeder Zoomstufe sichtbar. maxN: feinste Kachelstufe, die der Dienst liefert (darüber vergrössert
+      // Leaflet die letzten Kacheln); minN: gröbste Stufe (darunter verkleinert). Stand 12.2026 mit Probeabrufen bestätigt:
+      // swisstopo Hangneigung, Skitouren, Schneeschuh 17 · Wildruhezonen, Wildschutzgebiete 18 · SLF ATH/CAT 7–16.
+      { id: 'slope', name: 'Hangneigung über 30°', url: wmts('ch.swisstopo.hangneigung-ueber_30', 'png'), opacity: 0.55, on: true, maxN: 17 },
+      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true, maxN: 17 },
+      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1, maxN: 17 },
+      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true, maxN: 18 },
+      { id: 'ath', name: 'Lawinengelände ATH (SLF)', url: slfTiles('ch.slf.terrainclassification-hom'), opacity: 0.7, minN: 7, maxN: 16 },
+      { id: 'cat', name: 'Lawinengelände CAT (SLF)', url: slfTiles('ch.slf.terrainclassification-hybr'), opacity: 0.7, minN: 7, maxN: 16 },
+      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6, maxN: 18 },
     ],
     attribution: 'Karten © swisstopo · Bulletin, Messwerte © SLF (CC BY 4.0) · Wetter Open-Meteo/MeteoSchweiz · Höhenmodell Mapzen Terrarium · Lawinen-Icons © EAWS',
     view: { lat: 46.75, lon: 9.0, zoom: 8 },

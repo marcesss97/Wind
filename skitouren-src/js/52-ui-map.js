@@ -170,7 +170,7 @@ const MapView = (() => {
         const o = CFG.overlays.find((x) => x.id === id);
         if (!o) return;
         let l = tileLayers.get(id);
-        if (!l) { l = tiles(o.url, { opacity: o.opacity, zIndex: 10 + CFG.overlays.indexOf(o), maxNativeZoom: 17, minZoom: o.minZoom ?? 0 }); tileLayers.set(id, l); }
+        if (!l) { l = tiles(o.url, { opacity: o.opacity, zIndex: 10 + CFG.overlays.indexOf(o), maxNativeZoom: o.maxN ?? 17, minNativeZoom: o.minN ?? 0 }); tileLayers.set(id, l); }
         if (on[id]) addTo(l); else map.removeLayer(l);
       }
     } catch (e) {
