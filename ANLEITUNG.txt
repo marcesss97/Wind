@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.17)
+Inhalt dieses Ordners (Version 16.20)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,23 @@ Inhalt dieses Ordners (Version 16.17)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.20
+  Ersetzen auf GitHub: index.html UND skitouren.html.
+- Startseite flüssiger: Der Sternenhimmel (Dämmerung und Nacht) wurde 30-mal pro Sekunde komplett neu gezeichnet – das war
+  die Hauptursache für das Stocken am Abend. Neu werden die Sterne einmal gezeichnet, das Funkeln macht der Grafikprozessor.
+  Die Minikarten der Kacheln werden nur noch neu aufgebaut, wenn sich ihr Inhalt ändert (vorher bis zu 6-mal beim Start).
+- Einpassen auf den Bildschirm (iPhone, iOS 26): Nach dem Schliessen der Tastatur blieb die App teils nach oben verschoben
+  (Kopfzeile unter der Statusleiste, unten ein Streifen). Ohne offene Eingabe wird die Ansicht jetzt immer zurückgesetzt.
+- Ebenen bei jeder Zoomstufe: Im Tourenplaner verschwanden Hangneigung, Skirouten, Wildruhezonen u. a. beim Herauszoomen
+  (unter Stufe 11/12) und das SLF-Lawinengelände ATH/CAT beim starken Hineinzoomen (ab Stufe 17). Jetzt bleiben alle
+  Ebenen sichtbar (gröbere bzw. feinere Kacheln werden verkleinert oder vergrössert). In der Hauptkarte ebenso für
+  Skitourenguru (unter Stufe 9) und ATH/CAT (Stufe 6).
+- «Meine Orte»: Die Vorlage für neue Geräte ist jetzt Bern und Zermatt (statt ZFC Riffelberg und Stafelalp). Wer die alte
+  Vorlage unverändert hatte, bekommt die neue; eigene Orte bleiben unangetastet. Riffelberg und Stafelalp werden nicht mehr
+  fest geladen (wer sie will: als Favorit speichern).
+- Kurzanleitung beim ersten Start: wie man Orte sucht, mit dem Stern speichert, auf der Karte merkt und ordnet.
+  Später wieder aufrufbar: Zahnrad → «Kurzanleitung: Orte anlegen».
 
 Neu in Version 16.19
 - Karte: 3D-Ansicht im Ebenen-Menü (zuoberst). Gelände von swisstopo mit Luftbild (SWISSIMAGE), Winterkarte oder Grundkarte; aktive Ebenen wie die Hangneigung liegen darauf. «2D» führt an dieselbe Stelle zurück. Ein Winter-Luftbild bietet swisstopo nicht an.

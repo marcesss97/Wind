@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.19 · 12.12.2026">
+<meta name="windsack-version" content="16.20 · 19.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2755,6 +2755,14 @@ details .as-desc { margin-top: 6px; }
 #sky[data-tod="night"][data-cloud="1"] .sky-photo { filter: brightness(0.42) saturate(0.3); }
 #sky[data-tod="day"][data-cloud="1"] .sky-photo { filter: saturate(0.55); }
 .sky-stars { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; opacity: 0; transition: opacity 1.5s; }
+.sky-stars canvas { position: absolute; left: 0; top: 0; width: 100%; }
+.sky-stars .tw1 { animation: star-tw 3.3s ease-in-out infinite alternate; }
+.sky-stars .tw2 { animation: star-tw 4.7s ease-in-out -2.1s infinite alternate; }
+.sky-stars.still canvas { animation: none; }
+@keyframes star-tw { from { opacity: 1; } to { opacity: 0.3; } }
+.sky-stars .shoot { position: absolute; width: 70px; height: 1.2px; border-radius: 1px; transform-origin: 100% 50%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85)); animation: star-shoot 0.65s ease-out forwards; }
+@keyframes star-shoot { from { opacity: 0; transform: rotate(var(--ang)) translateX(0); } 40% { opacity: 1; } to { opacity: 0; transform: rotate(var(--ang)) translateX(190px); } }
 .now-ic .moon3d { position: relative; display: block; width: 100%; height: 100%; }
 .now-ic .moon3d canvas { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; border-radius: 50%;
   filter: drop-shadow(0 0 10px rgba(214, 226, 255, var(--glow, 0.3))) drop-shadow(0 0 28px rgba(190, 206, 255, calc(var(--glow, 0.3) * 0.5))); }
@@ -2873,6 +2881,13 @@ details .as-desc { margin-top: 6px; }
 .bl-g summary span { display: flex; flex-direction: column; min-width: 0; }
 .bl-g summary small { font-size: 12.5px; color: var(--muted); }
 .bl-g[open] summary { margin-bottom: 6px; }
+/* Kurzanleitung (erster Start) */
+.intro { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 10px; }
+.intro-i { display: flex; gap: 12px; align-items: flex-start; }
+.intro-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.intro-ic svg { width: 20px; height: 20px; }
+.intro-i b { display: block; }
+.intro-i small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
 /* ── 3D-Ansicht der Karte (open3d): Vollbild über der App, Bedienung wie die Kartenknöpfe ── */
 html.k3d-on, html.k3d-on body { overflow: hidden; overscroll-behavior: none; }
 html.k3d-on #app { visibility: hidden; } /* Karte darunter nicht mitzeichnen */
@@ -2931,7 +2946,7 @@ html.k3d-on #app { visibility: hidden; } /* Karte darunter nicht mitzeichnen */
     <div class="home-scroll" id="home-scroll">
       <div class="sky" id="sky">
         <!-- Bild: Täschhorn und Dom in 3D (taeschhorn.webp neben index.html) -->
-        <canvas class="sky-stars" id="sky-stars" aria-hidden="true"></canvas>
+        <div class="sky-stars" id="sky-stars" aria-hidden="true"></div>
         <div class="sky-photo" aria-hidden="true"></div>
         <div class="sky-in">
           <div class="sky-top">
@@ -9868,7 +9883,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.19 · 12.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.20 · 19.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -9892,7 +9907,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   const XC_URL = 'https://xctherm.com/icon?lang=de&lat=46.75&lon=8.25&zoom=7';
   // Weitere Netze über winds.mobi (CORS offen): Holfuy, SLF-IMIS, Pioupiou …
   const WM = 'https://winds.mobi/api/2.3/';
-  const EXTRA_FIXED = ['holfuy-1638', 'slf-ZER4']; // ZFC Riffelberg (Holfuy), Stafelalp (SLF IMIS ZER4)
+  const EXTRA_FIXED = []; // Stationen fremder Netze, die immer geladen werden (früher Riffelberg, Stafelalp; seit 16.20 keine)
   const PROVIDERS = {
     holfuy: { name: 'Holfuy', link: (n) => `https://holfuy.com/de/weather/${n}` },
     slf: { name: 'SLF IMIS', link: (n) => `https://whiterisk.ch/de/conditions/measurements/station/IMIS/${n}` },
@@ -10725,26 +10740,31 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
        k = 's' Messstation (MeteoSchweiz-Kürzel oder winds.mobi-ID)
            'p' Prognosepunkt der MeteoSchweiz-Lokalprognose (id = point_id-typ)
            'g' frei gewählter Punkt (id = lat,lon) */
-  const FAV0 = {
-    'holfuy-1638': { name: 'ZFC: Riffelberg', lat: 45.99124, lon: 7.74715, alt: 1620 },
-    'slf-ZER4': { name: 'Stafelalp', lat: 45.997989, lon: 7.702391, alt: 2408 },
-  };
   const favKey = (e) => e.k + ':' + e.id;
+  // Vorlage für neue Geräte: zwei Orte (Prognosepunkte «Zentrum Postleitzahl» der MeteoSchweiz-Lokalprognose)
+  const FAV_DEFAULT = [
+    { k: 'p', id: '301100-2', name: 'Bern', lat: 46.947708, lon: 7.445861, alt: 542, plz: '3011', kind: 'Ort', abbr: '' },
+    { k: 'p', id: '392000-2', name: 'Zermatt', lat: 46.019961, lon: 7.748289, alt: 1610, plz: '3920', kind: 'Ort', abbr: '' },
+  ];
+  // frühere Vorlage (bis 16.19): unverändert übernommen → durch die neue ersetzen
+  const FAV_OLD_DEFAULT = ['s:holfuy-1638', 's:slf-ZER4'];
   const FAV = {
-    list: [],
+    list: [], fresh: false,
     load() {
       let L0 = store.get('favs2', null);
       if (!Array.isArray(L0)) {
-        // Übernahme der bisherigen Favoriten (reine Stations-IDs)
-        const old = store.get('favs', []);
-        const meta = store.get('favMeta', {});
-        const ids = store.get('seed2', false) ? old : [...new Set([...old, ...EXTRA_FIXED])];
-        L0 = ids.map((id) => {
-          const m = meta[id] || FAV0[id] || {};
-          return { k: 's', id, name: m.name || id, lat: m.lat, lon: m.lon, alt: m.alt, ext: String(id).includes('-') };
-        });
+        // Übernahme der bisherigen Favoriten (reine Stations-IDs); neues Gerät: Vorlage Bern und Zermatt
+        const old = store.get('favs', []), meta = store.get('favMeta', {});
+        L0 = old.length
+          ? old.map((id) => { const m = meta[id] || {}; return { k: 's', id, name: m.name || id, lat: m.lat, lon: m.lon, alt: m.alt, ext: String(id).includes('-') }; })
+          : FAV_DEFAULT.map((e) => ({ ...e }));
+        if (!old.length) this.fresh = true;
+        store.set('favs2', L0);
+      } else if (L0.length === FAV_OLD_DEFAULT.length && L0.every((e, i) => e && favKey(e) === FAV_OLD_DEFAULT[i]) && !store.get('favTpl2', false)) {
+        L0 = FAV_DEFAULT.map((e) => ({ ...e }));
         store.set('favs2', L0);
       }
+      store.set('favTpl2', true);
       this.list = L0.filter((e) => e && e.k && e.id != null);
     },
     save() { store.set('favs2', this.list); },
@@ -16556,11 +16576,12 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     });
     return t;
   }
-  // Fremde Kacheln (z. B. SLF-Lawinengelände, Skitourenguru; Web-Mercator). minZ: kleinster Zoom des Dienstes, feinste Stufe: MAXN;
+  // Fremde Kacheln (z. B. SLF-Lawinengelände, Skitourenguru; Web-Mercator). minZ: gröbste Stufe des Dienstes (darunter werden
+  // deren Kacheln verkleinert – die Ebene bleibt auch weit herausgezoomt sichtbar), feinste Stufe: MAXN;
   // quiet: Dienste ohne Kacheln für leere Gebiete melden sich erst nach vielen Fehlern
   function xyzOverlay(d, z) {
     let ok = 0, bad = 0, told = false;
-    const t = L.tileLayer(d.url, { opacity: opOf(d), maxZoom: KMAXZ, maxNativeZoom: maxN(d.id), minZoom: d.minZ || 0, zIndex: 10 + z, className: 'ov-tiles', keepBuffer: 2 });
+    const t = L.tileLayer(d.url, { opacity: opOf(d), maxZoom: KMAXZ, maxNativeZoom: maxN(d.id), minNativeZoom: d.minZ || 0, zIndex: 10 + z, className: 'ov-tiles', keepBuffer: 2 });
     t.on('tileload', () => { ok++; });
     t.on('tileerror', () => { bad++; if (!told && ok === 0 && bad >= (d.quiet ? 40 : 6)) { told = true; toast(`${d.name}: zurzeit nicht verfügbar`, 3500); } });
     return t;
@@ -18019,8 +18040,8 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   const SN_AVAL = { id: 'aval', type: 'aval', name: 'Lawinen (SLF)' };
   const SN_LAYERS = [
     { id: 'ch.swisstopo.hangneigung-ueber_30', name: 'Hangneigungsklassen ab 30°', short: 'Hangneigung', src: 'swisstopo · Steilheit des Geländes', op: 0.6 },
-    { id: 'ch.slf.terrainclassification-hom', type: 'xyz', url: SLF_TILES('ch.slf.terrainclassification-hom'), name: 'Lawinengelände ATH', short: 'ATH', src: 'SLF · Geländegefahr (Anriss, Auslauf, Folgen)', op: 0.7, leg: 'ath' },
-    { id: 'ch.slf.terrainclassification-hybr', type: 'xyz', url: SLF_TILES('ch.slf.terrainclassification-hybr'), name: 'Lawinengelände CAT', short: 'CAT', src: 'SLF · Anrissgebiete und Auslaufzonen', op: 0.7, leg: 'cat' },
+    { id: 'ch.slf.terrainclassification-hom', type: 'xyz', url: SLF_TILES('ch.slf.terrainclassification-hom'), minZ: 7, name: 'Lawinengelände ATH', short: 'ATH', src: 'SLF · Geländegefahr (Anriss, Auslauf, Folgen)', op: 0.7, leg: 'ath' },
+    { id: 'ch.slf.terrainclassification-hybr', type: 'xyz', url: SLF_TILES('ch.slf.terrainclassification-hybr'), minZ: 7, name: 'Lawinengelände CAT', short: 'CAT', src: 'SLF · Anrissgebiete und Auslaufzonen', op: 0.7, leg: 'cat' },
   ];
   const SNL = { ov: new Map(), on: new Set(store.get('snowOn', [])), seq: 0 };
   const snOp = (d) => { const o = store.get('snowOp', {}); return Number.isFinite(o[d.id]) ? o[d.id] : d.op; };
@@ -18264,7 +18285,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       }
       dots = pts.sort((a, b) => a[1] - b[1]).map(([st, v]) => dotAt(st.lat, st.lon, v >= 1 ? 5 : 3.2, snowColor(v))).join('');
     }
-    $('#tm-schnee').innerHTML = miniMap('hill', null, dots);
+    setH('#tm-schnee', miniMap('hill', null, dots));
     let b, sub;
     if (BULL.n) { const x = Object.values(DANGER).find((q) => q[0] === BULL.max); b = `Lawinengefahr bis Stufe ${BULL.max}`; sub = `${x ? x[2] : ''} · Bulletin SLF`; }
     else if (top && top.v >= 1) { b = `Schnee ${Math.round(top.v)} cm · ${shortName(top.st.name)}`; sub = hn >= 1 ? `Neuschnee 24 h bis ${Math.round(hn)} cm` : `${n} Stationen mit Messwert`; }
@@ -18273,7 +18294,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     // Powder in Sicht (Ausblick der GitHub-Aktion, ab 30 cm): geht in der zweiten Zeile vor
     const pw = pwNext(30);
     if (pw) sub = `Powder ${shPwLabel(pw.day)}: bis ${pw.max} cm${pw.far ? ' · Fernsicht, unsicher' : pw.place ? ' · ' + pw.place : ''}`;
-    $('#tf-schnee').innerHTML = `<b>${esc(b)}</b><span>${esc(sub)}</span>`;
+    setH('#tf-schnee', `<b>${esc(b)}</b><span>${esc(sub)}</span>`);
   }
 
 /* ── 76s-powder.js ── */
@@ -20158,13 +20179,13 @@ ${wpts}
     }
     const qs = (QK.list || []).filter((q) => q.lat > 45.6 && q.lat < 48.1 && q.lon > 5.6 && q.lon < 10.8);
     const dots = [...qs].sort((a, b) => a.t - b.t).map((q) => dotAt(q.lat, q.lon, clamp(2.5 + q.mag * 2.2, 3.5, 12), qCol(q.t))).join('');
-    $('#tm-meld').innerHTML = miniMap('hill', null, (MELD.al ? asShapes(MELD.al.list, { labels: false, tap: false }) : '') + dots);
+    setH('#tm-meld', miniMap('hill', null, (MELD.al ? asShapes(MELD.al.list, { labels: false, tap: false }) : '') + dots));
     const al = MELD.al ? MELD.al.list.length : null, au = MELD.au ? shAurora(MELD.au, 6.67) : null, q0 = qs[0];
     const b = al != null ? (al ? 'Alertswiss: ' + asCounts(MELD.al.list).slice(0, 2).map(([l, n]) => `${n} ${n === 1 ? l : AS_PLURAL[l]}`).join(', ') : 'Keine Alertswiss-Meldung')
       : q0 ? `Erdbeben M ${q0.mag.toFixed(1)} · ${shortName(q0.place)}` : 'Alertswiss · Erdbeben';
     const sub = [au ? (au.now ? 'Nordlicht jetzt möglich!' : au.nights.length ? 'Nordlicht-Chance ' + nightLabel(au.nights[0].night) : `Kp ${au.kpNow != null ? au.kpNow.toFixed(1) : '–'}`) : '',
       al != null && q0 ? `Erdbeben M ${q0.mag.toFixed(1)} vor ${agoShort(q0.t)}` : q0 ? 'vor ' + agoShort(q0.t) : 'Nordlicht'].filter(Boolean).join(' · ');
-    $('#tf-meld').innerHTML = `<b>${esc(b)}</b><span>${esc(sub)}</span>`;
+    setH('#tf-meld', `<b>${esc(b)}</b><span>${esc(sub)}</span>`);
     const badge = $('#tile-meld .tile-badge');
     if (badge) badge.remove();
     const unread = asUnread(), alarm = al ? MELD.al.list.some((a) => a.level === 'Alarm') : false;
@@ -20516,81 +20537,76 @@ ${wpts}
   }
 
   /* Sterne: kleine Lichtpunkte mit leichtem Schein, die ruhig funkeln; ab und zu eine Sternschnuppe.
-     Läuft nur, solange die Startseite sichtbar ist (und nicht bei «Bewegung reduzieren»). */
-  const STARS = { list: [], w: 0, h: 0, op: 0, raf: 0, last: 0, shoot: null, nextShoot: 0 };
+     Seit 16.20 ohne Bild-für-Bild-Zeichnen: Die Sterne werden einmal in drei Ebenen gezeichnet, das Funkeln ist eine
+     CSS-Animation der Deckkraft dieser Ebenen (läuft im Grafikprozessor, kein JavaScript je Bild). Vorher wurde die ganze
+     Fläche 30-mal pro Sekunde neu gezeichnet – nachts und in der Dämmerung lief die Startseite dadurch spürbar zäh.
+     Ist die Startseite verborgen (Ansicht offen), stehen die Animationen von selbst still. */
+  const STARS = { w: 0, h: 0, op: 0, shootT: 0 };
   const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function starsBuild() {
-    const cv = $('#sky-stars'), sky = $('#sky');
-    const w = sky.clientWidth, h = Math.max(sky.clientHeight, 600), dpr = Math.min(window.devicePixelRatio || 1, 3);
-    if (Math.abs(w - STARS.w) < 2 && Math.abs(h - STARS.h) < 40 && STARS.list.length) return;
+    const box = $('#sky-stars'), sky = $('#sky');
+    const w = sky.clientWidth, h = Math.max(sky.clientHeight, 600), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!w || (Math.abs(w - STARS.w) < 2 && Math.abs(h - STARS.h) < 40 && box.childElementCount)) return;
     STARS.w = w; STARS.h = h;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+    box.style.height = h + 'px';
+    box.innerHTML = '<canvas></canvas><canvas class="tw1"></canvas><canvas class="tw2"></canvas>';
+    const cvs = [...box.querySelectorAll('canvas')], ctxs = cvs.map((cv) => {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return c;
+    });
     let seed = 20261128;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const n = Math.round((w * h) / 2100);
-    STARS.list = Array.from({ length: n }, () => {
+    for (let i = 0; i < n; i++) {
       const m = rnd() ** 3.2;                                   // meist schwache Sterne, wenige helle
       const warm = rnd();
-      return {
-        x: rnd() * w, y: (rnd() ** 1.25) * h, r: 0.35 + m * 1.35, a: 0.35 + m * 0.65,
-        c: warm < 0.18 ? [255, 228, 196] : warm > 0.75 ? [196, 214, 255] : [236, 240, 255],
-        sp: 0.6 + rnd() * 2.4, ph: rnd() * 6.283, tw: 0.15 + rnd() * 0.35,
-      };
-    });
-  }
-  function starsDraw(now) {
-    const cv = $('#sky-stars'), ctx = cv.getContext('2d'), dpr = cv.width / Math.max(1, STARS.w);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, STARS.w, STARS.h);
-    const t = now / 1000;
-    for (const p of STARS.list) {
-      const fade = 1 - Math.max(0, (p.y / STARS.h - 0.55) / 0.45);    // unten (hinter dem Berg) ausblenden
-      const a = p.a * fade * (1 - p.tw + p.tw * (0.5 + 0.5 * Math.sin(t * p.sp + p.ph)));
+      const x = rnd() * w, y = (rnd() ** 1.25) * h, pr = 0.35 + m * 1.35;
+      const [r, g, b] = warm < 0.18 ? [255, 228, 196] : warm > 0.75 ? [196, 214, 255] : [236, 240, 255];
+      const fade = 1 - Math.max(0, (y / h - 0.55) / 0.45);      // unten (hinter dem Berg) ausblenden
+      const a = (0.35 + m * 0.65) * fade * 0.85;
       if (a < 0.02) continue;
-      const [r, g, b] = p.c;
-      if (p.r > 1.05) {
-        const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4.5);
+      // etwa die Hälfte funkelt (zwei Ebenen mit verschiedenem Takt), die übrigen leuchten ruhig
+      const ctx = ctxs[rnd() < 0.5 ? 0 : rnd() < 0.5 ? 1 : 2];
+      if (pr > 1.05) {
+        const gr = ctx.createRadialGradient(x, y, 0, x, y, pr * 4.5);
         gr.addColorStop(0, `rgba(${r},${g},${b},${(a * 0.55).toFixed(3)})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4.5, 0, 6.283); ctx.fill();
-        if (p.r > 1.4) {                                          // feine Strahlen bei den hellsten
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, pr * 4.5, 0, 6.283); ctx.fill();
+        if (pr > 1.4) {                                          // feine Strahlen bei den hellsten
           ctx.strokeStyle = `rgba(${r},${g},${b},${(a * 0.35).toFixed(3)})`; ctx.lineWidth = 0.5;
-          ctx.beginPath(); ctx.moveTo(p.x - p.r * 5, p.y); ctx.lineTo(p.x + p.r * 5, p.y); ctx.moveTo(p.x, p.y - p.r * 5); ctx.lineTo(p.x, p.y + p.r * 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x - pr * 5, y); ctx.lineTo(x + pr * 5, y); ctx.moveTo(x, y - pr * 5); ctx.lineTo(x, y + pr * 5); ctx.stroke();
         }
       }
       ctx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
-    }
-    // Sternschnuppe: etwa alle 20–40 s, eine halbe Sekunde lang
-    const sh = STARS.shoot;
-    if (sh) {
-      const k = (now - sh.t0) / 650;
-      if (k >= 1) STARS.shoot = null;
-      else {
-        const x = sh.x + sh.dx * k, y = sh.y + sh.dy * k, al = Math.sin(k * Math.PI) * 0.85;
-        const gr = ctx.createLinearGradient(x - sh.dx * 0.25, y - sh.dy * 0.25, x, y);
-        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, `rgba(255,255,255,${al.toFixed(3)})`);
-        ctx.strokeStyle = gr; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x - sh.dx * 0.25, y - sh.dy * 0.25); ctx.lineTo(x, y); ctx.stroke();
-      }
-    } else if (now > STARS.nextShoot && STARS.op > 0.5) {
-      if (STARS.nextShoot) STARS.shoot = { t0: now, x: STARS.w * (0.2 + Math.random() * 0.6), y: STARS.h * (0.04 + Math.random() * 0.2), dx: -(120 + Math.random() * 90), dy: 50 + Math.random() * 40 };
-      STARS.nextShoot = now + 20000 + Math.random() * 20000;
+      ctx.beginPath(); ctx.arc(x, y, pr, 0, 6.283); ctx.fill();
     }
   }
-  function starsLoop(now) {
-    STARS.raf = 0;
-    if (!STARS.op || S.view || document.hidden) return;
-    const hs = $('#home-scroll');
-    if (hs.scrollTop < $('#sky').offsetHeight && now - STARS.last > 32) { STARS.last = now; starsDraw(now); }
-    STARS.raf = requestAnimationFrame(starsLoop);
+  // Sternschnuppe: etwa alle 20–40 s, eine gute halbe Sekunde lang (CSS-Animation eines Strichs)
+  function starsShoot() {
+    clearTimeout(STARS.shootT);
+    if (STARS.op < 0.5 || reduceMotion()) return;
+    STARS.shootT = setTimeout(() => {
+      const box = $('#sky-stars');
+      if (STARS.op >= 0.5 && !S.view && !document.hidden && $('#home-scroll').scrollTop < $('#sky').offsetHeight) {
+        const e = document.createElement('i');
+        e.className = 'shoot';
+        e.style.left = (STARS.w * (0.3 + Math.random() * 0.6)).toFixed(0) + 'px';
+        e.style.top = (STARS.h * (0.04 + Math.random() * 0.2)).toFixed(0) + 'px';
+        e.style.setProperty('--ang', (152 + Math.random() * 12).toFixed(1) + 'deg');
+        e.addEventListener('animationend', () => e.remove(), { once: true });
+        setTimeout(() => e.remove(), 1500);
+        box.appendChild(e);
+      }
+      starsShoot();
+    }, 20000 + Math.random() * 20000);
   }
   function starsShow(op) {
     STARS.op = op;
-    $('#sky-stars').style.opacity = op;
-    if (!op) return;
+    const box = $('#sky-stars');
+    box.style.opacity = op;
+    box.classList.toggle('still', reduceMotion());
+    if (!op) { clearTimeout(STARS.shootT); return; }
     starsBuild();
-    if (reduceMotion()) { starsDraw(0); return; }
-    if (!STARS.raf) STARS.raf = requestAnimationFrame(starsLoop);
+    starsShoot();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && STARS.op) starsShow(STARS.op); });
 
@@ -20957,6 +20973,9 @@ ${wpts}
     const tint = `<rect class="mm-tint" x="${MB.x0}" y="${MB.y0}" width="${MB.x1 - MB.x0}" height="${MB.y1 - MB.y0}"/>`;
     return `<svg viewBox="${MB.x0.toFixed(1)} ${MB.y0.toFixed(1)} ${(MB.x1 - MB.x0).toFixed(1)} ${(MB.y1 - MB.y0).toFixed(1)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="tiles-img">${img}</g>${tint}${inner}</svg>`;
   }
+  // Inhalt nur bei Änderung ersetzen: Die Startseite zeichnet bei jedem Datenereignis neu – gleiches SVG nicht neu aufbauen
+  // (spart beim Start einige hundert Millisekunden Hauptthread und das Neuladen der Bilder in den Minikarten)
+  const setH = (sel, h) => { const el = typeof sel === 'string' ? $(sel) : sel; if (el && el.__h !== h) { el.innerHTML = h; el.__h = h; } };
   const dotAt = (lat, lon, r, fill, extra = '') => `<circle cx="${wx(lon).toFixed(1)}" cy="${wy(lat).toFixed(1)}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="${(r / 3.5).toFixed(1)}"${extra}/>`;
   // Themen der Startseite: je eine Farbe (CSS .th-…), ein Symbol und ihre Blätter
   const TOPICS = [
@@ -21097,7 +21116,7 @@ ${wpts}
     const st = allStations();
     // Wind: Messung, dazu die Böen der Prognose (das Blatt enthält beide)
     const ws = (S.live ? S.live.stations : []).filter((s) => s.wind != null || s.gust != null);
-    $('#tm-wind').innerHTML = miniMap('hill', null, ws.sort((a, b) => (a.gust ?? 0) - (b.gust ?? 0)).map((s) => dotAt(s.lat, s.lon, 7, windColor(S.colorBy === 'gust' ? s.gust ?? s.wind : s.wind ?? s.gust))).join(''));
+    setH('#tm-wind', miniMap('hill', null, ws.sort((a, b) => (a.gust ?? 0) - (b.gust ?? 0)).map((s) => dotAt(s.lat, s.lon, 7, windColor(S.colorBy === 'gust' ? s.gust ?? s.wind : s.wind ?? s.gust))).join('')));
     const top = st.filter((s) => s.gust != null).sort((a, b) => b.gust - a.gust)[0];
     const g = S.fc.ground || store.get('fc.ground', null);
     let gmax = null;
@@ -21110,42 +21129,42 @@ ${wpts}
       : `<span>${S.liveErr ? 'Messwerte nicht erreichbar' : 'Messwerte werden geladen …'}</span>`;
     // Föhn & Bise: Föhnindex-Karte, Druckdifferenzen in der Fusszeile
     const fs = (S.live ? S.live.stations : []).filter((s) => s.foehn != null).sort((a, b) => a.foehn - b.foehn);
-    $('#tm-foehn').innerHTML = miniMap('hill', null, fs.map((s) => dotAt(s.lat, s.lon, s.foehn ? 9 : 5, s.foehn === 2 ? COL.foehn2 : s.foehn === 1 ? COL.foehn1 : COL.foehn0)).join(''));
+    setH('#tm-foehn', miniMap('hill', null, fs.map((s) => dotAt(s.lat, s.lon, s.foehn ? 9 : 5, s.foehn === 2 ? COL.foehn2 : s.foehn === 1 ? COL.foehn1 : COL.foehn0)).join('')));
     const f = pairNow('foehn'), fst = foehnState(f && f.dp), b = pairNow('bise'), bst = biseState(b && b.dp);
     const n2 = fs.filter((s) => s.foehn === 2).length, n1 = fs.filter((s) => s.foehn === 1).length;
     const lage = fst.rank >= 2 ? fst.label : bst.rank >= 1 ? bst.label : fs.length ? (n2 || n1 ? `${n2} Föhn · ${n1} Mischluft` : 'kein Föhn gemessen') : 'Föhnindex lädt …';
-    $('#tf-foehn').innerHTML = `<b>Föhn ${f ? sgn(f.dp) : '–'} · Bise ${b ? sgn(b.dp) : '–'} hPa</b><span>${esc(lage)}</span>`;
+    setH('#tf-foehn', `<b>Föhn ${f ? sgn(f.dp) : '–'} · Bise ${b ? sgn(b.dp) : '–'} hPa</b><span>${esc(lage)}</span>`);
     // Radar
     let rimg = '';
     if (R.latest && R.latest.url) rimg = `<image href="${R.latest.url}" x="${wx(RBOX.lon0).toFixed(1)}" y="${wy(RBOX.lat1).toFixed(1)}" width="${(wx(RBOX.lon1) - wx(RBOX.lon0)).toFixed(1)}" height="${(wy(RBOX.lat0) - wy(RBOX.lat1)).toFixed(1)}" preserveAspectRatio="none" opacity="0.88"/>`;
     else if (R.latest && R.latest.wet && !R.latest.urlP) radarThumb(R.latest).then((u) => { if (u) rerenderHome(); });
-    $('#tm-anim').innerHTML = miniMap('hill', null, rimg);
+    setH('#tm-anim', miniMap('hill', null, rimg));
     // Text gilt für die Schweiz (die kleine Karte zeigt nur sie); das Radarbild reicht von Lyon bis München
     const rTxt = !R.latest ? '' : radarWetCH(R.latest) >= 6 ? 'Niederschlag im Radar' : R.latest.wet ? 'In der Schweiz trocken' : 'Kein Niederschlag';
-    $('#tf-anim').innerHTML = R.latest ? `<b>${rTxt}</b><span>Radar ${hm(R.latest.t)} · ${esc(ago(R.latest.t))}</span>` : `<span>${R.err ? 'Radar nicht erreichbar' : 'Radarbild wird geladen …'}</span>`;
+    setH('#tf-anim', R.latest ? `<b>${rTxt}</b><span>Radar ${hm(R.latest.t)} · ${esc(ago(R.latest.t))}</span>` : `<span>${R.err ? 'Radar nicht erreichbar' : 'Radarbild wird geladen …'}</span>`);
     // Webcams
     const cams = CAMS.list || [];
     const inCh = cams.filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon) && c.lat > 45.6 && c.lat < 48 && c.lon > 5.7 && c.lon < 10.7);
-    $('#tm-cams').innerHTML = miniMap('hill', null, inCh.slice(0, 700).map((c) => dotAt(c.lat, c.lon, c.src === 'Roundshot' ? 5.5 : 4.5, c.src === 'Roundshot' ? 'var(--accent)' : 'var(--slate)')).join(''));
+    setH('#tm-cams', miniMap('hill', null, inCh.slice(0, 700).map((c) => dotAt(c.lat, c.lon, c.src === 'Roundshot' ? 5.5 : 4.5, c.src === 'Roundshot' ? 'var(--accent)' : 'var(--slate)')).join('')));
     const nRs = cams.filter((c) => c.src === 'Roundshot').length;
-    $('#tf-cams').innerHTML = cams.length ? `<b>${cams.length} Webcams</b><span>${nRs ? `davon ${nRs} Roundshot 360°` : 'Karte und Liste'}</span>` : '<b>Webcams der Schweiz</b><span>Roundshot, OpenStreetMap, MeteoSchweiz</span>';
+    setH('#tf-cams', cams.length ? `<b>${cams.length} Webcams</b><span>${nRs ? `davon ${nRs} Roundshot 360°` : 'Karte und Liste'}</span>` : '<b>Webcams der Schweiz</b><span>Roundshot, OpenStreetMap, MeteoSchweiz</span>');
     // Karte
-    $('#tm-karte').innerHTML = miniMap('ch.swisstopo.pixelkarte-farbe', 'jpeg');
-    $('#tf-karte').innerHTML = '<b>Wanderwege, SAC, Hangneigung</b><span>Tourenplanung, Luftfahrt, Erdbeben</span>';
+    setH('#tm-karte', miniMap('ch.swisstopo.pixelkarte-farbe', 'jpeg'));
+    setH('#tf-karte', '<b>Wanderwege, SAC, Hangneigung</b><span>Tourenplanung, Luftfahrt, Erdbeben</span>');
     // Schnee & Lawinen (SLF), Meldungen (Alertswiss, Nordlicht, Erdbeben)
     schneeTile();
     meldTile();
     tagTile();
     wallisTile();
     // Panorama (PeakFinder) für den gewählten Ort
-    $('#tm-peak').innerHTML = PF_ART;
-    $('#tf-peak').innerHTML = '<b>Gipfel ringsum</b><span>Rundblick ab Standort · Gipfel im Kamerabild</span>';
+    setH('#tm-peak', PF_ART);
+    setH('#tf-peak', '<b>Gipfel ringsum</b><span>Rundblick ab Standort · Gipfel im Kamerabild</span>');
     // Wettermodelle
-    if (!$('#tm-modelle').firstChild) $('#tm-modelle').innerHTML = mmArt(200, 180);
-    $('#tf-modelle').innerHTML = '<b>Wo sind sich die Modelle einig?</b><span>ICON, AROME, IFS, GFS … · mit Ortssuche</span>';
+    if (!$('#tm-modelle').firstChild) setH('#tm-modelle', mmArt(200, 180));
+    setH('#tf-modelle', '<b>Wo sind sich die Modelle einig?</b><span>ICON, AROME, IFS, GFS … · mit Ortssuche</span>');
     // XC Therm
-    $('#tm-xc').innerHTML = XC_ART;
-    $('#tf-xc').innerHTML = '<b>Thermik & Wind</b><span>Karte von xctherm.com</span>';
+    setH('#tm-xc', XC_ART);
+    setH('#tf-xc', '<b>Thermik & Wind</b><span>Karte von xctherm.com</span>');
   }
   // Stilisierte Thermik mit Gleitschirm (eigene Zeichnung)
   const XC_ART = `<svg class="art" viewBox="0 0 200 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -21379,7 +21398,7 @@ ${wpts}
     const k = key.slice(0, i), id = key.slice(i + 1);
     const fav = FAV.get(key);
     if (fav) return fav;
-    if (k === 's') { const s = stationById(id); return s ? stationEntry(s) : { k: 's', id, name: id, ext: id.includes('-'), ...(FAV0[id] || {}) }; }
+    if (k === 's') { const s = stationById(id); return s ? stationEntry(s) : { k: 's', id, name: id, ext: id.includes('-') }; }
     if (k === 'p') {
       await lfMeta().catch(() => null);
       const q = lfPointById(id);
@@ -23138,7 +23157,7 @@ ${wpts}
       Promise.allSettled([slfLoad(), msSnowLoad('HS'), msSnowLoad('HN'), bulletinLoad()]).then(() => rerenderHome());
     }
     const ds = ents.map(tagData).filter((d) => !d.bad);
-    $('#tm-tag').innerHTML = miniMap('hill', null, ds.map((d) => dotAt(d.lat, d.lon, 8.5, d.bull && d.bull.d[0] ? d.bull.d[1] : 'var(--tc)')).join(''));
+    setH('#tm-tag', miniMap('hill', null, ds.map((d) => dotAt(d.lat, d.lon, 8.5, d.bull && d.bull.d[0] ? d.bull.d[1] : 'var(--tc)')).join('')));
     let b = 'Lawinen, Schnee, Wetter, Wind', sub = 'Umgebung von «Meine Orte»';
     if (ds.length) {
       const lvl = ds.reduce((m, d) => Math.max(m, d.bull ? d.bull.d[0] : 0), 0);
@@ -23147,7 +23166,7 @@ ${wpts}
       b = `${ds.length} ${ds.length === 1 ? 'Ort' : 'Orte'}${lvl ? ` · Lawinengefahr bis ${lvl}` : ''}`;
       sub = [top && top.s.hs >= 1 ? `Schnee bis ${Math.round(top.s.hs)} cm (${shortName(top.s.name)})` : top ? 'kein Schnee an den Stationen' : '', n ? `${n} ${n === 1 ? 'Meldung' : 'Meldungen'} in der Nähe` : ng ? `${ng} ${ng === 1 ? 'Meldung' : 'Meldungen'} ohne Gebietsangabe` : ''].filter(Boolean).join(' · ') || sub;
     } else sub = 'Orte hinzufügen, um den Bericht zu sehen';
-    $('#tf-tag').innerHTML = `<b>${esc(b)}</b><span>${esc(sub)}</span>`;
+    setH('#tf-tag', `<b>${esc(b)}</b><span>${esc(sub)}</span>`);
   }
 
 /* ── 87-push.js ── */
@@ -24117,6 +24136,7 @@ ${wpts}
         <div class="segs txt" role="radiogroup" aria-label="Darstellung">${THEMES.map(([k, l]) => `<button class="seg" role="radio" data-theme-opt="${k}" aria-checked="${k === cur}"><span>${l}</span></button>`).join('')}</div></div>
       <p class="note">Wind, Föhn, Niederschlag, Webcams, Karten, Schnee und Skitouren-Planung für die Schweiz. Alle Daten kommen direkt aus offenen Quellen und werden laufend aktualisiert.</p>
       <p class="note"><b>Quellen:</b> MeteoSchweiz (Messwerte, Föhnindex, Radar, Lokalprognose, Wetterkameras), swisstopo / BAFU / BAZL (Karten, Höhenprofil), SLF (Lawinen, Messnetz, CC BY 4.0), Erdbebendienst SED (Erdbeben), Alertswiss (Quelle: www.alertswiss.ch), NOAA SWPC (Weltraumwetter), EUMETSAT (Satellit, Blitze), Open-Meteo (ICON-Modelle), Natural Earth und Terrain Tiles (Reliefkarte), winds.mobi (weitere Messnetze), BRouter und OpenStreetMap (Wegrouting, Hütten, Webcams, Gipfel im Kamerabild), Roundshot, Wikidata und Windy (Webcams), PeakFinder (Rundblick), Skitourenguru (Skitouren), xctherm.com (XC Therm).</p>
+      <button class="btn" data-intro>${IC.info}Kurzanleitung: Orte anlegen</button>
       <button class="btn" data-push-setup>${IC.bell}Mitteilungen (Alertswiss, Nordlicht, Erdbeben, Powder)</button>
       ${backupSection()}
       ${zugangHere() ? `<div class="opt"><b>Zugang</b>
@@ -24134,8 +24154,26 @@ ${wpts}
     const lk = inner.querySelector('[data-lock]');
     if (lk) lk.addEventListener('click', zugangLock);
     inner.querySelector('[data-upd-check]').addEventListener('click', () => { closeSheet(); updCheck(true); });
+    inner.querySelector('[data-intro]').addEventListener('click', () => setTimeout(openIntro, 0));
   }
   $('#btn-about').addEventListener('click', openAbout);
+
+  /* ───── Kurzanleitung: beim ersten Start einmal, danach im Info-Blatt («Kurzanleitung») ───── */
+  function openIntro() {
+    store.set('intro1', true);
+    const st = (ic, t, d) => `<li class="intro-i"><span class="intro-ic">${IC[ic] || ''}</span><span><b>${t}</b><small>${d}</small></span></li>`;
+    const inner = openSheet(`<h2 class="sheet-t">Willkommen bei Obudir</h2>
+      <p class="note">Wind, Wetter, Karten, Schnee und Lawinen der Schweiz. Als Beispiel stehen <b>Bern</b> und <b>Zermatt</b> in «Meine Orte» – so legst du deine eigenen an:</p>
+      <ol class="intro">
+        ${st('search', 'Ort suchen', 'Lupe oben rechts: Ort, Postleitzahl, Gipfel oder Adresse eingeben.')}
+        ${st('star', 'Stern antippen', 'Im Bericht des Ortes den Stern oben rechts antippen – der Ort erscheint auf der Startseite.')}
+        ${st('map', 'Oder auf der Karte', 'Einen Punkt antippen und «Merken» wählen; bei Messstationen «Zu Meine Orte hinzufügen».')}
+        ${st('edit', 'Ordnen und entfernen', '«Alle Orte anzeigen» → «Orte bearbeiten». Wischen auf dem Stapel wechselt den Ort.')}
+      </ol>
+      <p class="note">Die Kacheln darunter lassen sich lange drücken und verschieben. Diese Anleitung findest du wieder im Info-Blatt (Zahnrad).</p>
+      <button class="btn primary" data-intro-ok style="width:100%">Los geht’s</button>`, { cls: 'info', label: 'Kurzanleitung' });
+    inner.querySelector('[data-intro-ok]').addEventListener('click', closeSheet);
+  }
 
 /* ── 95-main.js ── */
   /* ═════════════════════════ Start & Lebenszyklus ═════════════════════════ */
@@ -24159,8 +24197,12 @@ ${wpts}
     const pb = $('#safe-probe-b');
     document.documentElement.style.setProperty('--sab-px', (pb ? pb.getBoundingClientRect().height : 0) + 'px');
     // Bildschirmtastatur: Sie verkleinert nur den sichtbaren Ausschnitt → Höhe merken, damit offene Blätter darüber enden
-    const vv = window.visualViewport, kbd = vv ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
+    // Nur bei offener Eingabe zählt die Differenz als Tastatur: iOS 26 meldet nach dem Schliessen der Tastatur teils weiter
+    // einen kleineren sichtbaren Ausschnitt – sonst endeten Blätter zu hoch und die App wirkte nach oben verschoben.
+    const vv = window.visualViewport, typing = editing();
+    const kbd = vv && typing ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
     document.documentElement.style.setProperty('--kbd', (kbd > 80 ? kbd : 0) + 'px');
+    if (!typing) unshift();
     if (S.mode) {
       kviewResize();
       // Gerät gedreht oder Höhe geändert. Karte noch unberührt: «ganze Schweiz» neu einpassen; sonst nur die Grenzen
@@ -24174,6 +24216,26 @@ ${wpts}
       } finally { map._enforcingBounds = false; AUTOFIT.self = was; }
       placeFabs(); TL.place(); if (S.mode === 'anim') { RUL.place(); WP.resize(); } }
   }
+  /* iOS (Safari 26, Home-Bildschirm-App): Nach dem Schliessen der Bildschirmtastatur bleibt das Dokument teils um einige
+     Punkte nach oben geschoben, obwohl der Inhalt fest steht (body position: fixed) – Kopfzeile unter der Statusleiste,
+     unten ein Streifen. Ohne offene Eingabe wird das Dokument darum immer an den Anfang zurückgesetzt. */
+  function editing() {
+    const a = document.activeElement;
+    if (!a || a === document.body) return false;
+    if (a.isContentEditable) return true;
+    return a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color)$/i.test(a.type));
+  }
+  function unshift() {
+    const se = document.scrollingElement || document.documentElement;
+    if (window.scrollY || window.pageYOffset || se.scrollTop || document.body.scrollTop) {
+      window.scrollTo(0, 0); se.scrollTop = 0; document.body.scrollTop = 0;
+    }
+  }
+  document.addEventListener('focusout', () => {
+    setTimeout(() => { if (!editing()) { unshift(); fitViewport(); } }, 60);
+    setTimeout(() => { if (!editing()) { unshift(); fitViewport(); } }, 450); // nach der Tastatur-Animation
+  });
+  if (window.visualViewport) window.visualViewport.addEventListener('scroll', () => { if (!editing()) unshift(); }, { passive: true });
   fitViewport();
   window.addEventListener('resize', debounce(fitViewport, 60));
   window.addEventListener('orientationchange', () => setTimeout(fitViewport, 350));
@@ -24249,6 +24311,8 @@ ${wpts}
     setTimeout(() => { loadForecast('ground').then(() => BUS.emit('fc')).catch(() => null); }, 7000);
     setTimeout(() => { pushCheck().catch(() => null); }, 4000);
     setTimeout(() => updCheck(), 6000);
+    // Kurzanleitung: nur beim allerersten Start (neues Gerät mit der Vorlage Bern/Zermatt), auf der Startseite
+    if (FAV.fresh && !store.get('intro1', false)) setTimeout(() => { if (!S.view && sheet.hidden) openIntro(); else store.set('intro1', true); }, 1200);
     if (S.useLoc && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition((p) => { S.me = { lat: p.coords.latitude, lon: p.coords.longitude, at: Date.now() }; store.set('me', S.me); favChanged(); }, () => null, { timeout: 15000, maximumAge: 10 * 60e3 });
     }
