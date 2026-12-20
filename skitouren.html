@@ -2961,14 +2961,18 @@ const Travel = (() => {
 /* ══════════════════════════ 30 · Gelände ══════════════════════════
    Höhe, Neigung, Exposition (Terrarium-DEM) und steilste Stelle im Umkreis (Hangneigungskarte swisstopo). */
 const Terrain = (() => {
-  const TILE = 256, MAX_TILES = 400, MAX_PARALLEL = 6;
+  // MAX_TILES: höchstens so viele Kacheln im Speicher (je Kachel 256 KB Höhe bzw. 64 KB Neigungsklasse, siehe compact)
+  const TILE = 256, MAX_TILES = 300, MAX_PARALLEL = 6;
   const MAX_CLASS_DIST = 70;   // max. RGB-Abstand (euklidisch) zu einer Kartenfarbe; Klassenfarben liegen ≥ 120 auseinander
   const MIN_ALPHA = 128;       // halbtransparente Kantenpixel ignorieren
   const FLAT_DEG = 0.5;        // darunter ist die Exposition unbestimmt (null)
   const MAX_UNDER_30 = 29.9;
   const rad = U.geo.rad;
 
-  /* ── Kachel-Cache: Schlüssel «d|s/z/x/y» → Promise<ImageData|null>, LRU, begrenzte Parallelität ── */
+  /* ── Kachel-Cache: Schlüssel «d|s/z/x/y» → Promise<Kachel|null>, LRU, begrenzte Parallelität ──
+     Kachel = {width, height, elev: Float32Array} (DEM) bzw. {width, height, cls: Uint8Array} (Neigungsklassen). Die Bilddaten
+     (RGBA) werden sofort umgerechnet und verworfen: Vorher hielt der Cache Bild + Höhe + Klassen (bis rund 230 MB bei
+     400 Kacheln) – auf dem iPhone beendete iOS den Tourenplaner dann wegen Speichermangel («Absturz»). */
   const cache = new Map();
   let active = 0;
   const queue = [];
@@ -2985,7 +2989,7 @@ const Terrain = (() => {
     let p = cache.get(id);
     if (p) { cache.delete(id); cache.set(id, p); return p; }       // LRU: nach hinten
     const url = (k === 'd' ? CFG.url.demTile : CFG.url.slopeTile)(z, x, y);
-    p = slot(() => U.fetchBitmap(url)).then((img) => (img && img.width === TILE && img.height === TILE ? img : null));
+    p = slot(() => U.fetchBitmap(url)).then((img) => (img && img.width === TILE && img.height === TILE ? compact(k, img) : null));
     p.catch(() => cache.delete(id));                                  // Fehler nicht merken
     cache.set(id, p);
     while (cache.size > MAX_TILES) cache.delete(cache.keys().next().value);
@@ -3025,19 +3029,16 @@ const Terrain = (() => {
     }
     return c;
   }
-  const classCache = new WeakMap();   // ImageData → Uint8Array (Klasse je Pixel)
-  function classesOf(img) {
-    let a = classCache.get(img);
-    if (a) return a;
-    const d = img.data, n = img.width * img.height;
-    a = new Uint8Array(n);
+  // Neigungskachel (RGBA) → Klasse je Pixel
+  function classesFromImage(img) {
+    const d = img.data, n = img.width * img.height, a = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const o = i * 4;
       if (d[o + 3] >= MIN_ALPHA) a[i] = slopeClassColor([d[o], d[o + 1], d[o + 2], d[o + 3]]);
     }
-    classCache.set(img, a);
     return a;
   }
+  const classesOf = (t) => t.cls;
   // Klasse 0–5 am Pixel (px, py) einer Neigungskachel (0 ausserhalb / ohne Daten)
   function slopeClassAt(img, px, py) {
     if (!img || px < 0 || py < 0 || px >= img.width || py >= img.height) return 0;
@@ -3047,15 +3048,16 @@ const Terrain = (() => {
   const radii = [...new Set(CFG.grm.radiusM.map((r) => r.m))].sort((a, b) => a - b);   // Umkreise (m) der GRM
 
   /* ── DEM ── */
-  const elevCache = new WeakMap();   // ImageData → Float32Array (m)
-  function elevOf(img) {
-    let a = elevCache.get(img);
-    if (a) return a;
-    const d = img.data, n = img.width * img.height;
-    a = new Float32Array(n);
+  // Terrarium-Kachel (RGBA) → Höhe je Pixel (m)
+  function elevFromImage(img) {
+    const d = img.data, n = img.width * img.height, a = new Float32Array(n);
     for (let i = 0; i < n; i++) { const o = i * 4; a[i] = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768; }
-    elevCache.set(img, a);
     return a;
+  }
+  const elevOf = (t) => t.elev;
+  // Bilddaten sofort in die kompakte Form bringen (die RGBA-Daten werden danach nicht mehr gebraucht)
+  function compact(k, img) {
+    return k === 'd' ? { width: img.width, height: img.height, elev: elevFromImage(img) } : { width: img.width, height: img.height, cls: classesFromImage(img) };
   }
   // Neigung und Exposition (Horn) an einem Pixel eines Höhenrasters einer Kachel; Ränder geklemmt.
   // Für Nutzer ganzer Kacheln (Kartenebene). → {slope, aspect|null}
@@ -3770,13 +3772,24 @@ const Finder = (() => {
   /* ── Auswertung der Routen (Warteschlange) ── */
   const results = new Map();   // Route-ID → {a: Tour.analyze-Ergebnis, regionId} | {error}
   const inflight = new Set();
-  let queue = [], onChange = () => {};
+  let queue = [], onChange = () => {}, keep = new Set();
+  /* Speicher begrenzen: Ein Ergebnis enthält alle Auswertepunkte der Linie (je 25 m). Früher blieben die Ergebnisse jeder Suche
+     bis zum Neuladen liegen – nach einigen Suchen beendete iOS den Tourenplaner wegen Speichermangel. Jetzt höchstens
+     MAX_RESULTS; die Routen der aktuellen Suche bleiben, die ältesten anderen fallen weg (werden bei Bedarf neu gerechnet). */
+  const MAX_RESULTS = F.maxResults || 220;
+  function prune() {
+    if (results.size <= MAX_RESULTS) return;
+    for (const id of results.keys()) {
+      if (results.size <= MAX_RESULTS) break;
+      if (!keep.has(id) && !inflight.has(id)) results.delete(id);
+    }
+  }
   function pump() {
     while (inflight.size < F.parallel && queue.length) {
       const r = queue.shift();
       inflight.add(r.id);
       Tour.analyze(r.line, { orient: true })
-        .then((a) => { const reg = a.summit ? Bulletin.regionAt(a.summit.lat, a.summit.lon) : null; results.set(r.id, { a, regionId: reg ? reg.id : null }); },
+        .then((a) => { const reg = a.summit ? Bulletin.regionAt(a.summit.lat, a.summit.lon) : null; results.set(r.id, { a, regionId: reg ? reg.id : null }); prune(); },
           (e) => results.set(r.id, { error: e.message || 'Fehler' }))
         .finally(() => { inflight.delete(r.id); onChange(); pump(); });
     }
@@ -3784,6 +3797,8 @@ const Finder = (() => {
   // Routen in dieser Reihenfolge auswerten (Ausgewertete werden übersprungen, eine frühere Warteschlange entfällt); cb nach jeder Auswertung
   function run(routes, cb) {
     onChange = cb;
+    keep = new Set(routes.map((r) => r.id));
+    prune();
     queue = routes.filter((r) => !results.has(r.id) && !inflight.has(r.id));
     pump();
   }
