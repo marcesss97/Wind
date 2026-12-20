@@ -1,10 +1,10 @@
 /* ═══ Prototyp: Windrose-Navigation, Stil «Instrument» ═══ */
 #dock { display: none !important; }
 .rose-ov, .rose-fab {
-  --ink: #e8ebee; --ink2: #9aa3ad; --ink3: #5d6670; --acc: #e2453a; --face0: #20252c; --face1: #121519; --bez: #2a3038; --bg0: #0d1013; --bg1: #171b21; --topo: rgba(255,255,255,.045);
+  --ink: #e8ebee; --ink2: #9aa3ad; --ink3: #5d6670; --acc: #e2453a; --face0: #20252c; --face1: #121519; --bez: #2a3038; --bg0: #0d1013; --bg1: #171b21; --topo: rgba(255,255,255,.045); --ln: #e8eef4; --nb: #dfe5ea; --nb2: #b9c1c9;
 }
 .rose-ov.bund, .rose-fab.bund {
-  --ink: #1f2933; --ink2: #5b6672; --ink3: #a3abb3; --acc: #dc0018; --face0: #ffffff; --face1: #eef0f2; --bez: #dfe3e7; --bg0: #f2f4f6; --bg1: #e3e7eb; --topo: rgba(31,41,51,.06);
+  --ink: #1f2933; --ink2: #5b6672; --ink3: #a3abb3; --acc: #dc0018; --face0: #ffffff; --face1: #eef0f2; --bez: #dfe3e7; --bg0: #f2f4f6; --bg1: #e3e7eb; --topo: rgba(31,41,51,.06); --ln: #1d2a3a; --nb: #2c3a4b; --nb2: #1a2533;
 }
 /* Knopf: kleines Zifferblatt */
 .rose-fab { position: fixed; left: 50%; bottom: calc(var(--safe-b, 0px) + 14px); z-index: 60; width: 62px; height: 62px; border-radius: 50%; border: 0; padding: 0; background: none;
@@ -43,32 +43,37 @@
 .rose-dial .arc { fill: none; stroke: var(--acc); stroke-width: 3.5; stroke-linecap: round; }
 
 /* Zeiger */
-.rose-hand { position: absolute; left: 50%; top: 50%; width: 16px; height: 160px; margin: -80px 0 0 -8px; transition: transform .7s cubic-bezier(.25,1.45,.4,1); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.rose-hand { position: absolute; left: 50%; top: 50%; width: 24px; height: 200px; margin: -100px 0 0 -12px; transition: transform .9s cubic-bezier(.25,1.6,.4,1); pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.28)); z-index: 0; }
 .rose-hand svg { width: 100%; height: 100%; display: block; }
-.rose-hand .hw { fill: var(--ink); } .rose-hand .ht { fill: var(--acc); } .rose-hand .hc { fill: var(--ink2); } .rose-hand .hp { fill: var(--face1); stroke: var(--ink); stroke-width: 1.4; }
+.rose-hand .nr { fill: #e04a3f; } .rose-hand .nr2 { fill: #b9342b; } .rose-hand .nb { fill: var(--nb); } .rose-hand .nb2 { fill: var(--nb2); } .rose-hand .hp { fill: var(--face0); stroke: var(--ink); stroke-width: 1.4; }
 
 /* Ziele */
-.rose-it { position: absolute; width: 76px; height: 62px; margin: -27px 0 0 -38px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 0; color: var(--ink);
+.rose-it { position: absolute; width: 76px; height: 70px; margin: -30px 0 0 -38px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 0; color: var(--ink);
   opacity: 0; transform: translateY(4px); transition: transform .35s cubic-bezier(.2,1.2,.4,1), opacity .2s; -webkit-touch-callout: none; z-index: 1; }
 .rose-ov.on .rose-it { opacity: 1; transform: none; }
-.rose-it .ri { width: 28px; height: 28px; display: block; transition: transform .2s cubic-bezier(.2,1.5,.4,1), color .15s; }
-.rose-it .ri svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+.rose-it .ri { width: 38px; height: 38px; border-radius: 50%; display: block; transition: transform .2s cubic-bezier(.2,1.5,.4,1), color .15s; }
+.rose-it .ri svg, .rose-c svg, .rose-pull svg { overflow: visible; }
+.rose-it .ri svg { width: 100%; height: 100%; display: block; }
+.rose-ov .o, .rose-pull .o { stroke-linecap: round; stroke-linejoin: round; }
+.rose-ov .o:not([fill]), .rose-pull .o:not([fill]) { fill: none; }
+.rose-ov .o:not([stroke]), .rose-pull .o:not([stroke]) { stroke: var(--ln); }
+.rose-ov .o:not([stroke-width]), .rose-pull .o:not([stroke-width]) { stroke-width: 1.35; }
 .rose-it .ri .s, .rose-c .s, .rose-pull .s { opacity: .42; }
 .rose-it .rose-lb { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
 .rose-it .rose-v { font-size: 10px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; min-height: 12px; }
 .rose-it .rose-v .lv { width: 8px; height: 8px; border-radius: 1.5px; box-shadow: 0 0 0 .5px rgba(0,0,0,.4); }
-.rose-it.sel .ri { color: var(--acc); transform: scale(1.18); }
+.rose-it.sel .ri { transform: scale(1.22); background: color-mix(in srgb, #5ec2f2 22%, transparent); box-shadow: 0 0 0 1.5px var(--acc); }
 .rose-it.sel .rose-lb { color: var(--acc); }
 
 /* Mitte: Suche */
 .rose-c { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: 0; padding: 0; z-index: 2;
   background: radial-gradient(circle at 50% 38%, var(--face0), var(--face1)); color: var(--ink); box-shadow: 0 0 0 1px var(--ink3), 0 0 0 5px var(--bez), 0 0 0 5.6px var(--ink3), 0 6px 14px rgba(0,0,0,.3);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 7.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-.rose-c svg { width: 22px; height: 22px; fill: currentColor; }
+.rose-c svg { width: 26px; height: 26px; }
 
 .rose-pull { position: fixed; left: 50%; top: calc(var(--safe-t, 0px) + 8px); z-index: 70; width: 42px; height: 42px; margin-left: -21px; border-radius: 50%; padding: 10px; color: #e8ebee;
   background: rgba(18,21,25,.88); box-shadow: 0 0 0 1px rgba(255,255,255,.2); opacity: 0; transform: scale(.5); pointer-events: none; transition: box-shadow .15s; }
-.rose-pull svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+.rose-pull svg { width: 100%; height: 100%; display: block; } .rose-pull { --ln: #e8eef4; }
 .rose-pull.go { box-shadow: 0 0 0 2px #e2453a; }
 
 .rose-style { position: absolute; left: 50%; bottom: calc(var(--safe-b, 0px) + 28px); transform: translateX(-50%); display: flex; padding: 3px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--ink3); z-index: 3; }

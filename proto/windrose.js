@@ -2,17 +2,33 @@
      Stil «Instrument»: Zifferblatt wie ein Schweizer Uhren- bzw. Flugkompass, zweitönige gefüllte Symbole,
      schlanker Zeiger, Live-Werte als ruhige Zeile unter dem Namen. Varianten: Graphit (dunkel) und Bund (hell). */
   (() => {
-    const G = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    // Symbole im Stil «modern futuristisch»: feine dunkle Kontur, flächige Farben leicht versetzt dahinter, kleine Funken
+    const I = (d) => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
+    const B = '#5ec2f2', Y = '#ffd34d', Rd = '#f0544f', Wh = '#ffffff', Lg = '#dfe9f2';
+    const spark = (x, y) => `<path class="o" d="M${x} ${y - 1.6}v3.2M${x - 1.6} ${y}h3.2"/>`;
     const SYM = {
-      wetter: G('<g class="s"><circle cx="15.2" cy="8.4" r="3.5"/><path d="M15.2 2.2v1.6M20.6 4.1l-1.1 1.1M21.8 8.4h-1.6M10.9 4.1 12 5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></g><path d="M6.8 20.5h10.4a3.8 3.8 0 0 0 .5-7.56 5.3 5.3 0 0 0-10.1-.9A4.25 4.25 0 0 0 6.8 20.5z"/>'),
-      wind: G('<rect x="3.1" y="2.6" width="1.7" height="18.6" rx=".85"/><rect x="1.6" y="20" width="4.7" height="1.6" rx=".8"/><path d="M4.8 4.4 8.6 5.1v7.1l-3.8.5z"/><path class="s" d="M8.6 5.1 12.4 5.8v6l-3.8.4z"/><path d="M12.4 5.8 16.2 6.5v4.9l-3.8.4z"/><path class="s" d="M16.2 6.5 20.4 7.3v3.6l-4.2.5z"/>'),
-      karte: G('<path d="M2.8 6.1 8.4 4v14.1l-5.6 2.1z"/><path class="s" d="M8.4 4l7.2 2.1v14.1L8.4 18.1z"/><path d="M15.6 6.1 21.2 4v14.1l-5.6 2.1z"/>'),
-      cams: G('<path fill-rule="evenodd" d="M5.5 6h10a2.5 2.5 0 0 1 2.5 2.5v6.2a2.5 2.5 0 0 1-2.5 2.5h-10A2.5 2.5 0 0 1 3 14.7V8.5A2.5 2.5 0 0 1 5.5 6zm5 2.4a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"/><circle class="s" cx="10.5" cy="11.6" r="1.9"/><path class="s" d="M18 9.6 21.6 7.6v8L18 13.6z"/><rect x="9.6" y="17.2" width="1.8" height="2.6"/><rect x="6.6" y="19.4" width="7.8" height="1.6" rx=".8"/>'),
-      lawine: G('<path d="M1.8 20.6 9.8 6.3l3.6 6.1 2-3.1 6.8 11.3z"/><path class="s" d="M9.8 6.3 12 10l-2.6 1.3-1.9-2.4z"/><g class="s"><rect x="13.1" y="13.2" width="2" height="1.6" rx=".3" transform="rotate(20 14 14)"/><rect x="15.8" y="15.6" width="1.7" height="1.4" rx=".3" transform="rotate(30 16.6 16.3)"/><circle cx="8.2" cy="19.1" r="2.3"/><circle cx="12.4" cy="18.6" r="2.7"/><circle cx="16.7" cy="19.4" r="2.1"/></g>'),
-      tour: G('<path class="s" d="M1.8 20.6 11.6 5l10.6 15.6z"/><path d="M11.6 5V1.6l3.6 1.2-3.6 1.3" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.2 19.6l5.4-2.1-3.6-2 5-2-3.2-2 2.6-1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.6 1.4"/>'),
-      fliegen: G('<path d="M2.3 9.6C5 3.8 19 3.8 21.7 9.6l-2.1 1.2C16.6 6.6 7.4 6.6 4.4 10.8z"/><path class="s" d="M4.4 10.8 12 18.2M8.1 8.2 12 18.2M15.9 8.2 12 18.2M19.6 10.8 12 18.2" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="12" cy="17.3" r="1.5"/><path d="M10.5 18.6h3l-.6 3h-1.8z"/>'),
-      meld: G('<path fill-rule="evenodd" d="M12 2.9c.6 0 1.15.32 1.45.84l8.4 14.7c.62 1.1-.17 2.46-1.43 2.46H3.58c-1.26 0-2.05-1.36-1.43-2.46l8.4-14.7c.3-.52.85-.84 1.45-.84zM11 8.9h2l-.3 5.9h-1.4zm1 7.3a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z"/>'),
-      such: G('<circle class="s" cx="10.3" cy="10.3" r="5.2"/><path fill-rule="evenodd" d="M10.3 3a7.3 7.3 0 1 1 0 14.6 7.3 7.3 0 0 1 0-14.6zm0 2.1a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4z"/><rect x="15.4" y="14.1" width="2.6" height="7.6" rx="1.3" transform="rotate(-45 16.7 17.9)"/>'),
+      wetter: I(`<circle cx="20.5" cy="10.5" r="5" fill="${Y}"/><circle class="o" cx="19.5" cy="9.5" r="5"/><path class="o" d="M19.5 1.8v1.6M26.4 4.6l-1.1 1.1M28.2 9.5h-1.6"/>
+        <path d="M9.5 27.5h13a4.6 4.6 0 0 0 .6-9.2 6.4 6.4 0 0 0-12.3-1.1 5.2 5.2 0 0 0-1.3 10.3z" fill="${B}" transform="translate(1.2 1.2)"/><path class="o" fill="${Wh}" fill-opacity=".55" d="M9.5 27.5h13a4.6 4.6 0 0 0 .6-9.2 6.4 6.4 0 0 0-12.3-1.1 5.2 5.2 0 0 0-1.3 10.3z"/>${spark(5, 6)}<circle cx="9" cy="11" r=".9" fill="${B}"/>`),
+      wind: I(`<path d="M8.5 6.5 14 7.3v8.5l-5.5.6z" fill="${Rd}"/><path d="M14 7.3l5.5.8v6.9l-5.5.8z" fill="${Wh}"/><path d="M19.5 8.1l5.5.8v5.3l-5.5.8z" fill="${Rd}"/>
+        <path class="o" d="M8.5 6.5 25 8.9v5.3L8.5 16.4zM14 7.3v8.5M19.5 8.1v6.9"/><path class="o" d="M7 4v24M4 28h6"/><circle cx="7" cy="4" r="1.3" fill="${Y}" class="o"/>
+        <path class="o" d="M13 21h9a2 2 0 1 0-2-2M15 25h6.5a1.6 1.6 0 1 1-1.6 1.6"/>${spark(27, 4)}`),
+      karte: I(`<path d="M5 8.5 12 6v18l-7 2.5z" fill="${B}" transform="translate(1 1)"/><path d="M12 6l8 2.5v18L12 24z" fill="${Lg}"/><path d="M20 8.5 27 6v18l-7 2.5z" fill="${B}" transform="translate(1 1)"/>
+        <path class="o" d="M5 8.5 12 6l8 2.5L27 6v18l-7 2.5L12 24l-7 2.5zM12 6v18M20 8.5v18"/><path class="o" d="M7.5 20.5c2.5-1 3.5-3.5 6-3.5s3.5 1.5 6 0" stroke-dasharray="1.4 1.4"/>
+        <path d="M22.5 17.5c-2.6-3-3.6-4.6-3.6-6.2a3.6 3.6 0 0 1 7.2 0c0 1.6-1 3.2-3.6 6.2z" fill="${Rd}"/><path class="o" d="M22.5 17.5c-2.6-3-3.6-4.6-3.6-6.2a3.6 3.6 0 0 1 7.2 0c0 1.6-1 3.2-3.6 6.2z"/><circle cx="22.5" cy="11.3" r="1.2" fill="${Wh}" class="o"/>${spark(5, 4)}`),
+      cams: I(`<rect x="5" y="9" width="18" height="13" rx="3" fill="${Lg}" transform="translate(1.2 1.2)"/><rect class="o" x="5" y="9" width="18" height="13" rx="3"/><circle cx="14" cy="15.5" r="4.4" fill="${B}"/><circle class="o" cx="14" cy="15.5" r="4.4"/><circle class="o" cx="14" cy="15.5" r="1.8"/>
+        <path d="M23 12.5l5-2.6v11.2l-5-2.6z" fill="${Y}"/><path class="o" d="M23 12.5l5-2.6v11.2l-5-2.6z"/><circle cx="8.5" cy="12" r="1.1" fill="${Rd}"/><path class="o" d="M14 22v4M9.5 27.5h9"/>${spark(26, 5)}<circle cx="5" cy="5" r=".9" fill="${B}"/>`),
+      lawine: I(`<path d="M3 27 13 9l4.5 7.5L20 13l9 14z" fill="${B}" transform="translate(1.2 1.2)"/><path class="o" d="M3 27 13 9l4.5 7.5L20 13l9 14z"/><path d="M13 9l2.7 4.6-2.9 1.4-2.3-2.7z" fill="${Wh}" class="o"/>
+        <rect x="17.5" y="18.5" width="2.6" height="2" rx=".4" fill="${Wh}" class="o" transform="rotate(18 18.8 19.5)"/><rect x="21.5" y="21.5" width="2.2" height="1.8" rx=".4" fill="${Wh}" class="o" transform="rotate(30 22.6 22.4)"/>
+        <path d="M6 27a3 3 0 0 1 5-2.6 3.6 3.6 0 0 1 6.6.4 2.6 2.6 0 0 1 4 2.2z" fill="${Wh}" class="o"/><path d="M26 4l2.4 4.2h-4.8z" fill="${Y}" class="o"/>${spark(5, 7)}`),
+      tour: I(`<path d="M3 27 15 7l14 20z" fill="${Lg}" transform="translate(1.2 1.2)"/><path class="o" d="M3 27 15 7l14 20z"/><path d="M15 7l-3.4 5.6 2-.6 1.4 1.4 1.6-1.6 2 .8z" fill="${Wh}" class="o"/>
+        <path d="M15 7V2.5l4.5 1.4L15 5.4" fill="${Rd}" class="o"/><path class="o" d="M8 25l6-2-4-2.5 6-2-3.5-2.4 3-1.6" stroke-dasharray="1.3 1.3"/>
+        <path class="o" d="M19 25.5l9-5M20.5 27.5l9-5" stroke="${Y}" stroke-width="2.2"/><path class="o" d="M19 25.5l9-5M20.5 27.5l9-5"/>${spark(5, 6)}`),
+      fliegen: I(`<path d="M3.5 12.5C7.5 4 24.5 4 28.5 12.5l-3 1.8C21 8.6 11 8.6 6.5 14.3z" fill="${Y}" transform="translate(1 1)"/><path class="o" d="M3.5 12.5C7.5 4 24.5 4 28.5 12.5l-3 1.8C21 8.6 11 8.6 6.5 14.3zM11 8.6l1.3 4M16 7.4V12M21 8.6l-1.3 4"/>
+        <path class="o" d="M6.5 14.3 16 23.5M12.3 12.6 16 23.5M19.7 12.6 16 23.5M25.5 14.3 16 23.5" stroke-width=".9"/><circle cx="16" cy="23" r="1.8" fill="${Rd}" class="o"/><path d="M14 25h4l-.8 3.5h-2.4z" fill="${B}" class="o"/>${spark(27, 22)}<circle cx="5" cy="21" r=".9" fill="${B}"/>`),
+      meld: I(`<path d="M16 4.5c.8 0 1.5.4 1.9 1.1l10.5 18.3c.8 1.4-.2 3.1-1.8 3.1H5.4c-1.6 0-2.6-1.7-1.8-3.1L14.1 5.6c.4-.7 1.1-1.1 1.9-1.1z" fill="${Y}" transform="translate(1.2 1.2)"/>
+        <path class="o" d="M16 4.5c.8 0 1.5.4 1.9 1.1l10.5 18.3c.8 1.4-.2 3.1-1.8 3.1H5.4c-1.6 0-2.6-1.7-1.8-3.1L14.1 5.6c.4-.7 1.1-1.1 1.9-1.1z"/><path class="o" d="M16 12v6.5" stroke-width="2"/><circle cx="16" cy="22" r="1.3" fill="var(--ln)"/>
+        <path class="o" d="M24 5.5a5 5 0 0 1 3.5 3.5M25.5 2.5a8.5 8.5 0 0 1 5 5" stroke="${Rd}"/>`),
+      such: I(`<circle cx="14" cy="14" r="8" fill="${B}" transform="translate(1 1)"/><circle class="o" cx="14" cy="14" r="8"/><path class="o" d="M10 11a5 5 0 0 1 4-2.6"/><path d="M19.8 19.8l7 7" stroke="${Y}" stroke-width="4.2" stroke-linecap="round"/><path class="o" d="M19.8 19.8l7 7"/>`),
     };
     const ROSE = [
       { t: 'Wetter', nav: 'tag', ic: 'wetter' },
@@ -34,7 +50,7 @@
       } catch { /* ohne Wert */ }
       return r.sub || '';
     }
-    const C = 185, R = 112;
+    const C = 185, R = 106;
     const pol = (r, deg) => { const a = deg * Math.PI / 180; return [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)]; };
     // Lünette: Teilstriche je 2°, längere je 10°, Gradzahlen je 30°, Himmelsrichtungen
     let bezel = '';
@@ -43,7 +59,6 @@
       const [x1, y1] = pol(177, d), [x2, y2] = pol(card ? 165 : major ? 168 : 172, d);
       bezel += `<line class="${card ? 'tk3' : major ? 'tk2' : 'tk1'}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     }
-    for (let d = 30; d < 360; d += 30) { if (d % 90 === 0) continue; const [x, y] = pol(157, d); bezel += `<text class="deg" x="${x}" y="${y}" transform="rotate(${d} ${x} ${y})">${String(d).padStart(3, '0')}</text>`; }
     ['N', 'O', 'S', 'W'].forEach((L, i) => { const [x, y] = pol(155, i * 90); bezel += `<text class="card${i ? '' : ' n'}" x="${x}" y="${y}">${L}</text>`; });
     // feine Höhenlinien als Hintergrund (Anklang an die Landeskarte)
     const contours = Array.from({ length: 9 }, (_, i) => { const r = 60 + i * 34, k = 1 + i * .02;
@@ -56,15 +71,15 @@
         <defs><radialGradient id="rdF" cx=".5" cy=".42" r=".62"><stop offset="0" class="f0"/><stop offset="1" class="f1"/></radialGradient></defs>
         <circle class="bez" cx="${C}" cy="${C}" r="182"/><circle class="face" cx="${C}" cy="${C}" r="146" fill="url(#rdF)"/><circle class="hair" cx="${C}" cy="${C}" r="74"/>${bezel}
         <path class="arc" d=""/></svg>
-      <div class="rose-hand"><svg viewBox="0 0 16 160"><path class="hw" d="M8 16 9.8 80 8 88 6.2 80z"/><path class="ht" d="M8 9 9.8 24H6.2z"/><path class="hc" d="M6.8 80h2.4l.8 20H6z"/><circle class="hp" cx="8" cy="80" r="3.8"/></svg></div>
+      <div class="rose-hand"><svg viewBox="0 0 24 200"><path class="nr" d="M12 6 19 100H5z"/><path class="nr2" d="M12 6 12 100H5z"/><path class="nb" d="M12 194 19 100H5z"/><path class="nb2" d="M12 194 12 100H5z"/><circle class="hp" cx="12" cy="100" r="4"/></svg></div>
       ${ROSE.map((r, i) => { const [x, y] = pol(R, i * 45); return `<button class="rose-it" data-i="${i}" style="left:${x}px;top:${y}px;transition-delay:${50 + i * 24}ms"><span class="ri">${SYM[r.ic]}</span><span class="rose-lb">${r.t}</span><span class="rose-v"></span></button>`; }).join('')}
       <button class="rose-c" data-c aria-label="Suche">${SYM.such}<span>Suche</span></button></div>
-      <div class="rose-style" role="group" aria-label="Stil"><button data-st="graphit">Graphit</button><button data-st="bund">Bund</button></div>`;
+      <div class="rose-style" role="group" aria-label="Stil"><button data-st="bund">Hell</button><button data-st="graphit">Dunkel</button></div>`;
     document.body.appendChild(ov);
     // auf schmalen Telefonen verkleinern
     const fit = () => ov.style.setProperty('--k', Math.min(1, (innerWidth - 12) / 370).toFixed(3));
     fit(); addEventListener('resize', fit);
-    const setStyle = (st) => { ov.classList.toggle('bund', st === 'bund'); fab.classList.toggle('bund', st === 'bund'); ov.querySelectorAll('[data-st]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.st === st))); try { localStorage.setItem('obudir.roseStyle2', st); } catch { /* egal */ } };
+    const setStyle = (st) => { ov.classList.toggle('bund', st === 'bund'); fab.classList.toggle('bund', st === 'bund'); ov.querySelectorAll('[data-st]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.st === st))); try { localStorage.setItem('obudir.roseStyle3', st); } catch { /* egal */ } };
     const fab = document.createElement('button');
     fab.className = 'rose-fab';
     fab.setAttribute('aria-label', 'Navigation');
@@ -72,7 +87,7 @@
       ${Array.from({ length: 36 }, (_, i) => { const a = i * 10 * Math.PI / 180, l = i % 9 ? 2 : 4; return `<line class="${i % 9 ? 'tk1' : 'tk3'}" x1="${(32 + 26 * Math.sin(a)).toFixed(2)}" y1="${(32 - 26 * Math.cos(a)).toFixed(2)}" x2="${(32 + (26 - l) * Math.sin(a)).toFixed(2)}" y2="${(32 - (26 - l) * Math.cos(a)).toFixed(2)}"/>`; }).join('')}
       <g class="fab-n"><path class="ht" d="M32 11.5 34.4 32h-4.8z"/><path class="hw" d="M32 52.5 34.4 32h-4.8z"/><circle class="hp" cx="32" cy="32" r="2.4"/></g></svg>`;
     document.body.appendChild(fab);
-    setStyle((() => { try { return localStorage.getItem('obudir.roseStyle2') || 'graphit'; } catch { return 'graphit'; } })());
+    setStyle((() => { try { return localStorage.getItem('obudir.roseStyle3') || 'bund'; } catch { return 'bund'; } })());
     const badge = document.createElement('div');
     badge.className = 'proto-badge'; badge.textContent = 'Prototyp';
     document.body.appendChild(badge);
@@ -94,7 +109,7 @@
     const open = () => {
       items.forEach((b, i) => { b.querySelector('.rose-v').innerHTML = live(ROSE[i]); });
       select(-1); ov.classList.add('on');
-      rot = 0; hand.style.transition = 'none'; hand.style.transform = 'rotate(-90deg)';
+      rot = 0; hand.style.transition = 'none'; hand.style.transform = 'rotate(-160deg)';
       requestAnimationFrame(() => requestAnimationFrame(() => { hand.style.transition = ''; hand.style.transform = 'rotate(0deg)'; }));
     };
     const close = () => { ov.classList.remove('on'); select(-1); };
