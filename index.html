@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.25 · 20.12.2026">
+<meta name="windsack-version" content="16.26 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2789,6 +2789,11 @@ details .as-desc { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .locs.deck.all-open .loc { animation: none; } }
 .sky-photo { transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), filter 1.2s; will-change: transform; }
 .sky { transition: background 1.2s; }
+/* Himmel füllt beim Start den ganzen Bildschirm (sonst blieb unter «Alle Orte anzeigen» ein heller Streifen,
+   wenn der Inhalt kürzer ist als das Telefon hoch); «Alle Orte anzeigen» sitzt dann unten über der Home-Leiste. */
+.sky { min-height: var(--app-h, 100svh); box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: calc(var(--safe-b, 0px) + 14px); }
+.sky-in { flex: 1 0 auto; width: 100%; }
+.sky-in > .all-locs { margin-top: auto; }
 #sky[data-tod="night"] .sky-photo { filter: brightness(0.5) saturate(0.55); }
 #sky[data-tod="night"][data-cloud="1"] .sky-photo { filter: brightness(0.42) saturate(0.3); }
 #sky[data-tod="day"][data-cloud="1"] .sky-photo { filter: saturate(0.55); }
@@ -9922,7 +9927,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.25 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.26 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
