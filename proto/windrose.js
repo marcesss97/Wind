@@ -2,33 +2,72 @@
      Stil «Instrument»: Zifferblatt wie ein Schweizer Uhren- bzw. Flugkompass, zweitönige gefüllte Symbole,
      schlanker Zeiger, Live-Werte als ruhige Zeile unter dem Namen. Varianten: Graphit (dunkel) und Bund (hell). */
   (() => {
-    // Symbole im Stil «modern futuristisch»: feine dunkle Kontur, flächige Farben leicht versetzt dahinter, kleine Funken
-    const I = (d) => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
-    const B = '#5ec2f2', Y = '#ffd34d', Rd = '#f0544f', Wh = '#ffffff', Lg = '#dfe9f2';
-    const spark = (x, y) => `<path class="o" d="M${x} ${y - 1.6}v3.2M${x - 1.6} ${y}h3.2"/>`;
+    // Symbole als Medaillons im Stil Schweizer Ortsvignetten: Kreisscheibe, feine Linienzeichnung, wenige ruhige Töne;
+    // das Hauptmotiv ragt oben über den Kreis hinaus.
+    let mdN = 0;
+    const P = {
+      blau: { d: '#8fbfe6', m: '#5d9bd3', l: '#d6e8f6', ln: '#1f5a94' },
+      gruen: { d: '#9ec887', m: '#6fa557', l: '#cfe4c1', ln: '#36692a' },
+      ocker: { d: '#c39252', m: '#a8763a', l: '#e6cfa6', ln: '#6a4720' },
+      schiefer: { d: '#46506d', m: '#2f3750', l: '#c9cfdd', ln: '#1f2436' },
+      rost: { d: '#c77a5c', m: '#a85a3f', l: '#ecc7b4', ln: '#6b2f1c' },
+    };
+    const CR = '#fbf6ec';
+    const M = (p, scene, fg) => { const id = 'md' + (mdN++);
+      return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="${id}a"><circle cx="32" cy="35" r="27"/></clipPath>`
+        + `<clipPath id="${id}b"><circle cx="32" cy="35" r="27"/><rect x="-12" y="-12" width="88" height="47"/></clipPath></defs>`
+        + `<g stroke="${p.ln}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none">`
+        + `<circle cx="32" cy="35" r="27" fill="${p.d}" stroke="none"/><g clip-path="url(#${id}a)">${scene}</g>`
+        + `<circle cx="32" cy="35" r="27"/><g clip-path="url(#${id}b)">${fg}</g></g></svg>`; };
+    const b = P.blau, g = P.gruen, o = P.ocker, s = P.schiefer, r = P.rost;
     const SYM = {
-      wetter: I(`<circle cx="20.5" cy="10.5" r="5" fill="${Y}"/><circle class="o" cx="19.5" cy="9.5" r="5"/><path class="o" d="M19.5 1.8v1.6M26.4 4.6l-1.1 1.1M28.2 9.5h-1.6"/>
-        <path d="M9.5 27.5h13a4.6 4.6 0 0 0 .6-9.2 6.4 6.4 0 0 0-12.3-1.1 5.2 5.2 0 0 0-1.3 10.3z" fill="${B}" transform="translate(1.2 1.2)"/><path class="o" fill="${Wh}" fill-opacity=".55" d="M9.5 27.5h13a4.6 4.6 0 0 0 .6-9.2 6.4 6.4 0 0 0-12.3-1.1 5.2 5.2 0 0 0-1.3 10.3z"/>${spark(5, 6)}<circle cx="9" cy="11" r=".9" fill="${B}"/>`),
-      wind: I(`<path d="M8.5 6.5 14 7.3v8.5l-5.5.6z" fill="${Rd}"/><path d="M14 7.3l5.5.8v6.9l-5.5.8z" fill="${Wh}"/><path d="M19.5 8.1l5.5.8v5.3l-5.5.8z" fill="${Rd}"/>
-        <path class="o" d="M8.5 6.5 25 8.9v5.3L8.5 16.4zM14 7.3v8.5M19.5 8.1v6.9"/><path class="o" d="M7 4v24M4 28h6"/><circle cx="7" cy="4" r="1.3" fill="${Y}" class="o"/>
-        <path class="o" d="M13 21h9a2 2 0 1 0-2-2M15 25h6.5a1.6 1.6 0 1 1-1.6 1.6"/>${spark(27, 4)}`),
-      karte: I(`<path d="M5 8.5 12 6v18l-7 2.5z" fill="${B}" transform="translate(1 1)"/><path d="M12 6l8 2.5v18L12 24z" fill="${Lg}"/><path d="M20 8.5 27 6v18l-7 2.5z" fill="${B}" transform="translate(1 1)"/>
-        <path class="o" d="M5 8.5 12 6l8 2.5L27 6v18l-7 2.5L12 24l-7 2.5zM12 6v18M20 8.5v18"/><path class="o" d="M7.5 20.5c2.5-1 3.5-3.5 6-3.5s3.5 1.5 6 0" stroke-dasharray="1.4 1.4"/>
-        <path d="M22.5 17.5c-2.6-3-3.6-4.6-3.6-6.2a3.6 3.6 0 0 1 7.2 0c0 1.6-1 3.2-3.6 6.2z" fill="${Rd}"/><path class="o" d="M22.5 17.5c-2.6-3-3.6-4.6-3.6-6.2a3.6 3.6 0 0 1 7.2 0c0 1.6-1 3.2-3.6 6.2z"/><circle cx="22.5" cy="11.3" r="1.2" fill="${Wh}" class="o"/>${spark(5, 4)}`),
-      cams: I(`<rect x="5" y="9" width="18" height="13" rx="3" fill="${Lg}" transform="translate(1.2 1.2)"/><rect class="o" x="5" y="9" width="18" height="13" rx="3"/><circle cx="14" cy="15.5" r="4.4" fill="${B}"/><circle class="o" cx="14" cy="15.5" r="4.4"/><circle class="o" cx="14" cy="15.5" r="1.8"/>
-        <path d="M23 12.5l5-2.6v11.2l-5-2.6z" fill="${Y}"/><path class="o" d="M23 12.5l5-2.6v11.2l-5-2.6z"/><circle cx="8.5" cy="12" r="1.1" fill="${Rd}"/><path class="o" d="M14 22v4M9.5 27.5h9"/>${spark(26, 5)}<circle cx="5" cy="5" r=".9" fill="${B}"/>`),
-      lawine: I(`<path d="M3 27 13 9l4.5 7.5L20 13l9 14z" fill="${B}" transform="translate(1.2 1.2)"/><path class="o" d="M3 27 13 9l4.5 7.5L20 13l9 14z"/><path d="M13 9l2.7 4.6-2.9 1.4-2.3-2.7z" fill="${Wh}" class="o"/>
-        <rect x="17.5" y="18.5" width="2.6" height="2" rx=".4" fill="${Wh}" class="o" transform="rotate(18 18.8 19.5)"/><rect x="21.5" y="21.5" width="2.2" height="1.8" rx=".4" fill="${Wh}" class="o" transform="rotate(30 22.6 22.4)"/>
-        <path d="M6 27a3 3 0 0 1 5-2.6 3.6 3.6 0 0 1 6.6.4 2.6 2.6 0 0 1 4 2.2z" fill="${Wh}" class="o"/><path d="M26 4l2.4 4.2h-4.8z" fill="${Y}" class="o"/>${spark(5, 7)}`),
-      tour: I(`<path d="M3 27 15 7l14 20z" fill="${Lg}" transform="translate(1.2 1.2)"/><path class="o" d="M3 27 15 7l14 20z"/><path d="M15 7l-3.4 5.6 2-.6 1.4 1.4 1.6-1.6 2 .8z" fill="${Wh}" class="o"/>
-        <path d="M15 7V2.5l4.5 1.4L15 5.4" fill="${Rd}" class="o"/><path class="o" d="M8 25l6-2-4-2.5 6-2-3.5-2.4 3-1.6" stroke-dasharray="1.3 1.3"/>
-        <path class="o" d="M19 25.5l9-5M20.5 27.5l9-5" stroke="${Y}" stroke-width="2.2"/><path class="o" d="M19 25.5l9-5M20.5 27.5l9-5"/>${spark(5, 6)}`),
-      fliegen: I(`<path d="M3.5 12.5C7.5 4 24.5 4 28.5 12.5l-3 1.8C21 8.6 11 8.6 6.5 14.3z" fill="${Y}" transform="translate(1 1)"/><path class="o" d="M3.5 12.5C7.5 4 24.5 4 28.5 12.5l-3 1.8C21 8.6 11 8.6 6.5 14.3zM11 8.6l1.3 4M16 7.4V12M21 8.6l-1.3 4"/>
-        <path class="o" d="M6.5 14.3 16 23.5M12.3 12.6 16 23.5M19.7 12.6 16 23.5M25.5 14.3 16 23.5" stroke-width=".9"/><circle cx="16" cy="23" r="1.8" fill="${Rd}" class="o"/><path d="M14 25h4l-.8 3.5h-2.4z" fill="${B}" class="o"/>${spark(27, 22)}<circle cx="5" cy="21" r=".9" fill="${B}"/>`),
-      meld: I(`<path d="M16 4.5c.8 0 1.5.4 1.9 1.1l10.5 18.3c.8 1.4-.2 3.1-1.8 3.1H5.4c-1.6 0-2.6-1.7-1.8-3.1L14.1 5.6c.4-.7 1.1-1.1 1.9-1.1z" fill="${Y}" transform="translate(1.2 1.2)"/>
-        <path class="o" d="M16 4.5c.8 0 1.5.4 1.9 1.1l10.5 18.3c.8 1.4-.2 3.1-1.8 3.1H5.4c-1.6 0-2.6-1.7-1.8-3.1L14.1 5.6c.4-.7 1.1-1.1 1.9-1.1z"/><path class="o" d="M16 12v6.5" stroke-width="2"/><circle cx="16" cy="22" r="1.3" fill="var(--ln)"/>
-        <path class="o" d="M24 5.5a5 5 0 0 1 3.5 3.5M25.5 2.5a8.5 8.5 0 0 1 5 5" stroke="${Rd}"/>`),
-      such: I(`<circle cx="14" cy="14" r="8" fill="${B}" transform="translate(1 1)"/><circle class="o" cx="14" cy="14" r="8"/><path class="o" d="M10 11a5 5 0 0 1 4-2.6"/><path d="M19.8 19.8l7 7" stroke="${Y}" stroke-width="4.2" stroke-linecap="round"/><path class="o" d="M19.8 19.8l7 7"/>`),
+      // Sonne hinter Wolke über Voralpen
+      wetter: M(b, `<path d="M0 50 12 41l7 4 11-9 10 8 8-5 16 9v20H0z" fill="${b.l}"/><path d="M0 56 18 51l14 3 14-4 18 5v13H0z" fill="${b.m}"/><path d="M22 47l4-2M36 41l3 3M49 46l3 2"/>`,
+        `<circle cx="41" cy="16" r="8.5" fill="#f4d58a"/><path d="M41 2.5v3M50.5 6.5l-2.1 2.1M54.5 16h-3M31.5 6.5l2.1 2.1"/>`
+        + `<path d="M15 34h27a6.5 6.5 0 0 0 .5-13 8.5 8.5 0 0 0-16-2.5 7.5 7.5 0 0 0-11.5 15.5z" fill="${CR}"/><path d="M27 21.5a6 6 0 0 1 5-3"/>`),
+      // rot-weisser Windsack über Hügeln
+      wind: M(g, `<path d="M0 44c12-6 22-6 34-2s22 3 30-1v24H0z" fill="${g.l}"/><path d="M0 52c14-5 26-4 36 0s20 3 28 0v12H0z" fill="${g.m}"/>`
+        + `<path d="M8 50c1.5-3 4.5-3 6 0M44 55c1.5-3 4.5-3 6 0M50 47c1.2-2.4 3.6-2.4 4.8 0"/>`,
+        `<path d="M21 62V5"/><circle cx="21" cy="4.5" r="1.4" fill="${CR}"/>`
+        + `<path d="M22 7 30 8.3v10.4L22 20z" fill="#d9523c"/><path d="M30 8.3 38 9.6v7.8L30 18.7z" fill="${CR}"/><path d="M38 9.6 47 11v5l-9 1.4z" fill="#d9523c"/>`
+        + `<path d="M36 26h14a3 3 0 1 0-3-3M40 31h12"/>`),
+      // gefaltete Landeskarte mit Route und Stecknadel
+      karte: M(o, `<path d="M-4 20c14 4 22 14 36 14s22-10 36-8M-4 30c14 4 22 14 36 14s22-10 36-8M-4 40c14 4 22 14 36 14s22-10 36-8" stroke="${o.l}" stroke-width="1.1"/>`,
+        `<path d="M10 31 23 27v25l-13 4z" fill="${CR}"/><path d="M23 27l15 4v25l-15-4z" fill="${o.l}"/><path d="M38 31l14-4v25l-14 4z" fill="${CR}"/>`
+        + `<path d="M12 46c3-3 7-3 9 0-2 3-6 3-9 0z" fill="#9cc6e6"/><path d="M26 33c4 2 7 5 9 9M41 36c4 0 7 3 9 6" stroke-width="1"/>`
+        + `<path d="M14 38l6 3 7-4 7 6 8-3 7 3" stroke="#c0432c" stroke-dasharray="2 2.2"/>`
+        + `<path d="M42 27c-5-6-7-9-7-12.5a7 7 0 0 1 14 0c0 3.5-2 6.5-7 12.5z" fill="#d9523c"/><circle cx="42" cy="14.5" r="2.6" fill="${CR}"/>`),
+      // Panoramakamera auf Mast über dem Tal
+      cams: M(o, `<path d="M0 46 10 37l6 4 10-12 9 9 7-5 9 8 13-5v28H0z" fill="${CR}"/><path d="M26 29l-3 9 5 3M35 38l2 6M42 33l2 5" />`
+        + `<path d="M0 53c12-3 24-2 34 1s20 2 30-1v11H0z" fill="${o.m}"/>`,
+        `<path d="M32 62V24"/><path d="M27 62h10"/><path d="M16 15a16 6 0 0 0 32 0" stroke-dasharray="2.2 2.4"/>`
+        + `<rect x="23" y="6" width="18" height="16" rx="3" fill="${o.l}"/><path d="M23 11h18"/><circle cx="32" cy="15.5" r="4" fill="${CR}"/><circle cx="32" cy="15.5" r="1.6" fill="${o.ln}"/>`
+        + `<circle cx="38" cy="8.5" r=".9" fill="#d9523c" stroke="none"/>`),
+      // Gipfel mit abgehendem Schneebrett und Staubwolke
+      lawine: M(s, `<path d="M0 64V56l64-2v10z" fill="${s.l}"/>`,
+        `<path d="M-2 64 16 36l6 4L36 7l8 14 4-2 18 33v12z" fill="${CR}"/>`
+        + `<path d="M36 7l8 14 4-2 18 33v12H40l-2-24z" fill="${s.l}"/>`
+        + `<path d="M39 15l3 9M42 26l4 10M46 34l5 12M52 34l6 14M44 44l3 12M37 30l2 14M30 26l-6 12" stroke-width="1"/>`
+        + `<path d="M15 44l3-2.2 2.4 1.6 3-3 2 1 3.4-4.2" stroke-width="1.8"/>`
+        + `<path d="M19 48l3 1-1 3-3-1zM26 47l2.5 1-1 2.4-2.5-1z" fill="${s.l}"/>`
+        + `<path d="M6 60a5 5 0 0 1 7-6 5.5 5.5 0 0 1 10 1 4.5 4.5 0 0 1 7 5z" fill="#e4e8f0"/>`),
+      // Gipfelkreuz und Aufstiegsspur
+      tour: M(s, ``,
+        `<path d="M-2 64 12 44l8 4 10-30 12 18 6-3 18 26v5z" fill="${CR}"/><path d="M30 18l12 18 6-3 18 26v5H34l-2-30z" fill="${s.l}"/>`
+        + `<path d="M34 26l2 8M41 38l3 8M50 40l4 9M38 46l2 10" stroke-width="1"/>`
+        + `<path d="M30 18V5M26 9h8"/><path d="M22 60l10-5-8-5 8-5-6-5 6-6" stroke="#c0432c" stroke-dasharray="2 2"/>`),
+      // Gleitschirm über dem See
+      fliegen: M(b, `<path d="M0 46c10-4 20-3 30 0s22 3 34-1v19H0z" fill="${b.l}"/><path d="M0 54h64v10H0z" fill="${b.m}"/><path d="M8 58h10M30 60h14M48 57h8" stroke="${b.l}"/>`,
+        `<path d="M9 20C16 6 48 6 55 20l-4 3C44 12 20 12 13 23z" fill="#f4d58a"/><path d="M17 12.5l3 4.6M25 9l1.6 5M32 8v5M39 9l-1.6 5M47 12.5l-3 4.6" stroke-width="1"/>`
+        + `<path d="M13 23 31 40M20 15.5 31.5 40M44 15.5 32.5 40M51 23 33 40" stroke-width=".8"/><circle cx="32" cy="41.5" r="2.2" fill="${CR}"/><path d="M29.5 44h5l-1 4h-3z" fill="#d9523c"/>`),
+      // Sirene auf dem Dach
+      meld: M(r, `<path d="M0 64V46l8-6 8 6v-4h8v-6l8-6 8 6v8l6-4 8 5 10-2v21z" fill="${r.l}"/><path d="M6 50h3v4H6zM30 40h4v4h-4zM50 52h3v4h-3z"/>`,
+        `<path d="M32 62V24"/><path d="M24 24h16l-3-7H27z" fill="${CR}"/><path d="M26.5 17h11l-2-6h-7z" fill="${r.l}"/><path d="M30 11V8h4v3"/>`
+        + `<path d="M18 9a14 14 0 0 0 0 16M13 6a20 20 0 0 0 0 22M46 9a14 14 0 0 1 0 16M51 6a20 20 0 0 1 0 22"/>`),
+      // Lupe über der Karte
+      such: M(o, `<path d="M-4 24c14 4 22 14 36 14s22-10 36-8M-4 36c14 4 22 14 36 14s22-10 36-8M-4 48c14 4 22 14 36 14s22-10 36-8" stroke="${o.l}" stroke-width="1.1"/>`,
+        `<path d="M38 38l14 14" stroke-width="5.5"/><path d="M38 38l14 14" stroke="${o.l}" stroke-width="2.5"/>`
+        + `<circle cx="28" cy="28" r="14" fill="${CR}"/><path d="M17 33l6-6 4 3 6-8 7 9" /><path d="M20 22a9 9 0 0 1 6-4" stroke-width="1"/>`),
     };
     const ROSE = [
       { t: 'Wetter', nav: 'tag', ic: 'wetter', sub: 'MeteoSchweiz' },
@@ -50,7 +89,7 @@
       } catch { /* ohne Wert */ }
       return r.sub || '';
     }
-    const C = 185, R = 112;
+    const C = 185, R = 118;
     const pol = (r, deg) => { const a = deg * Math.PI / 180; return [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)]; };
     // Lünette: Teilstriche je 2°, längere je 10°, Gradzahlen je 30°, Himmelsrichtungen
     let bezel = '';

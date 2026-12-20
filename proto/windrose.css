@@ -86,3 +86,11 @@
 .rose-dial .bez { fill: none; stroke: none; filter: none; }
 .rose-dial .face { stroke: var(--ink3); stroke-width: .8; filter: drop-shadow(0 16px 36px rgba(0,0,0,.22)); }
 .rose-it .rose-v { font-size: 9.5px; letter-spacing: .02em; }
+
+/* Medaillons */
+.rose-it { width: 84px; height: 92px; margin: -40px 0 0 -42px; }
+.rose-it .ri { width: 56px; height: 56px; border-radius: 0; background: none !important; box-shadow: none !important; }
+.rose-it.sel .ri { transform: scale(1.16); filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+.rose-c svg { width: 46px; height: 46px; }
+.rose-pull { padding: 2px; }
+.rose-c { width: 76px; height: 76px; margin: -38px 0 0 -38px; }
