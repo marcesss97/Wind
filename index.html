@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.23 · 20.12.2026">
+<meta name="windsack-version" content="16.24 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2640,6 +2640,16 @@ details .as-desc { margin-top: 6px; }
 .qh-ic { width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; background: var(--q); color: #fff; box-shadow: 0 6px 14px var(--qa); }
 .qh-ic svg { width: 28px; height: 28px; }
 .qh-it span:last-child { font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qh-sub { margin: 18px 4px 0; font: 700 11.5px/1 var(--font-ui); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.qh-all { width: 100%; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 14px; border: 1px solid var(--line, rgba(127,127,127,.25)); background: var(--surface-2); color: var(--ink); font: 650 14.5px/1 var(--font-ui); }
+.qh-all svg { width: 18px; height: 18px; }
+.qh-it span:last-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; hyphens: manual; overflow-wrap: anywhere; }
+.qh-it, .qj-it { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.qj-it[data-pin] .qj-ic { position: relative; }
+.qj-it[data-pin] .qj-ic::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc, #f5a623); border: 2px solid var(--surface-2); }
+.qj-rec h3 { color: var(--muted); }
+.qj-rec h3::before { background: var(--muted); }
+.qj-hint { font-size: 12px; color: var(--muted); margin: 2px 2px 0; }
 
 /* ── Ansicht ── */
 .vh { background: var(--bg); color: var(--ink); border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-bottom: 10px; }
@@ -9912,7 +9922,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.23 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.24 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -21091,38 +21101,103 @@ ${wpts}
   /* ───── Schnellwahl: jede Funktion in zwei Tipps – vom Dock der Startseite und vom Titel jeder Ansicht ─────
      Ohne Suchtext: «Meine Orte» und alle Blätter nach Thema. Mit Suchtext: Blätter, ihre Teile (z. B. «Powder»,
      «Föhnindex», «Erdbeben») und «Meine Orte»; zuunterst die Ortssuche mit demselben Text. */
-  function quickItems() {
-    const out = [];
-    for (const d of TILES) {
-      const vw = d.nav.split('/')[0], cfg = V[vw];
-      out.push({ nav: d.nav, vw, t: d.t, s: d.s, ic: d.ic, th: d.th, top: true });
-      if (cfg && cfg.segs) for (const sg of cfg.segs) out.push({ nav: `${vw}/${sg.k}`, vw, seg: sg.k, t: sg.label, s: d.t, ic: sg.ic, th: d.th });
-    }
-    out.push({ nav: 'orte', vw: 'orte', t: 'Orte', s: 'Suchen und «Meine Orte» verwalten', ic: 'pin', th: 'wetter', top: true, extra: true });
-    return out;
+  // Funktionskatalog: jede Funktion einzeln (auch Teile wie Tourenplaner, Radar, Bulletin), nach Aufgabe gruppiert.
+  // q = Suchwörter (Synonyme), th = Farbe.
+  const QGROUPS = [
+    { k: 'jetzt', t: 'Wetter jetzt', th: 'wetter' },
+    { k: 'prog', t: 'Prognose', th: 'wetter' },
+    { k: 'berg', t: 'Berge & Schnee', th: 'winter' },
+    { k: 'karte', t: 'Karten & Aussicht', th: 'karten' },
+    { k: 'flug', t: 'Fliegen & Föhn', th: 'fliegen' },
+    { k: 'warn', t: 'Warnungen', th: 'meld' },
+  ];
+  const FUNCS = [
+    { g: 'jetzt', nav: 'tag', t: 'Tagesbericht', s: 'Umgebung meiner Orte', ic: 'report', q: 'heute bericht übersicht zusammenfassung' },
+    { g: 'jetzt', nav: 'wind/live', t: 'Wind aktuell', s: 'Messstationen', ic: 'antenna', q: 'messung böen station live' },
+    { g: 'jetzt', nav: 'anim/precip', t: 'Regenradar', s: 'Niederschlag', ic: 'drops', q: 'radar regen niederschlag schnee schauer gewitter' },
+    { g: 'jetzt', nav: 'anim/sat', t: 'Satellit', s: 'Bewölkung', ic: 'sat', q: 'wolken bewölkung nebel hochnebel' },
+    { g: 'jetzt', nav: 'cams/map', t: 'Webcams', s: 'Karte', ic: 'cam', q: 'kamera live bilder webcam roundshot' },
+    { g: 'jetzt', nav: 'cams/list', t: 'Webcam-Liste', s: 'Alle Kameras', ic: 'list', q: 'kamera live bilder webcam' },
+    { g: 'prog', nav: 'wind/fc', t: 'Windprognose', h: 'Wind\u00adprognose', s: 'Böen und Richtung', ic: 'clock', q: 'wind vorhersage böen' },
+    { g: 'prog', nav: 'anim/temp', t: 'Temperatur & Wind', s: 'Animation 48 h', ic: 'windtemp', q: 'temperatur kälte wärme animation' },
+    { g: 'prog', nav: 'anim/prob', t: 'Regenrisiko', s: 'Niederschlagswahrscheinlichkeit', ic: 'rainprob', q: 'regen wahrscheinlichkeit niederschlag' },
+    { g: 'prog', nav: 'modelle', t: 'Wettermodelle', s: '13 Modelle im Vergleich', ic: 'chart', q: 'icon ecmwf gfs meteogramm modell vergleich' },
+    { g: 'berg', nav: 'schnee/planer', t: 'Tourenplaner', s: 'Skitouren · Routen · Risiko', ic: 'route', q: 'skitour tour route planen schneeschuh hangneigung grm' },
+    { g: 'berg', nav: 'schnee/bulletin', t: 'Lawinenbulletin', h: 'Lawinen\u00adbulletin', s: 'SLF', ic: 'mtn', q: 'lawine gefahr bulletin slf gefahrenstufe' },
+    { g: 'berg', nav: 'schnee/lawinen', t: 'Lawinenunfälle', s: 'Saison · SLF', ic: 'aval', q: 'lawine abgänge unfall ereignis' },
+    { g: 'berg', nav: 'schnee/mess', t: 'Schneehöhen', s: 'SLF-Messwerte', ic: 'snowflake', q: 'schnee höhe neuschnee messung imis' },
+    { g: 'berg', nav: 'schnee/powder', t: 'Powder', s: 'Neuschnee-Prognose', ic: 'powder', q: 'pulver neuschnee freeride ski' },
+    { g: 'berg', nav: 'wallis', t: 'Walliser Alpen', s: 'Nullgrad · Schneefallgrenze', ic: 'mtn', q: 'nullgradgrenze schneefallgrenze wallis zermatt' },
+    { g: 'karte', nav: 'karte', t: 'Landeskarte', s: 'swisstopo', ic: 'map', q: 'karte swisstopo wanderweg 3d' },
+    { g: 'karte', nav: 'peak/pano', t: 'Rundblick', s: 'Gipfelpanorama', ic: 'pano', q: 'panorama gipfel berge aussicht' },
+    { g: 'karte', nav: 'peak/cam', t: 'Gipfel-Kamera', s: 'Berge im Kamerabild', ic: 'camera', q: 'peakfinder kamera gipfel erkennen' },
+    { g: 'flug', nav: 'xc', t: 'XC Thermik', s: 'ICON-D2', ic: 'xc', q: 'thermik gleitschirm segelflug fliegen xc' },
+    { g: 'flug', nav: 'foehn/map', t: 'Föhnindex', s: 'Föhn & Bise', ic: 'foehn', q: 'föhn bise index' },
+    { g: 'flug', nav: 'foehn/dp', t: 'Druckdifferenz', s: 'Föhn & Bise', ic: 'chart', q: 'druck luftdruck gradient föhn bise' },
+    { g: 'warn', nav: 'meldungen/alert', t: 'Alertswiss', s: 'Behördenwarnungen', ic: 'alert', q: 'alarm warnung behörde' },
+    { g: 'warn', nav: 'meldungen/unwetter', t: 'Unwetter', s: 'MeteoSchweiz', ic: 'bolt', q: 'gewitter sturm hagel warnung' },
+    { g: 'warn', nav: 'meldungen/aurora', t: 'Nordlicht', s: 'Polarlicht-Chance', ic: 'aurora', q: 'aurora polarlicht' },
+    { g: 'warn', nav: 'meldungen/quake', t: 'Erdbeben', s: 'SED', ic: 'quake', q: 'beben erdbeben' },
+  ];
+  const QTH = Object.fromEntries(QGROUPS.map((g) => [g.k, g.th]));
+  FUNCS.forEach((f) => { f.th = QTH[f.g]; f.vw = f.nav.split('/')[0]; f.seg = f.nav.split('/')[1] || ''; });
+  const funcByNav = (nav) => FUNCS.find((f) => f.nav === nav) || FUNCS.find((f) => f.vw === nav && !f.seg) || null;
+  const Q_DEFPINS = ['schnee/planer', 'wind/live', 'anim/precip', 'cams/map', 'schnee/bulletin', 'wind/fc', 'tag', 'karte'];
+  const qPins = () => { const p = store.get('qPins', null); return (Array.isArray(p) ? p : Q_DEFPINS).filter((n) => funcByNav(n)); };
+  const qRecent = () => (store.get('qRecent', []) || []).filter((n) => funcByNav(n));
+  function qTrack(vw, seg) {   // aus route(): zuletzt benutzte Funktionen merken
+    const f = funcByNav(seg ? `${vw}/${seg}` : vw) || funcByNav(vw);
+    if (!f) return;
+    store.set('qRecent', [f.nav, ...qRecent().filter((n) => n !== f.nav)].slice(0, 8));
+  }
+  function qTogglePin(nav) {
+    const p = qPins(), on = p.includes(nav);
+    store.set('qPins', on ? p.filter((n) => n !== nav) : [...p, nav]);
+    toast(on ? `«${funcByNav(nav).t}» losgelöst` : `«${funcByNav(nav).t}» angeheftet`, 2200);
+    quickHome();
   }
   const qjNorm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const qjItem = (it, cur) => `<button class="qj-it th-${it.th}" data-nav="${esc(it.nav)}" aria-current="${cur}"><span class="qj-ic">${IC[it.ic] || ''}</span><span class="qj-t"><b>${esc(it.t)}</b><small>${esc(it.s)}</small></span></button>`;
+  const qjItem = (it, cur, pin) => `<button class="qj-it th-${it.th}" data-nav="${esc(it.nav)}" aria-current="${cur}"${pin ? ' data-pin="1"' : ''}><span class="qj-ic">${IC[it.ic] || ''}</span><span class="qj-t"><b>${esc(it.t)}</b><small>${esc(it.s)}</small></span></button>`;
   function quickBody(q) {
-    const items = quickItems(), n = qjNorm(q.trim());
+    const n = qjNorm(q.trim()), pins = qPins();
     const isCur = (it) => !!S.view && it.vw === S.view && (it.seg ? it.seg === S.seg : true);
+    const row = (it) => qjItem(it, String(isCur(it)), pins.includes(it.nav));
     if (!n) {
       const locs = FAV.list.slice(0, 12).map((e) => `<button class="qj-chip" data-nav="${esc(entryRoute(e))}">${IC[e.k === 's' ? 'antenna' : 'pin']}<span>${esc(e.name)}</span></button>`).join('');
       const start = S.view ? `<button class="qj-chip" data-nav="">${IC.home}<span>Start</span></button>` : '';
+      const rec = qRecent().slice(0, 4).map(funcByNav);
       return `<div class="qj-locs">${start}${locs}<button class="qj-chip" data-nav="orte">${IC.search}<span>Orte</span></button></div>`
-        + TOPICS.map((g) => `<section class="qj-g th-${g.k}"><h3>${esc(g.t)}</h3><div class="qj-grid">${items.filter((it) => it.top && !it.extra && it.th === g.k).map((it) => qjItem(it, String(!!S.view && it.vw === S.view))).join('')}</div></section>`).join('');
+        + (rec.length ? `<section class="qj-g qj-rec"><h3>Zuletzt benutzt</h3><div class="qj-grid">${rec.map(row).join('')}</div></section>` : '')
+        + QGROUPS.map((g) => `<section class="qj-g th-${g.th}"><h3>${esc(g.t)}</h3><div class="qj-grid">${FUNCS.filter((f) => f.g === g.k).map(row).join('')}</div></section>`).join('')
+        + '<p class="qj-hint">Lange drücken: Funktion auf der Startseite anheften oder lösen.</p>';
     }
-    const hit = (it) => qjNorm(`${it.t} ${it.s}`).includes(n);
-    const res = items.filter(hit).sort((a, b) => (qjNorm(b.t).startsWith(n) - qjNorm(a.t).startsWith(n)) || (!!b.top - !!a.top)).slice(0, 12);
+    const words = n.split(/\s+/);
+    const hit = (f) => { const h = qjNorm(`${f.t} ${f.s} ${f.q}`); return words.every((w) => h.includes(w)); };
+    const res = FUNCS.filter(hit).sort((a, b) => qjNorm(b.t).startsWith(n) - qjNorm(a.t).startsWith(n)).slice(0, 12);
     const locs = FAV.list.filter((e) => qjNorm(e.name).includes(n)).slice(0, 6)
       .map((e) => qjItem({ nav: entryRoute(e), t: e.name, s: entrySub(e), ic: e.k === 's' ? 'antenna' : 'pin', th: 'wetter' }, 'false'));
-    return `<div class="qj-res">${res.map((it) => qjItem(it, String(isCur(it)))).join('')}${locs.join('')}
+    return `<div class="qj-res">${res.map(row).join('')}${locs.join('')}
       <button class="qj-it th-wetter" data-qj-orte><span class="qj-ic">${IC.search}</span><span class="qj-t"><b>Ort suchen: «${esc(q.trim())}»</b><small>Orte, Gipfel, Postleitzahlen, Messstationen</small></span></button></div>`;
   }
+  // Langes Drücken auf eine Funktion: anheften/lösen (statt öffnen)
+  function qLongPress(root, onPin) {
+    let tm = 0, fired = false, x0 = 0, y0 = 0;
+    root.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-nav]');
+      fired = false; clearTimeout(tm);
+      if (!b || !funcByNav(b.dataset.nav) || funcByNav(b.dataset.nav).nav !== b.dataset.nav) return;
+      x0 = e.clientX; y0 = e.clientY;
+      tm = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(12); qTogglePin(b.dataset.nav); onPin && onPin(); }, 520);
+    });
+    root.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(tm); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, () => clearTimeout(tm));
+    root.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-nav]')) e.preventDefault(); });
+    root.addEventListener('click', (e) => { if (fired) { fired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
   function openQuick() {
-    const inner = openSheet(`<h2 class="sheet-t">Schnellwahl</h2>
-      <label class="search"><span class="s-ic">${IC.search}</span><input id="qj-q" type="search" placeholder="Funktion oder Ort suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Funktion oder Ort suchen"></label>
-      <div id="qj-body" class="qj-body"></div>`, { cls: 'quick', label: 'Schnellwahl' });
+    const inner = openSheet(`<h2 class="sheet-t">Alle Funktionen</h2>
+      <label class="search"><span class="s-ic">${IC.search}</span><input id="qj-q" type="search" placeholder="Funktion oder Ort, z. B. Skitour" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Funktion oder Ort suchen"></label>
+      <div id="qj-body" class="qj-body"></div>`, { cls: 'quick', label: 'Alle Funktionen' });
     const inp = inner.querySelector('#qj-q'), body = inner.querySelector('#qj-body');
     const draw = () => { body.innerHTML = quickBody(inp.value); };
     const toOrte = () => {
@@ -21137,19 +21212,26 @@ ${wpts}
       if (first) first.click(); else if (inp.value.trim()) toOrte();
     });
     body.addEventListener('click', (e) => { if (e.target.closest('[data-qj-orte]')) toOrte(); });
+    qLongPress(body, draw);
     draw();
   }
   $('#dock-quick').addEventListener('click', openQuick);
-  // Schnellwahl auf der Startseite: Suchfeld (öffnet die Schnellwahl) und alle Blätter als farbige Symbole, nach Thema
+  // Startseite: Suchfeld, angeheftete Funktionen (Vorgabe: die häufigsten), zuletzt benutzte, «Alle Funktionen»
   function quickHome() {
-    const order = tileOrder(), byK = new Map(TILES.map((d) => [d.k, d]));
-    const list = TOPICS.flatMap((g) => order.map((k) => byK.get(k)).filter((d) => d && d.th === g.k));
-    $('#quick-home').innerHTML = `<div class="qh-h"><b>Schnellwahl</b><small>alle Funktionen</small></div>
+    const el = $('#quick-home');
+    if (!el) return;
+    const ic = (f) => `<button class="qh-it th-${f.th}" data-nav="${esc(f.nav)}"><span class="qh-ic">${IC[f.ic] || ''}</span><span>${esc(f.h || f.t)}</span></button>`;
+    const pins = qPins().map(funcByNav), rec = qRecent().filter((n) => !qPins().includes(n)).slice(0, 4).map(funcByNav);
+    el.innerHTML = `<div class="qh-h"><b>Schnellwahl</b><small>lange drücken zum Anheften</small></div>
       <button class="qh-search" data-qh-search>${IC.search}<span>Funktion oder Ort suchen</span></button>
-      <div class="qh-grid">${list.map((d) => `<button class="qh-it th-${d.th}" data-nav="${esc(d.nav)}"><span class="qh-ic">${IC[d.ic] || ''}</span><span>${esc(d.t)}</span></button>`).join('')}</div>`;
+      <div class="qh-grid">${pins.map(ic).join('')}</div>
+      ${rec.length ? `<div class="qh-sub">Zuletzt benutzt</div><div class="qh-grid">${rec.map(ic).join('')}</div>` : ''}
+      <button class="qh-all" data-qh-all>${IC.list || ''}<span>Alle ${FUNCS.length} Funktionen</span></button>`;
   }
+  qLongPress($('#quick-home'));
   $('#quick-home').addEventListener('click', (e) => {
     if (e.target.closest('[data-qh-search]')) { openQuick(); setTimeout(() => { const q = $('#qj-q'); if (q) q.focus(); }, 60); return; }
+    if (e.target.closest('[data-qh-all]')) { openQuick(); return; }
     const b = e.target.closest('[data-nav]');
     if (b) navigate(b.dataset.nav);
   });
@@ -23705,6 +23787,7 @@ ${wpts}
     if (vw === 'karte' && rest) { arg = ''; history.replaceState(null, '', '#/karte'); }
     const fresh = view.hidden;
     S.view = vw; S.seg = seg; S.arg = arg;
+    qTrack(vw, seg);
     document.documentElement.dataset.th = VIEW_TOPIC[vw] || 'wetter';
     barColor();
     showView(fresh);
