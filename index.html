@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.27 · 20.12.2026">
+<meta name="windsack-version" content="16.28 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -9925,7 +9925,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.27 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.28 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -15859,11 +15859,15 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   }
   // Windy ohne eigenen Schlüssel: über das Obudir-Relais (zentraler Schlüssel als Secret WINDY_KEY)
   async function camsWindyRelay() {
-    const r = await fetch(`${relayBase()}/windy/list`);
-    const j = await r.json().catch(() => null);
-    if (!r.ok || !j) throw new HttpError(r.status, (j && j.error) || '');
-    if (j.off) return [];
-    return (j.cams || []).map(([lat, lon, name, a, b, wid]) => ({ lat, lon, name, urls: [a, b].filter(validUrl), src: 'Windy', wid })).filter((c) => c.urls.length);
+    const teil = async (n) => {
+      const r = await fetch(`${relayBase()}/windy/list?part=${n}`);
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j) throw new HttpError(r.status, (j && j.error) || '');
+      return j;
+    };
+    const js = await Promise.all([teil(1), teil(2)]);
+    if (js.some((j) => j.off)) return [];
+    return js.flatMap((j) => j.cams || []).map(([lat, lon, name, a, b, wid]) => ({ lat, lon, name, urls: [a, b].filter(validUrl), src: 'Windy', wid })).filter((c) => c.urls.length);
   }
   const windyOn = () => !!store.get('windyKey', '') || !!relayBase();
   function loadCams(force = false) {
