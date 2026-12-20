@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.30)
+Inhalt dieses Ordners (Version 16.31)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,12 @@ Inhalt dieses Ordners (Version 16.30)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.31
+  Ersetzen auf GitHub: index.html.
+- Karte → Kartenebenen → «Alle Ebenen von geo.admin»: Suchfeld über alle rund 830 frei nutzbaren Ebenen von Bund und
+  Kantonen (map.geo.admin.ch). Eingeschaltete Ebenen erscheinen unter «Weitere Ebenen (geo.admin)» mit Deckkraft und
+  Legende und bleiben gespeichert; auch in der 3D-Ansicht. Katalog wird 7 Tage auf dem Gerät gespeichert.
 
 Neu in Version 16.30
   Ersetzen auf GitHub: index.html.
