@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.30 · 20.12.2026">
+<meta name="windsack-version" content="16.31 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1280,6 +1280,8 @@ a { color: var(--accent); }
 .slfs-leg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
 .slfs-leg i { width: 12px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
 .kl-u .kl-k { display: block; color: var(--ink-2); font-size: 12px; margin-top: 1px; }
+.ga-box { display: flex; flex-direction: column; gap: 6px; }
+.ga-q { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, #d5dbe1); background: var(--card, #fff); color: inherit; }
 .kleg { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-2); padding-top: 4px; }
 .kleg span { display: flex; align-items: center; gap: 8px; }
 .kleg i { width: 26px; height: 12px; border-radius: 3px; flex: none; }
@@ -9928,7 +9930,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.30 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.31 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -10776,7 +10778,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     moreStations: store.get('moreStations2', true),   // alle Netze von winds.mobi (Holfuy, Pioupiou, Windline …)
     karteBase: store.get('karteBase', 'farbe'),
     // Schnee, Lawinenbulletin, SLF-Messnetz und Lawinengelände sind ins Blatt «Schnee & Lawinen» gezogen
-    karteOn: new Set(store.get('karteOn', ['ch.swisstopo.swisstlm3d-wanderwege']).filter((id) => KLAYERS.some((d) => d.id === id))),
+    karteOn: new Set(store.get('karteOn', ['ch.swisstopo.swisstlm3d-wanderwege']).filter((id) => KLAYERS.some((d) => d.id === id) || (store.get('kExtra', []) || []).some((x) => x && x.id === id))),
     karteOp: store.get('karteOp', {}),
     homeIdx: store.get('homeIdx', 0),
     useLoc: store.get('useLoc', false),
@@ -16658,6 +16660,42 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     t.on('tileerror', () => { bad++; if (!told && ok === 0 && bad >= (d.quiet ? 40 : 6)) { told = true; toast(`${d.name}: zurzeit nicht verfügbar`, 3500); } });
     return t;
   }
+  /* ───── Alle Ebenen von geo.admin: Katalog (layersConfig) zum Durchsuchen; gewählte Ebenen kommen als «Weitere Ebenen»
+     in die Liste (store 'kExtra'). WMTS als Kacheln (eigene Zeitstufe, feinste Stufe aus den Auflösungen), sonst WMS. ───── */
+  const GA = { cat: null, loading: null };
+  const GA_G = 'Weitere Ebenen (geo.admin)';
+  const gaDef = (x) => ({ g: GA_G, id: x.id, ga: true, name: x.n, src: x.a || 'geo.admin', op: x.o || 0.75,
+    ...(x.t === 'wmts' ? { type: 'xyz', url: `https://wmts.geo.admin.ch/1.0.0/${x.s}/default/${x.ts}/3857/{z}/{x}/{y}.${x.f}` } : { wms: true }) });
+  const gaZoom = (rmin) => clamp(Math.round(Math.log2(156543.03 * Math.cos(46.8 * Math.PI / 180) / rmin)), 8, 19);
+  function gaAdd(x) {
+    if (KLAYERS.some((d) => d.id === x.id)) return;
+    if (x.t === 'wmts' && x.r) MAXN[x.id] = gaZoom(x.r);
+    KLAYERS.push(gaDef(x));
+  }
+  (store.get('kExtra', []) || []).forEach((x) => { try { gaAdd(x); } catch { /* alt */ } });
+  async function gaCatalog() {
+    if (GA.cat) return GA.cat;
+    if (GA.loading) return GA.loading;
+    GA.loading = (async () => {
+      const c = await IDB.get('gaCat');
+      if (c && c.list && Date.now() - c.at < 7 * 864e5) return (GA.cat = c.list);
+      const j = await getJSON(`${API3}api/MapServer/layersConfig?lang=de`, 30000);
+      const base = new Set(Object.values(KBASES).map((b) => b.id));
+      const list = Object.entries(j || {}).filter(([id, v]) => (v.type === 'wmts' || v.type === 'wms') && !v.background && !v.chargeable && !base.has(id))
+        .map(([id, v]) => ({ id, n: v.label || id, a: v.attribution || '', t: v.type, s: v.serverLayerName || id, f: v.format === 'jpeg' ? 'jpeg' : 'png',
+          ts: (v.timestamps && v.timestamps[0]) || 'current', r: v.resolutions && v.resolutions.length ? v.resolutions[v.resolutions.length - 1] : 0, o: v.opacity || 0.75 }))
+        .sort((x, y) => x.n.localeCompare(y.n, 'de'));
+      IDB.set('gaCat', { at: Date.now(), list }).catch(() => {});
+      return (GA.cat = list);
+    })();
+    GA.loading.catch(() => {}).finally(() => { GA.loading = null; });
+    return GA.loading;
+  }
+  const gaNorm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function gaFind(q) {
+    const w = gaNorm(q).split(/\s+/).filter(Boolean);
+    return !w.length ? [] : GA.cat.filter((x) => { const t = gaNorm(`${x.n} ${x.a} ${x.id}`); return w.every((v) => t.includes(v)); });
+  }
   // Farbe für Schneehöhen (Blatt «Schnee & Lawinen»)
   const snowColor = (v) => snCol(v, 'HS'); // Stufen der Schneehöhe (76-slf.js)
   /* ───── SAC: Hütten und Biwaks (OpenStreetMap) ───── */
@@ -17185,6 +17223,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       if (on && K_POINTS.has(d.type)) h += `<div class="lyr-op lyr-note"><span>${K_NOTE[d.type](d)}</span></div>`;
       h += '</div>';
     });
+    h += `<div class="sec-t" style="margin-top:12px">Alle Ebenen von geo.admin</div><div class="ga-box"><input class="ga-q" type="search" placeholder="Ebene suchen, z. B. Gewässer, Lärm, Wald" aria-label="Ebene von geo.admin suchen" value="${esc(GA.q || '')}"><div class="ga-res"></div></div>`;
     h += '<p class="note">Lawinenbulletin, SLF-Messwerte, Schneehöhen und Lawinengelände findest du im Blatt «Schnee & Lawinen».</p><p class="note">Quellen: swisstopo, BAFU, BAZL, ASTRA (map.geo.admin.ch), SAC, OpenStreetMap, SED.</p>';
     const inner = openSheet(h, { cls: 'layers', label: 'Kartenebenen' });
     inner.querySelector('[data-k3d-open]').addEventListener('click', () => { closeSheet(); open3d(); });
@@ -17210,6 +17249,32 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
         void d;
       });
     });
+    const gq = inner.querySelector('.ga-q'), gr = inner.querySelector('.ga-res');
+    const gaShow = () => {
+      GA.q = gq.value;
+      if (!GA.cat) { gr.innerHTML = '<p class="note">Katalog wird geladen …</p>'; gaCatalog().then(gaShow).catch((e) => { gr.innerHTML = `<p class="note">Katalog nicht verfügbar: ${esc(errText(e))}</p>`; }); return; }
+      if (gq.value.trim().length < 2) { gr.innerHTML = `<p class="note">${GA.cat.length} Ebenen von Bund und Kantonen – Suchbegriff eingeben.</p>`; return; }
+      const f = gaFind(gq.value), on = (id) => S.karteOn.has(id);
+      gr.innerHTML = !f.length ? '<p class="note">Keine Ebene gefunden.</p>'
+        : f.slice(0, 40).map((x) => `<div class="lyr ga-it"><div class="lyr-top"><span class="t"><b>${esc(x.n)}</b><small>${esc(x.a)}${x.t === 'wms' ? ' · WMS' : ''}</small></span>`
+          + `<label class="sw"><input type="checkbox" data-ga="${esc(x.id)}" ${on(x.id) ? 'checked' : ''} aria-label="${esc(x.n)}"><i></i></label></div></div>`).join('')
+          + (f.length > 40 ? `<p class="note">${f.length - 40} weitere – Suche verfeinern.</p>` : '');
+      gr.querySelectorAll('[data-ga]').forEach((cb) => cb.addEventListener('change', () => {
+        const x = GA.cat.find((y) => y.id === cb.dataset.ga); if (!x) return;
+        let ex = (store.get('kExtra', []) || []).filter((y) => y.id !== x.id);
+        if (cb.checked) { ex.push(x); gaAdd(x); S.karteOn.add(x.id); }
+        else {
+          S.karteOn.delete(x.id);
+          const l = K.layers.get(x.id); if (l) { map.removeLayer(l); K.layers.delete(x.id); }
+          const i = KLAYERS.findIndex((d) => d.id === x.id && d.ga); if (i >= 0) KLAYERS.splice(i, 1);
+        }
+        store.set('kExtra', ex); store.set('karteOn', [...S.karteOn]);
+        karteApply();
+        const st = sheet.scrollTop; openLayers(); sheet.scrollTop = st;
+      }));
+    };
+    gq.addEventListener('input', gaShow);
+    gaShow();
   }
 
   /* ───── 3D-Ansicht der Karte (CesiumJS, swisstopo-Gelände) ─────
