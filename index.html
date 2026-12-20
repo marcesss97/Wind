@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.28 · 20.12.2026">
+<meta name="windsack-version" content="16.29 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1277,6 +1277,8 @@ a { color: var(--accent); }
 .hut-acts .btn { font-size: 13px; padding: 7px 10px; }
 .cam-pop .dr { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
 .cam-pop .dr i { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #1b1b1b; border: 1px solid rgba(0, 0, 0, 0.25); flex: none; }
+.slfs-leg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
+.slfs-leg i { width: 12px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
 .kleg { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-2); padding-top: 4px; }
 .kleg span { display: flex; align-items: center; gap: 8px; }
 .kleg i { width: 26px; height: 12px; border-radius: 3px; flex: none; }
@@ -9925,7 +9927,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.28 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.29 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -10071,6 +10073,10 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     { g: 'Winter: Gelände & Wildschutz', id: 'ch.bafu.wrz-wildruhezonen_portal', name: 'Wildruhezonen', src: 'BAFU / Kantone', op: 0.8 },
     { g: 'Winter: Gelände & Wildschutz', id: 'ch.bafu.bundesinventare-jagdbanngebiete', name: 'Wildtierschutzgebiete (Jagdbanngebiete)', short: 'Jagdbanngebiete', src: 'BAFU', op: 0.7 },
     { g: 'Winter: Gelände & Wildschutz', id: 'sg-corridors', type: 'xyz', url: SG_TILES('CH_SG_CORRIDORS'), minZ: 9, quiet: true, leg: 'sg', name: 'Skitourenguru: Skitouren-Korridore', short: 'Skitourenguru', src: 'Skitourenguru · automatisch erzeugte Skitouren, ab Zoom 9', op: 0.85 },
+    { g: 'Schnee (SLF)', id: 'slf-hs', type: 'slfsnow', path: 'hs/map/HS1D', what: 'Schneehöhe', name: 'Schneehöhe', short: 'Schneehöhe', src: 'SLF · Messungen und Modell, täglich' },
+    { g: 'Schnee (SLF)', id: 'slf-hn1', type: 'slfsnow', path: 'hn/map/HN1D', what: 'Neuschnee 24 h', name: 'Neuschnee letzte 24 Stunden', short: 'Neuschnee 24 h', src: 'SLF · Messungen und Modell' },
+    { g: 'Schnee (SLF)', id: 'slf-hn2', type: 'slfsnow', path: 'hn/map/HN2D', what: 'Neuschnee 48 h', name: 'Neuschnee letzte 48 Stunden', short: 'Neuschnee 48 h', src: 'SLF · Messungen und Modell' },
+    { g: 'Schnee (SLF)', id: 'slf-hn3', type: 'slfsnow', path: 'hn/map/HN3D', what: 'Neuschnee 72 h', name: 'Neuschnee letzte 72 Stunden', short: 'Neuschnee 72 h', src: 'SLF · Messungen und Modell' },
     { g: 'Naturgefahren', id: 'quakes', type: 'quake', name: 'Erdbeben (30 Tage)', short: 'Erdbeben', src: 'Schweizerischer Erdbebendienst SED · ab Magnitude 1' },
     { g: 'Naturgefahren', id: 'alerts', type: 'alert', name: 'Alertswiss: betroffene Gebiete', short: 'Alertswiss', src: 'Alertswiss · Gebiete der aktuellen Meldungen von Bund und Kantonen' },
     { g: 'Gelände & Geologie', id: 'ch.swisstopo.geologie-geocover', name: 'GeoCover – geologische Vektordaten', short: 'GeoCover', src: 'swisstopo', op: 0.7 },
@@ -10079,7 +10085,8 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     { g: 'Luftfahrt', id: 'ch.bazl.luftraeume-nahkontrollbezirke', name: 'Nahkontrollbezirke (TMA)', short: 'TMA', src: 'BAZL', op: 0.8 },
   ];
   // Point-/Vektorebenen ohne Deckkraft-Regler
-  const K_POINTS = new Set(['huts', 'quake', 'alert']);
+  const K_POINTS = new Set(['huts', 'quake', 'alert', 'slfsnow']);
+  const SLF_SNOWMAP = (path, day) => `https://snow-maps-hs.slf.ch/public/${path}/${day}/geojson`;
   const SLF_BULLETIN = 'https://aws.slf.ch/api/bulletin/caaml/de/geojson';
 
   /* ───── Animationen ───── */
@@ -17064,6 +17071,9 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   };
   const K_NOTE = {
     huts: (d) => (d.sac ? 'Rotes Hüttensymbol; tippe für Höhe, Plätze, Kontakt und Wetterbericht.' : 'Graues Symbol = private Hütte, Dreieck = Biwak; tippe für Details.'),
+    slfsnow: (d) => { const m = SLFS.get(d.id);
+      return m ? `<span class="slfs-leg">${m.cls.map(([v, c]) => `<i style="background:${c}"></i>${v}`).join(' ')} cm</span> · Stand ${m.day.split('-').reverse().join('.')} · tippe für den Wert`
+        : 'Farbflächen des SLF, wie auf whiterisk.ch; tippe für den Wert.'; },
     quake: () => 'Rot = letzte 24 Stunden, orange = letzte 7 Tage, gelb = älter; Grösse nach Magnitude. Tippe für Zeit, Tiefe und Link zum SED.',
   };
   // Wetterbericht aus einem Popup (Hütte)
@@ -17078,6 +17088,40 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 
   const POINT_FN = { huts: hutLayer, quake: quakeLayer };
   const pointLayer = (d) => POINT_FN[d.type](d);
+  /* SLF-Schneekarten (Schneehöhe, Neuschnee 1–3 Tage) als Farbflächen: GeoJSON mit verschachtelten Klassen (value = ab cm,
+     fill = Farbe des SLF), wie auf whiterisk.ch. Erscheint täglich; vor der Veröffentlichung gilt der Vortag. */
+  const SLFS = new Map(); // id → { day, cls: [[cm, Farbe]] }
+  const zhDay = (off = 0) => new Date(Date.now() - off * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' });
+  async function slfSnowLayer(d) {
+    let grp = K.snow.get(d.id);
+    if (!grp) { grp = L.featureGroup(); K.snow.set(d.id, grp); }
+    if (K.snowAt[d.id] && Date.now() - K.snowAt[d.id] < 60 * 60e3) return grp;
+    try {
+      let j = null, day = null;
+      for (const off of [0, 1, 2]) {
+        day = zhDay(off);
+        const r = await fetch(SLF_SNOWMAP(d.path, day));
+        if (r.ok) { j = await r.json(); break; }
+        if (r.status !== 404) throw new Error('HTTP ' + r.status);
+      }
+      if (!j) throw new Error('keine aktuelle Karte');
+      const feats = (j.features || []).slice().sort((a, b) => (a.properties.zIndex ?? a.properties.value) - (b.properties.zIndex ?? b.properties.value));
+      grp.clearLayers();
+      const rend = K.snowRend || (K.snowRend = L.canvas({ padding: 0.3 }));
+      feats.forEach((f) => {
+        const p = f.properties || {};
+        L.geoJSON(f, { renderer: rend, style: { stroke: false, fillColor: p.fill, fillOpacity: 0.55 } })
+          .on('click', (e) => L.popup().setLatLng(e.latlng).setContent(`<b>${esc(d.what)}</b><br>ab ${p.value} cm<br><small>SLF · ${esc(day.split('-').reverse().join('.'))}</small>`).openOn(map))
+          .addTo(grp);
+      });
+      SLFS.set(d.id, { day, cls: feats.map((f) => [f.properties.value, f.properties.fill]) });
+      K.snowAt[d.id] = Date.now();
+      const nt = document.querySelector(`.lyr[data-id="${d.id}"] .lyr-note span`); if (nt) nt.innerHTML = K_NOTE.slfsnow(d);
+      if (!feats.length) toast(`${d.what}: zurzeit keine Flächen`, 3000);
+    } catch (e) { toast(`SLF-Karte nicht verfügbar: ${errText(e)}`, 4500); return null; }
+    return grp;
+  }
+  POINT_FN.slfsnow = slfSnowLayer;
   function karteApply() {
     if (S.mode !== 'karte') return;
     setBase(S.karteBase);
