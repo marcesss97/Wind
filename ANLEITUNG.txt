@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.28)
+Inhalt dieses Ordners (Version 16.29)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,12 @@ Inhalt dieses Ordners (Version 16.28)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.29
+  Ersetzen auf GitHub: index.html.
+- Karte → Kartenebenen → «Schnee (SLF)»: Schneehöhe und Neuschnee der letzten 24, 48 und 72 Stunden als Farbflächen
+  des SLF (wie auf whiterisk.ch), täglich neu; ein Tipp zeigt den Wert. Die Neuschnee-Prognose (24 h, 48 h, 3 und
+  5 Tage) gibt es weiterhin unter Schnee & Lawinen → Powder.
 
 Neu in Version 16.28
   Ersetzen auf GitHub: index.html, windsack-relais.js.
