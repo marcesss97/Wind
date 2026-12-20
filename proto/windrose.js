@@ -31,14 +31,14 @@
       such: I(`<circle cx="14" cy="14" r="8" fill="${B}" transform="translate(1 1)"/><circle class="o" cx="14" cy="14" r="8"/><path class="o" d="M10 11a5 5 0 0 1 4-2.6"/><path d="M19.8 19.8l7 7" stroke="${Y}" stroke-width="4.2" stroke-linecap="round"/><path class="o" d="M19.8 19.8l7 7"/>`),
     };
     const ROSE = [
-      { t: 'Wetter', nav: 'tag', ic: 'wetter' },
-      { t: 'Wind', nav: 'wind/live', ic: 'wind', live: 'wind' },
+      { t: 'Wetter', nav: 'tag', ic: 'wetter', sub: 'MeteoSchweiz' },
+      { t: 'Wind', nav: 'wind/live', ic: 'wind', sub: 'MeteoSchweiz' },
       { t: 'Karten', nav: 'karte', ic: 'karte', sub: 'swisstopo' },
-      { t: 'Webcams', nav: 'cams/map', ic: 'cams' },
-      { t: 'Lawinen', nav: 'schnee/bulletin', ic: 'lawine', live: 'lawine', sub: 'SLF' },
-      { t: 'Touren', nav: 'schnee/planer', ic: 'tour' },
-      { t: 'Fliegen', nav: 'xc', ic: 'fliegen', sub: 'Thermik' },
-      { t: 'Meldungen', nav: 'meldungen/alert', ic: 'meld', live: 'meld' },
+      { t: 'Webcams', nav: 'cams/map', ic: 'cams', sub: 'Roundshot · Windy' },
+      { t: 'Lawinen', nav: 'schnee/bulletin', ic: 'lawine', sub: 'SLF' },
+      { t: 'Touren', nav: 'schnee/planer', ic: 'tour', sub: 'swisstopo · SLF' },
+      { t: 'Fliegen', nav: 'xc', ic: 'fliegen', sub: 'DWD ICON' },
+      { t: 'Meldungen', nav: 'meldungen/alert', ic: 'meld', sub: 'Alertswiss' },
     ];
     // Live-Werte aus den Daten der Startseite: ruhige Zeile unter dem Namen, Gefahrenstufe mit SLF-Farbe als kleines Quadrat
     const AV = ['', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#9c0000'];
@@ -50,7 +50,7 @@
       } catch { /* ohne Wert */ }
       return r.sub || '';
     }
-    const C = 185, R = 106;
+    const C = 185, R = 112;
     const pol = (r, deg) => { const a = deg * Math.PI / 180; return [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)]; };
     // Lünette: Teilstriche je 2°, längere je 10°, Gradzahlen je 30°, Himmelsrichtungen
     let bezel = '';
@@ -66,10 +66,10 @@
     const ov = document.createElement('div');
     ov.className = 'rose-ov';
     ov.innerHTML = `<svg class="rose-topo" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke-width=".8">${contours}</g></svg>
-      <div class="rose-hint"><b>Navigation</b><span>Antippen, oder Knopf halten und in die Richtung ziehen</span></div>
+      <div class="rose-hint"><b>Themen</b><span>Antippen, oder Knopf halten und hinziehen</span></div>
       <div class="rose"><svg class="rose-dial" viewBox="0 0 370 370" aria-hidden="true">
         <defs><radialGradient id="rdF" cx=".5" cy=".42" r=".62"><stop offset="0" class="f0"/><stop offset="1" class="f1"/></radialGradient></defs>
-        <circle class="bez" cx="${C}" cy="${C}" r="182"/><circle class="face" cx="${C}" cy="${C}" r="146" fill="url(#rdF)"/><circle class="hair" cx="${C}" cy="${C}" r="74"/>${bezel}
+        <circle class="bez" cx="${C}" cy="${C}" r="182"/><circle class="face" cx="${C}" cy="${C}" r="170" fill="url(#rdF)"/><circle class="hair" cx="${C}" cy="${C}" r="74"/>${bezel}
         <path class="arc" d=""/></svg>
       <div class="rose-hand"><svg viewBox="0 0 24 200"><path class="nr" d="M12 6 19 100H5z"/><path class="nr2" d="M12 6 12 100H5z"/><path class="nb" d="M12 194 19 100H5z"/><path class="nb2" d="M12 194 12 100H5z"/><circle class="hp" cx="12" cy="100" r="4"/></svg></div>
       ${ROSE.map((r, i) => { const [x, y] = pol(R, i * 45); return `<button class="rose-it" data-i="${i}" style="left:${x}px;top:${y}px;transition-delay:${50 + i * 24}ms"><span class="ri">${SYM[r.ic]}</span><span class="rose-lb">${r.t}</span><span class="rose-v"></span></button>`; }).join('')}
@@ -107,7 +107,7 @@
       }
     };
     const open = () => {
-      items.forEach((b, i) => { b.querySelector('.rose-v').innerHTML = live(ROSE[i]); });
+      items.forEach((b, i) => { b.querySelector('.rose-v').textContent = ROSE[i].sub; });
       select(-1); ov.classList.add('on');
       rot = 0; hand.style.transition = 'none'; hand.style.transform = 'rotate(-160deg)';
       requestAnimationFrame(() => requestAnimationFrame(() => { hand.style.transition = ''; hand.style.transform = 'rotate(0deg)'; }));

@@ -80,3 +80,9 @@
 .rose-style button { border: 0; background: none; color: var(--ink2); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 8px 14px; border-radius: 99px; }
 .rose-style button[aria-pressed="true"] { background: var(--ink); color: var(--bg0); }
 .proto-badge { position: fixed; left: 10px; bottom: calc(var(--safe-b, 0px) + 30px); z-index: 59; font: 700 10px/1 -apple-system, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: rgba(200,30,30,.8); padding: 4px 7px; border-radius: 6px; pointer-events: none; }
+
+/* ── Einfacher Kreis: ohne Skala, Himmelsrichtungen und Nadel ── */
+.rose-dial line, .rose-dial .card, .rose-dial .hair, .rose-dial .arc, .rose-hand { display: none; }
+.rose-dial .bez { fill: none; stroke: none; filter: none; }
+.rose-dial .face { stroke: var(--ink3); stroke-width: .8; filter: drop-shadow(0 16px 36px rgba(0,0,0,.22)); }
+.rose-it .rose-v { font-size: 9.5px; letter-spacing: .02em; }
