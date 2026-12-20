@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.31)
+Inhalt dieses Ordners (Version 16.32)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,14 @@ Inhalt dieses Ordners (Version 16.31)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.32
+  Ersetzen auf GitHub: skitouren.html (aus skitouren-src gebaut).
+- Tourenplaner, Einzelhang-Check: Der Vorschlag rechnet nicht mehr mit einer Punktesumme, sondern wie das Merkblatt
+  «Achtung Lawinen!» mit dem RiskCheck: Gefahr (tief / mittel / hoch, aus GRM, Alarmzeichen, Triebschnee, Spuren, Sicht)
+  × Konsequenzen (klein / mittel / gross, das ungünstigste Kriterium zählt). Die Matrix zeigt das Feld.
+- Neu «Analyser Lawinenprobleme»: je Problem im Bulletin drei Fragen (Schwachschicht, Schneebrett, Hang überall
+  ähnlich) von nein bis ja; trifft alles zu, steigt die Gefahr, fehlt etwas deutlich, sinkt sie.
 
 Neu in Version 16.31
   Ersetzen auf GitHub: index.html.
@@ -114,7 +122,7 @@ Neu in Version 16.19
 - Tourenplaner: 3D-Ansicht auf dem Handy deutlich schneller und stabiler (rund 9-mal weniger Pixel, Grafikspeicher wird beim Schliessen freigegeben, Meldung mit «Neu laden» statt Absturz).
 
 Neu in Version 16.18
-- Tourenplaner, Einzelhang-Check: Bei jeder Schlüsselstelle «Beurteilen». Vorausgefüllt mit Neigung, Exposition, Höhe, Gefahrenstufe, Risiko, Wind und Neuschnee; dazu deine Angaben nach «Achtung Lawinen!» (Hangform, Grösse, Geländefallen, Alarmzeichen, Triebschnee, Spuren, Sicht). Vorschlag begehbar / mit Massnahmen / verzichten mit Begründung; das Ergebnis wählst du selbst. Gespeichert pro Tour, sichtbar im Fahrplan und auf der Karte, im GPX als Wegpunkte.
+- Tourenplaner, Einzelhang-Check: Bei jeder Schlüsselstelle «Beurteilen». Vorausgefüllt mit Neigung, Exposition, Höhe, Gefahrenstufe, Risiko, Wind und Neuschnee; dazu deine Angaben nach «Achtung Lawinen!» (Hangform, Grösse, Geländefallen, Alarmzeichen, Triebschnee, Spuren, Sicht). Vorschlag nach RiskCheck (Gefahr × Konsequenzen, mit Analyser der Lawinenprobleme) begehbar / mit Massnahmen / verzichten mit Begründung; das Ergebnis wählst du selbst. Gespeichert pro Tour, sichtbar im Fahrplan und auf der Karte, im GPX als Wegpunkte.
 - «Unterwegs»: meldet «Du bist bei Schlüsselstelle n», sobald du näher als 150 m bist, und öffnet den Check vor Ort.
 - Routenplaner: Karte, Linie und Berechnung bewerten das Risiko gleich. Die Route umgeht Rot, wenn der Umweg höchstens etwa 50 % länger ist; verbleibendes Rot wird als «unvermeidbar» mit Grund genannt. Meidet in steilem Gelände Mulden und Rinnen, Spitzkehren auch beim Zeichnen.
 - Bedingungen: Wind auf dem Neuschnee wird je Schneetag bewertet (auch Sturm vor dem letzten Schneefall) und mit der Höhe verstärkt; verblasener Schnee gibt «Windgepresst».

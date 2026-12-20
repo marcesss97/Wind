@@ -166,3 +166,25 @@
 .ck-del { flex: none; min-width: 84px; height: 50px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--error); font-size: 15px; font-weight: 600; }
 .ck-del.arm { background: var(--error); color: var(--surface); }
 @media (prefers-reduced-motion: no-preference) { .ck-btn, .ck-chip { transition: opacity .15s; } }
+
+/* RiskCheck-Matrix (Gefahr × Konsequenzen) */
+.ck-wt td.num { width: 96px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); }
+.ck-mx { display: grid; grid-template-columns: 18px 1fr; grid-template-rows: auto auto; gap: 4px 6px; margin: 8px 0 12px; }
+.ck-mxy { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; color: var(--muted); text-align: center; align-self: center; }
+.ck-mxx { grid-column: 2; font-size: 11px; color: var(--muted); text-align: center; }
+.ck-mxgrid { display: grid; grid-template-columns: 52px repeat(3, 1fr); gap: 4px; align-items: center; }
+.ck-mxk, .ck-mxg { font-size: 11px; color: var(--muted); text-align: center; }
+.ck-mxk { text-align: right; padding-right: 2px; }
+.ck-mxc { height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; opacity: .45; color: #fff; }
+.ck-mxc.ck-go, .ck-mxc.ck-measures, .ck-mxc.ck-no { background: var(--ckc); color: var(--cko); }
+.ck-mxc.on { opacity: 1; box-shadow: 0 0 0 2px var(--bg, #fff), 0 0 0 4px var(--ink-2); }
+/* Analyser */
+.ck-anp { border-top: 1px solid var(--hair); padding-top: 10px; margin-top: 10px; }
+.ck-anh { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ck-anh b { flex: 1; } .ck-anh svg { width: 28px; height: 28px; flex: none; }
+.ck-anh small { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.ck-an button { min-height: 40px; }
+.ck-an button.a0[aria-checked="true"], .ck-anr.a0 { background: #a9cf54; color: #1d2a06; }
+.ck-an button.a1[aria-checked="true"], .ck-anr.a1 { background: #f2d43b; color: #2b2400; }
+.ck-an button.a2[aria-checked="true"], .ck-anr.a2 { background: #f08c2a; color: #2b1300; }
+.ck-an button.a3[aria-checked="true"], .ck-anr.a3 { background: #d9342b; color: #fff; }
