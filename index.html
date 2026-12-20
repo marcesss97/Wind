@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.22 · 20.12.2026">
+<meta name="windsack-version" content="16.23 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -790,8 +790,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
 /* ───────────────────────── Grundlage ───────────────────────── */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { background: var(--bg); }
+/* body = Bezugsrahmen aller festen Elemente (transform), genau so hoch wie die App (--app-h, fitViewport): iOS meldet auf
+   dem Home-Bildschirm die Fensterhöhe um die Statusleiste zu kurz; mit inset: 0 schnitt body die App und alle unten
+   verankerten Blätter dort ab (Streifen unten). */
 body {
-  position: fixed; inset: 0; overflow: hidden;
+  position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); overflow: hidden; transform: translateZ(0);
   background: var(--bg); color: var(--ink);
   font: 15px/1.4 var(--font-ui);
   -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
@@ -9908,7 +9912,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.22 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.23 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -24184,6 +24188,7 @@ ${wpts}
         <button class="btn" data-lock>${IC.lock}App auf diesem Gerät sperren</button></div>` : ''}
       <p class="note">Die Anzeigen ersetzen keine eigene Beurteilung vor Ort.</p>
       <p class="note">Version ${esc(APP_VERSION)}</p>
+      <p class="note" style="font-size:11px">Anzeige: ${esc(vpDiag())}</p>
       <button class="btn" data-upd-check>${IC.refresh}Nach neuer Version suchen</button>`, { cls: 'info', label: 'Über Obudir' });
     inner.querySelectorAll('[data-theme-opt]').forEach((b) => b.addEventListener('click', () => {
       store.set('theme2', b.dataset.themeOpt);
@@ -24222,6 +24227,12 @@ ${wpts}
 
   // Bildschirmhöhe: Auf dem iPhone-Home-Bildschirm meldet iOS den Viewport um die Statusleiste zu kurz,
   // obwohl die App darunter gezeichnet wird → unten entstand ein Streifen. Deshalb Höhe selbst setzen.
+  // Masse für die Fehlersuche (Info-Blatt): Fenster, Bildschirm, Sicherheitsränder, gesetzte App-Höhe, Modus
+  function vpDiag() {
+    const px = (id) => { const e = $(id); return e ? Math.round(e.getBoundingClientRect().height) : '?'; };
+    const vv = window.visualViewport, sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    return `Fenster ${innerWidth}×${innerHeight} · sichtbar ${vv ? Math.round(vv.height) : '–'} · Bildschirm ${screen.width}×${screen.height} · Rand ${px('#safe-probe')}/${px('#safe-probe-b')} · App ${getComputedStyle(document.documentElement).getPropertyValue('--app-h').trim()} · ${sa ? 'Home-Bildschirm' : 'Browser'}`;
+  }
   function fitViewport() {
     const probe = $('#safe-probe');
     const st = probe ? probe.getBoundingClientRect().height : 0;
