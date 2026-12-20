@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.24 · 20.12.2026">
+<meta name="windsack-version" content="16.25 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -9922,7 +9922,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.24 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.25 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -23391,7 +23391,7 @@ ${wpts}
   }
   /* Obudir-Relais (Cloudflare-Worker, windsack-relais.js): Das Gerät meldet seinen Code dort selbst an, die GitHub-Aktion
      holt die Liste ab – das Kopieren ins Secret entfällt. Adresse: RELAY_URL oder im Blatt «Mitteilungen» eingetragen. */
-  const RELAY_URL = '';
+  const RELAY_URL = 'https://wind.marc-imboden.workers.dev';
   const relayBase = () => String(store.get('relay', '') || RELAY_URL).trim().replace(/\/+$/, '');
   async function relayRegister() {
     const base = relayBase(), code = base ? await pushCode() : '';
@@ -23469,7 +23469,7 @@ ${wpts}
         </ol>
         <p class="note">Ändert sich die Auswahl oben, einfach den neuen Code ins Secret kopieren (bestehenden Wert ersetzen). Das Secret sieht nur die Aktion; im Datenspiegel landen keine Abo-Daten.</p>
         <div class="keyrow"><input type="text" id="ps-repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(repo)}" aria-label="GitHub-Repository"><button class="btn" id="ps-repo-save">Repository</button></div>
-        <p class="note">Automatisch anmelden statt Code kopieren: Adresse des Obudir-Relais (Cloudflare-Worker, …workers.dev) eintragen – Einrichtung siehe ANLEITUNG.txt.</p>
+        <p class="note">Geräte melden sich automatisch beim Obudir-Relais an. Die Adresse ist voreingestellt – nur ändern, wenn du ein eigenes Relais betreibst.</p>
         <div class="keyrow"><input type="url" id="ps-relay" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://….workers.dev" value="${esc(relayBase())}" aria-label="Adresse des Relais"><button class="btn" id="ps-relay-save">Relais</button></div>
       </details>
       <p class="note">${ios ? 'iPhone: ab iOS 16.4, nur wenn Obudir vom Home-Bildschirm gestartet wird (Safari → Teilen → Zum Home-Bildschirm). ' : ''}Die Aktion prüft alle 10 Minuten; GitHub startet geplante Läufe teils einige Minuten später.</p>`, { cls: 'info push', label: 'Mitteilungen' });
