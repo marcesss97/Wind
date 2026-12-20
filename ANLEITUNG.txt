@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.20)
+Inhalt dieses Ordners (Version 16.21)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,14 @@ Inhalt dieses Ordners (Version 16.20)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.21
+  Ersetzen auf GitHub: index.html UND skitouren.html.
+- Tourenplaner stürzte auf dem iPhone immer wieder ab: Eine Tourensuche belegte rund 225 MB Speicher, weil die
+  Geländekacheln (Höhe und Hangneigung) doppelt und dreifach im Speicher lagen (Bild, Höhe, Klassen). iOS beendet die
+  Seite bei Speichermangel – das sah aus wie ein Absturz. Neu werden die Kacheln sofort in eine kompakte Form gebracht
+  und höchstens 300 statt 400 behalten: rund 100 MB statt 225 MB bei gleicher Auswertung.
+- Ausgewertete Touren früherer Suchen werden begrenzt (höchstens 220, die der aktuellen Suche bleiben immer).
 
 Neu in Version 16.20
   Ersetzen auf GitHub: index.html UND skitouren.html.

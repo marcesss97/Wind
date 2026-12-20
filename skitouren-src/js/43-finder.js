@@ -53,13 +53,24 @@ const Finder = (() => {
   /* ── Auswertung der Routen (Warteschlange) ── */
   const results = new Map();   // Route-ID → {a: Tour.analyze-Ergebnis, regionId} | {error}
   const inflight = new Set();
-  let queue = [], onChange = () => {};
+  let queue = [], onChange = () => {}, keep = new Set();
+  /* Speicher begrenzen: Ein Ergebnis enthält alle Auswertepunkte der Linie (je 25 m). Früher blieben die Ergebnisse jeder Suche
+     bis zum Neuladen liegen – nach einigen Suchen beendete iOS den Tourenplaner wegen Speichermangel. Jetzt höchstens
+     MAX_RESULTS; die Routen der aktuellen Suche bleiben, die ältesten anderen fallen weg (werden bei Bedarf neu gerechnet). */
+  const MAX_RESULTS = F.maxResults || 220;
+  function prune() {
+    if (results.size <= MAX_RESULTS) return;
+    for (const id of results.keys()) {
+      if (results.size <= MAX_RESULTS) break;
+      if (!keep.has(id) && !inflight.has(id)) results.delete(id);
+    }
+  }
   function pump() {
     while (inflight.size < F.parallel && queue.length) {
       const r = queue.shift();
       inflight.add(r.id);
       Tour.analyze(r.line, { orient: true })
-        .then((a) => { const reg = a.summit ? Bulletin.regionAt(a.summit.lat, a.summit.lon) : null; results.set(r.id, { a, regionId: reg ? reg.id : null }); },
+        .then((a) => { const reg = a.summit ? Bulletin.regionAt(a.summit.lat, a.summit.lon) : null; results.set(r.id, { a, regionId: reg ? reg.id : null }); prune(); },
           (e) => results.set(r.id, { error: e.message || 'Fehler' }))
         .finally(() => { inflight.delete(r.id); onChange(); pump(); });
     }
@@ -67,6 +78,8 @@ const Finder = (() => {
   // Routen in dieser Reihenfolge auswerten (Ausgewertete werden übersprungen, eine frühere Warteschlange entfällt); cb nach jeder Auswertung
   function run(routes, cb) {
     onChange = cb;
+    keep = new Set(routes.map((r) => r.id));
+    prune();
     queue = routes.filter((r) => !results.has(r.id) && !inflight.has(r.id));
     pump();
   }
