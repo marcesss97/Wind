@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.26 · 20.12.2026">
+<meta name="windsack-version" content="16.27 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2789,11 +2789,9 @@ details .as-desc { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .locs.deck.all-open .loc { animation: none; } }
 .sky-photo { transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), filter 1.2s; will-change: transform; }
 .sky { transition: background 1.2s; }
-/* Himmel füllt beim Start den ganzen Bildschirm (sonst blieb unter «Alle Orte anzeigen» ein heller Streifen,
-   wenn der Inhalt kürzer ist als das Telefon hoch); «Alle Orte anzeigen» sitzt dann unten über der Home-Leiste. */
-.sky { min-height: var(--app-h, 100svh); box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: calc(var(--safe-b, 0px) + 14px); }
-.sky-in { flex: 1 0 auto; width: 100%; }
-.sky-in > .all-locs { margin-top: auto; }
+/* Hintergrund des Himmels reicht bis zum unteren Bildschirmrand (sonst blieb unter «Alle Orte anzeigen» ein heller
+   Streifen, wenn der Inhalt kürzer ist als das Telefon hoch). Der Inhalt bleibt oben, wie er ist. */
+.sky { min-height: var(--app-h, 100svh); box-sizing: border-box; }
 #sky[data-tod="night"] .sky-photo { filter: brightness(0.5) saturate(0.55); }
 #sky[data-tod="night"][data-cloud="1"] .sky-photo { filter: brightness(0.42) saturate(0.3); }
 #sky[data-tod="day"][data-cloud="1"] .sky-photo { filter: saturate(0.55); }
@@ -9927,7 +9925,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.26 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.27 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -15859,6 +15857,15 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     }
     return out;
   }
+  // Windy ohne eigenen Schlüssel: über das Obudir-Relais (zentraler Schlüssel als Secret WINDY_KEY)
+  async function camsWindyRelay() {
+    const r = await fetch(`${relayBase()}/windy/list`);
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new HttpError(r.status, (j && j.error) || '');
+    if (j.off) return [];
+    return (j.cams || []).map(([lat, lon, name, a, b, wid]) => ({ lat, lon, name, urls: [a, b].filter(validUrl), src: 'Windy', wid })).filter((c) => c.urls.length);
+  }
+  const windyOn = () => !!store.get('windyKey', '') || !!relayBase();
   function loadCams(force = false) {
     if (CAMS.loading) return CAMS.loading;
     CAMS.loading = (async () => {
@@ -15866,6 +15873,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       const cached = async (k, days) => { const c = await camsCacheGet(k); return !force && c && c.list && Date.now() - c.at < days * 864e5 ? c.list : null; };
       const src = [['rs', camsRoundshot, 0], ['osm', camsOsm, 7], ['wd', camsWikidata, 7], ['ms', camsMeteo, 7]];
       if (key) src.push(['windy', () => camsWindy(key), 1]);
+      else if (relayBase()) src.push(['windy', camsWindyRelay, 0.25]);
       const res = await Promise.allSettled(src.map(async ([k, fn, days]) => {
         if (!days) return fn(); // ohne Zwischenspeicher (Roundshot: eingebaute Liste)
         const c = await cached(k, days);
@@ -15902,13 +15910,13 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     if (!CAMS.list) return 'OpenStreetMap, Wikidata, MeteoSchweiz';
     const c = CAMS.counts, part = (k, n) => (c[k] == null ? '' : c[k] < 0 ? `${n}: Fehler` : `${n} ${c[k]}`);
     const n = CAMS.list.filter((c) => !c.nopos).length;
-    return `${n} Webcams · ` + [part('rs', 'Roundshot'), part('osm', 'OSM'), part('wd', 'Wikidata'), part('ms', 'MeteoSchweiz'), part('windy', 'Windy')].filter(Boolean).join(', ')
+    return `${n} Webcams · ` + [part('rs', 'Roundshot'), part('osm', 'OSM'), part('wd', 'Wikidata'), part('ms', 'MeteoSchweiz'), (c.windy || store.get('windyKey', '') ? part('windy', 'Windy') : '')].filter(Boolean).join(', ')
       + (RS.busy ? ` · Roundshot-Positionen ${RS.done}/${RS.todo}` : '');
   }
   function camPopup(c) {
     const rs = c.src === 'Roundshot';
     const links = c.urls.slice(0, 3).map((u, i) => `<a class="btn${i ? '' : ' primary'}" href="${esc(u)}" target="_blank" rel="noopener">${i ? 'Weitere Ansicht' : rs ? '360°-Panorama öffnen' : 'Webcam öffnen'} ↗<span class="dom">${esc(hostOf(u))}</span></a>`).join('');
-    const prev = c.wid != null && store.get('windyKey', '') ? `<div class="cam-prev" data-wid="${esc(String(c.wid))}"><span>Aktuelles Bild lädt …</span></div>` : '';
+    const prev = c.wid != null && windyOn() ? `<div class="cam-prev" data-wid="${esc(String(c.wid))}"><span>Aktuelles Bild lädt …</span></div>` : '';
     // Roundshot: aktuelles 360°-Bild als wischbarer Streifen
     const strip = rs && c.rs ? `<div class="rs-strip"><img src="${esc(rsThumb(c.rs))}" alt="Aktuelles 360°-Panorama" loading="lazy" onerror="this.parentNode.remove()"></div>` : '';
     return `<div class="cam-pop"><h3>${esc(c.name)}</h3><div class="src">Quelle: ${esc(c.src)}${rs ? ' · 360°-Panorama, wischen' : ''}</div>${prev}${strip}${links}</div>`;
@@ -15922,11 +15930,19 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     // Inhalt neu setzen (nicht im DOM basteln: Leaflet zeichnet Popups beim Aktualisieren aus dem Inhalt neu)
     const put = (inner) => { if (popup.isOpen()) popup.setContent(String(popup.getContent() || '').replace(/<div class="cam-prev"[^>]*>.*?<\/div>/, inner)); };
     try {
-      const r = await fetch(`https://api.windy.com/webcams/api/v3/webcams/${encodeURIComponent(el.dataset.wid)}?include=images`, { headers: { 'x-windy-api-key': store.get('windyKey', '') } });
-      if (!r.ok) throw new HttpError(r.status, '');
-      const j = await r.json();
-      const im = (j && j.images && j.images.current) || {};
-      const src = [im.preview, im.thumbnail, im.icon].find(validUrl);
+      const key = store.get('windyKey', ''), wid = encodeURIComponent(el.dataset.wid);
+      let src;
+      if (key) {
+        const r = await fetch(`https://api.windy.com/webcams/api/v3/webcams/${wid}?include=images`, { headers: { 'x-windy-api-key': key } });
+        if (!r.ok) throw new HttpError(r.status, '');
+        const j = await r.json();
+        const im = (j && j.images && j.images.current) || {};
+        src = [im.preview, im.thumbnail, im.icon].find(validUrl);
+      } else {
+        const r = await fetch(`${relayBase()}/windy/img?id=${wid}`);
+        if (!r.ok) throw new HttpError(r.status, '');
+        src = [((await r.json()) || {}).src].find(validUrl);
+      }
       if (!src) throw new Error('kein Bild');
       const img = new Image();
       img.onload = () => put(`<div class="cam-prev" data-done="1"><img src="${esc(src)}" alt="Aktuelles Webcam-Bild" width="${img.naturalWidth}" height="${img.naturalHeight}"></div>`);
@@ -15944,7 +15960,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
   function openWindyKey() {
     const cur = store.get('windyKey', '');
     const inner = openSheet(`<h2 class="sheet-t">Mehr Webcams mit Windy</h2>
-      <p class="note">Windy führt das grösste Webcam-Verzeichnis, allein in der Schweiz über 1000 Kameras. Mit einem <b>kostenlosen Schlüssel</b> lädt Obudir sie in Karte und Liste – mit aktuellem Vorschaubild.</p>
+      <p class="note">Windy führt das grösste Webcam-Verzeichnis, allein in der Schweiz über 1000 Kameras. Obudir lädt sie automatisch über das eigene Relais – ohne eigenen Schlüssel. Einen <b>eigenen kostenlosen Schlüssel</b> brauchst du nur, falls das Relais keine Windy-Webcams liefert.</p>
       <ol class="steps"><li><a href="https://api.windy.com/keys" target="_blank" rel="noopener">api.windy.com/keys</a> öffnen und anmelden (Google, Apple oder E-Mail).</li>
         <li>Einen Schlüssel für die <b>Webcams API</b> erstellen (Gratis-Stufe genügt).</li>
         <li>Schlüssel kopieren und hier einfügen.</li></ol>

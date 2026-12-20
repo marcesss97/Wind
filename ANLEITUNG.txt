@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.26)
+Inhalt dieses Ordners (Version 16.27)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,15 @@ Inhalt dieses Ordners (Version 16.26)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.27
+  Ersetzen auf GitHub: index.html, windsack-relais.js.
+- Startseite: Der Himmel bleibt wie vor 16.26 (Inhalt oben, «Alle Orte anzeigen» direkt unter den Orten); nur sein
+  Hintergrund reicht jetzt bis zum unteren Bildschirmrand – kein heller Streifen mehr.
+- Windy-Webcams für alle ohne eigenen Schlüssel: Das Relais (Version 3) ruft Windy mit einem zentralen Schlüssel ab
+  (/windy/list, 6 h zwischengespeichert; /windy/img für das Vorschaubild). Einrichten: in Cloudflare beim Worker «wind»
+  unter Variables and Secrets ein Secret WINDY_KEY mit dem Windy-Webcams-Schlüssel anlegen. Ein eigener Schlüssel im
+  Gerät geht weiterhin vor.
 
 Neu in Version 16.26
   Ersetzen auf GitHub: index.html.
