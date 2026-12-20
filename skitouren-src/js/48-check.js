@@ -111,48 +111,72 @@ const Check = (() => {
   /* ── Angaben ── */
   const item = (k) => ITEMS.find((i) => i.k === k);
   const yn = (it) => it.labels || ['Nein', 'Ja'];
-  // Antwortwert → Punkte (yn: pts bei 'ja', mit inverse bei 'nein'; seg: pts der Option; alarm: pts je Zeichen)
-  function pointsOf(it, v) {
-    if (v == null) return 0;
-    if (it.type === 'yn') return (it.inverse ? v === 'nein' : v === 'ja') ? it.pts : 0;
-    if (it.type === 'seg') { const o = it.opts.find((x) => x.v === v); return o && o.pts ? o.pts : 0; }
-    return 0;
-  }
+  const optOf = (it, v) => (it.type === 'seg' ? it.opts.find((x) => x.v === v) || null : null);
   const answered = (it, a) => (it.type === 'alarm' || it.type === 'multi' ? true : a[it.k] != null);
 
-  /* ── Vorschlag: Ausgangslage + Punkte je Angabe und Datenlage ──
-     → {level: 'go'|'measures'|'no', score, rows: [{id, kind: 'base'|'fact'|'ans', text, pts, why}], open: [Fragen ohne Antwort], total}
-     Nur Zahlen, die in CFG.check stehen; jede Zeile nennt ihren Grund (Merkblatt). */
+  /* ── Analyser der Lawinenprobleme: Probleme im Bulletin mit Fragen (CFG.check.analyser), Antworten a.an[type] = [0..3 | null] ── */
+  const AN = C.analyser;
+  const anProblems = (f) => f.problems.filter((p, i, arr) => AN[p.type] && arr.findIndex((x) => x.type === p.type) === i);
+  // Wert je Problem: kleinste Antwort (alle drei Bedingungen nötig), null solange nicht alle beantwortet
+  function anValue(a, type) {
+    const v = (a.an && a.an[type]) || [];
+    return AN[type].every((_, i) => Number.isInteger(v[i])) ? Math.min(...AN[type].map((_, i) => v[i])) : null;
+  }
+
+  /* ── Vorschlag nach RiskCheck: Gefahr (0–2) × Konsequenzen (0–2) → Feld der Matrix ──
+     → {level, g, k, rows: [{id, kind: 'base'|'fact'|'ans', text, eff, why}], open, hard}
+     eff: kurze Wirkung («Gefahr hoch», «Gefahr +1», «Konsequenzen gross», «Hinweis»). Jede Zeile nennt ihren Grund (Merkblatt). */
   function suggest(f, a = {}, mode = 'plan') {
-    const rows = [];
-    const add = (id, kind, text, pts, why) => { if (pts) rows.push({ id, kind, text, pts, why }); };
+    const rows = [], RC = C.rc, G = RC.g, K = RC.k;
     const veryHigh = f.level != null && f.level >= 5;
-    const base = veryHigh ? C.base.veryHigh : f.zone == null ? C.base.unknown : f.zone;
+    let g = veryHigh ? C.base.veryHigh : f.zone == null ? C.base.unknown : f.zone;
     rows.push({
-      id: 'base', kind: 'base', pts: base,
-      text: veryHigh ? `Gefahrenstufe ${f.level}: ${M.levels[5].title}` : f.zone == null ? 'Ausgangslage unbekannt (kein Bulletin oder keine Höhendaten): defensiv angesetzt' : `Ausgangslage Planung: ${CFG.risk[f.zone].name} (Risiko ${Risk.rText(f.r)})`,
+      id: 'base', kind: 'base', eff: `Gefahr ${G[g]}`,
+      text: veryHigh ? `Gefahrenstufe ${f.level}: ${M.levels[5].title}` : f.zone == null ? 'Ausgangslage unbekannt (kein Bulletin oder keine Höhendaten): defensiv angesetzt' : `Ausgangslage Planung (GRM): ${CFG.risk[f.zone].name} (Risiko ${Risk.rText(f.r)})`,
       why: veryHigh ? M.levels[5].rec : f.zone == null ? 'Bei Unsicherheit defensiv entscheiden (Merkblatt)' : f.zone === 0 ? M.zones[0].lead : f.zone === 1 ? 'Erhöhte Gefahr: detaillierte Beurteilung, defensives Verhalten, risikomindernde Massnahmen (Merkblatt GRM)' : 'Hohe Gefahr: Verzicht empfohlen (Merkblatt GRM)',
     });
+    const shift = (id, kind, text, d, why) => { const g0 = g; g = Math.max(0, Math.min(2, d === 'max' ? 2 : g + d)); rows.push({ id, kind, text, eff: g === g0 ? `Gefahr bleibt ${G[g]}` : `Gefahr ${d === 'max' ? '' : d > 0 ? '+1 → ' : '−1 → '}${G[g]}`, why }); };
     const F = C.facts;
-    if (f.level != null && f.level === F.high.level) add('high', 'fact', `Gefahrenstufe ${f.level} (${CFG.levels[f.level].name})`, F.high.pts, F.high.why);
     const weak = f.problems.find((p) => p.type === F.weak.type && p.core);
-    if (weak) add('weak', 'fact', 'Altschnee im Kernbereich', F.weak.pts, F.weak.why);
-    if (f.hn3 != null && f.hn3 >= F.newSnow.cm) add('newSnow', 'fact', `Neuschnee 3 Tage: ${U.fmt.num(f.hn3)} cm`, F.newSnow.pts, F.newSnow.why);
+    if (weak) rows.push({ id: 'weak', kind: 'fact', text: 'Altschnee im Kernbereich', eff: 'Hinweis', why: F.weak.why });
+    if (f.hn3 != null && f.hn3 >= F.newSnow.cm) rows.push({ id: 'newSnow', kind: 'fact', text: `Neuschnee 3 Tage: ${U.fmt.num(f.hn3)} cm`, eff: 'Hinweis', why: F.newSnow.why });
+    // Analyser: ungünstigstes Problem
+    const probs = anProblems(f), vals = probs.map((p) => ({ p, v: anValue(a, p.type) })).filter((x) => x.v != null);
+    if (vals.length) {
+      const w = vals.reduce((m, x) => (x.v > m.v ? x : m));
+      const txt = `Analyser ${w.p.label}: ${AN.scale[w.v]}${vals.length > 1 ? ` (ungünstigstes von ${vals.length} Problemen)` : ''}`;
+      if (w.v === 0) shift('an', 'ans', txt, -1, 'Mindestens eine Bedingung (Schwachschicht, Schneebrett, gleichmässiger Hang) fehlt deutlich: Auslösung unwahrscheinlicher (Merkblatt Analyser)');
+      else if (w.v === 3) shift('an', 'ans', txt, 1, 'Schwachschicht, Schneebrett und gleichmässiger Hang treffen zu: Auslösung wahrscheinlich (Merkblatt Analyser)');
+      else rows.push({ id: 'an', kind: 'ans', text: txt, eff: 'Gefahr bleibt', why: 'Bedingungen teilweise erfüllt: Einschätzung bestätigt (Merkblatt Analyser)' });
+    }
+    let alarmed = false;
+    const k0 = { v: 0, src: null };
+    let hard = null;
     for (const it of ITEMS) {
       if (it.type === 'alarm') {
-        for (const al of ALARM) if ((a.alarm || []).includes(al.id)) add(`alarm-${al.id}`, 'ans', al.text, it.pts[al.id] || 0, it.why);
+        for (const al of ALARM) if ((a.alarm || []).includes(al.id)) { alarmed = true; shift(`alarm-${al.id}`, 'ans', al.text, it.g[al.id], it.why); }
         continue;
       }
       if (it.when && a[it.when] !== 'ja') continue;
-      const v = a[it.k], p = pointsOf(it, v);
-      if (!p) continue;
-      const txt = it.type === 'yn' ? (it.inverse ? `${it.label}: Nein` : it.label) : `${it.label}: ${it.opts.find((o) => o.v === v).label}`;
-      add(it.k, 'ans', txt, p, it.why);
+      const v = a[it.k];
+      if (v == null) continue;
+      const o = optOf(it, v), hit = it.type === 'yn' ? (it.inverse ? v === 'nein' : v === 'ja') : !!o;
+      const txt = it.type === 'yn' ? (it.inverse ? `${it.label}: Nein` : it.label) : o ? `${it.label}: ${o.label}` : it.label;
+      if (!hit) continue;
+      const src = it.type === 'yn' ? it : o;
+      if (it.hard) { hard = it.hard; rows.push({ id: it.k, kind: 'ans', text: txt, eff: 'Verzichten', why: it.why }); continue; }
+      if (src.gUp) shift(it.k, 'ans', txt, src.gUp, it.why);
+      if (src.gDown) {
+        if (mode === 'site' && !alarmed && !(a.alarm || []).length && a.drift !== 'ja') shift(it.k, 'ans', txt, -src.gDown, it.why);
+        else rows.push({ id: it.k, kind: 'ans', text: txt, eff: 'Hinweis', why: mode === 'site' ? 'Bei Alarmzeichen oder frischem Triebschnee zählen Spuren nicht (Merkblatt Wahrnehmungsfallen)' : it.why });
+      }
+      if (src.kc != null && src.kc > 0) rows.push({ id: it.k, kind: 'ans', text: txt, eff: `Konsequenzen ${K[src.kc]}`, why: it.why, kc: src.kc });
+      if (src.kc != null && src.kc > k0.v) { k0.v = src.kc; k0.src = txt; }
     }
-    const score = rows.reduce((s, r) => s + r.pts, 0);
-    const level = score >= C.limit.no ? 'no' : score >= C.limit.measures ? 'measures' : 'go';
+    if (a.size == null && RC.kOpen > k0.v) { k0.v = RC.kOpen; rows.push({ id: 'kOpen', kind: 'fact', text: 'Hanggrösse noch offen: als mittel angenommen', eff: `Konsequenzen ${K[RC.kOpen]}`, why: 'Das ungünstigste Kriterium ergibt die Beurteilung (Merkblatt RiskCheck)' }); }
+    const k = k0.v, level = hard || RC.m[k][g];
     const open = ITEMS.filter((it) => !it.when && !(it.site && mode === 'plan') && !answered(it, a)).map((it) => it.label);
-    return { level, score, rows, open };
+    return { level, g, k, rows, open, hard, score: g * 3 + k };
   }
 
   /* ── Massnahmen (Texte aus dem Merkblatt) ── */
@@ -180,5 +204,5 @@ const Check = (() => {
     });
   }
 
-  return { tourKey, hashLine, get: entry, current, result, label, save, remove, progress, items, facts, profile, item, yn, suggest, measureList, measuresFor, measureById, measureText, describeRec, modeLabel, waypoints, ORDER, RES };
+  return { anProblems, anValue, tourKey, hashLine, get: entry, current, result, label, save, remove, progress, items, facts, profile, item, yn, suggest, measureList, measuresFor, measureById, measureText, describeRec, modeLabel, waypoints, ORDER, RES };
 })();

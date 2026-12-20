@@ -93,6 +93,23 @@ const ViewCheck = (() => {
     return `<section class="ck-grp" data-g="${g.id}"><button type="button" class="ck-gh" data-gh="${g.id}" aria-expanded="false"><span class="ck-gt"><b>${esc(g.title)}</b><small data-sum="${g.id}">${esc(lead)}</small></span>${Icons.ui('down', 18, 'ck-chev')}</button>
       <div class="ck-gb" hidden>${g.items.map(itemHtml).join('')}</div></section>`;
   }
+  /* ── Analyser der Lawinenprobleme (nur Probleme des Bulletins am Ort) ── */
+  const AN = C.analyser, AN_CLS = ['a0', 'a1', 'a2', 'a3'];
+  function anHtml() {
+    const probs = Check.anProblems(S.f);
+    if (!probs.length) return '';
+    const body = probs.map((p) => `<div class="ck-anp"><div class="ck-anh">${Icons.problem(p.type)}<b>${esc(p.label)}</b><small data-anv="${p.type}"></small></div>
+      ${AN[p.type].map((qq, i) => `<div class="ck-q"><div class="ck-ql" id="an-${p.type}-${i}">${esc(qq.q)}</div><p class="ck-qh">${esc(qq.h)}</p>
+        <div class="vseg cols ck-seg ck-an" role="radiogroup" aria-labelledby="an-${p.type}-${i}" style="--n:4">${AN.scale.map((t, v) => `<button type="button" role="radio" aria-checked="false" class="${AN_CLS[v]}" data-an="${p.type}" data-ai="${i}" data-v="${v}"><b>${esc(t)}</b></button>`).join('')}</div></div>`).join('')}</div>`).join('');
+    return `<section class="ck-grp" data-g="an"><button type="button" class="ck-gh" data-gh="an" aria-expanded="false"><span class="ck-gt"><b>Analyser Lawinenprobleme</b><small data-sum="an">Schwachschicht, Schneebrett, Hang – je Problem im Bulletin</small></span>${Icons.ui('down', 18, 'ck-chev')}</button>
+      <div class="ck-gb" hidden><p class="ck-qh">Nur wenn alle drei Bedingungen zutreffen, ist eine Auslösung wahrscheinlich. Beantworte, was du weisst (Bulletin, Beobachtungen, Schneedeckentest).</p>${body}</div></section>`;
+  }
+  function anSummary() {
+    const probs = Check.anProblems(S.f), out = [];
+    probs.forEach((p) => { const v = Check.anValue(S.a, p.type); if (v != null) out.push(`${p.label}: ${AN.scale[v]}`); });
+    return out.join(' · ');
+  }
+
   function summary(g) {
     const out = [];
     for (const it of g.items) {
@@ -107,19 +124,29 @@ const ViewCheck = (() => {
   }
 
   /* ── Ergebnis ── */
-  const pts = (v) => `${v > 0 ? '+' : ''}${U.fmt.num(v, Number.isInteger(v) ? 0 : 1)}`;
+  const RCI = { go: 'check', measures: 'alert', no: 'close' };
+  function matrixHtml(sg) {
+    const RC = C.rc;
+    let cells = '';
+    for (let k = 2; k >= 0; k--) {
+      cells += `<span class="ck-mxk">${esc(RC.k[k])}</span>`;
+      for (let g = 0; g < 3; g++) { const v = RC.m[k][g], on = g === sg.g && k === sg.k; cells += `<span class="ck-mxc ck-${v}${on ? ' on' : ''}"${on ? ' aria-current="true"' : ''}>${Icons.ui(RCI[v], on ? 18 : 14)}</span>`; }
+    }
+    cells += `<span></span>${RC.g.map((t) => `<span class="ck-mxg">${esc(t)}</span>`).join('')}`;
+    return `<div class="ck-mx" role="img" aria-label="RiskCheck: Gefahr ${esc(RC.g[sg.g])}, Konsequenzen ${esc(RC.k[sg.k])}"><span class="ck-mxy">Konsequenzen</span><div class="ck-mxgrid">${cells}</div><span class="ck-mxx">Gefahr (Wahrscheinlichkeit einer Auslösung)</span></div>`;
+  }
   function resultHtml() {
     const sg = S.sg = Check.suggest(S.f, S.a, S.mode), R = Check.RES[sg.level];
-    const rows = sg.rows.map((r) => `<tr><td><span>${esc(r.text)}</span><small>${esc(r.why)}</small></td><td class="num">${pts(r.pts)}</td></tr>`).join('');
+    const rows = sg.rows.map((r) => `<tr><td><span>${esc(r.text)}</span><small>${esc(r.why)}</small></td><td class="num">${esc(r.eff)}</td></tr>`).join('');
     const tiles = C.results.map((r) => `<button type="button" class="ck-rt ck-${r.v}" role="radio" aria-checked="${S.result === r.v}" data-res="${r.v}">${Icons.ui(r.ico, 22)}<b>${esc(r.label)}</b><small>${esc(r.hint)}</small>${sg.level === r.v ? '<i class="ck-sugtag">Vorschlag</i>' : ''}</button>`).join('');
     const ms = Check.measureList(), cur = S.measures || Check.measuresFor(S.a), rec = new Set(Check.measuresFor(S.a));
     const measures = S.result === 'measures' ? `<h4 class="ck-h">Massnahmen festlegen</h4><div class="vgroup ck-ms">${ms.map((m) => `<button type="button" class="vrow tight ck-m" role="checkbox" aria-checked="${cur.includes(m.id)}" data-meas="${m.id}"><span class="ck-box">${Icons.ui('check', 14)}</span><span class="vtext"><b>${esc(m.text)}</b>${rec.has(m.id) ? '<span class="ck-rec">empfohlen</span>' : ''}</span></button>`).join('')}</div>
       <p class="ck-qh">Massnahmen kombinieren, um das Risiko zu senken (${esc(M.source)}).</p>` : '';
     const detour = S.result === 'no' ? `<div class="ck-detour">${Icons.ui('route', 18)}<span>${esc(C.detour)}</span>${S.spec.openRoute ? '<button type="button" class="vbare" data-act="route">Route optimieren</button>' : ''}</div>` : '';
     return `<section class="ck-card ck-res"><h3 class="ck-ch3">Ergebnis</h3>
-      <div class="ck-sug ck-${sg.level}"><span class="ck-sugi">${Icons.ui(R.ico, 22)}</span><span><b>Vorschlag: ${esc(R.label)}</b><small>Summe ${U.fmt.num(sg.score, 1)} · ab ${C.limit.measures} mit Massnahmen, ab ${C.limit.no} verzichten</small></span></div>
-      <details class="ck-why" open><summary>Warum dieser Vorschlag</summary><table class="ck-wt"><tbody>${rows}<tr class="sum"><td>Summe</td><td class="num">${U.fmt.num(sg.score, 1)}</td></tr></tbody></table>
-        ${sg.open.length ? `<p class="ck-open">Noch offen, zählt nicht mit: ${esc(sg.open.join(', '))}.</p>` : ''}</details>
+      <div class="ck-sug ck-${sg.level}"><span class="ck-sugi">${Icons.ui(R.ico, 22)}</span><span><b>Vorschlag: ${esc(R.label)}</b><small>RiskCheck: Gefahr ${esc(C.rc.g[sg.g])} × Konsequenzen ${esc(C.rc.k[sg.k])}${sg.hard ? ' · Ausrüstung fehlt' : ''}</small></span></div>
+      <details class="ck-why" open><summary>Warum dieser Vorschlag</summary>${matrixHtml(sg)}<table class="ck-wt"><tbody>${rows}</tbody></table>
+        ${sg.open.length ? `<p class="ck-open">Noch offen: ${esc(sg.open.join(', '))}.</p>` : ''}<p class="ck-qh">Wie im Merkblatt: Gefahr und Konsequenzen getrennt beurteilen; bei den Konsequenzen zählt das ungünstigste Kriterium. Massnahmen senken das Risiko.</p></details>
       <h4 class="ck-h">Dein Ergebnis</h4><div class="ck-pick" role="radiogroup" aria-label="Ergebnis">${tiles}</div>
       ${measures}${detour}
       <label class="ck-note"><span class="ck-ql">Notiz</span><textarea rows="2" maxlength="400" placeholder="z. B. Umgehung über den Rücken, Abstand 30 m" aria-label="Notiz">${esc(S.note)}</textarea></label>
@@ -142,6 +169,9 @@ const ViewCheck = (() => {
     });
     U.$$('[data-when]', bodyEl).forEach((el) => { el.hidden = S.a[el.dataset.when] !== 'ja'; });
     C.groups.forEach((g) => { const el = q(`[data-sum="${g.id}"]`); if (el) { const t = summary(g); el.textContent = t || (g.id === 'alarm' && S.mode === 'plan' ? 'Nur vor Ort zu beobachten' : g.lead); el.classList.toggle('set', !!t); } });
+    U.$$('[data-an]', bodyEl).forEach((b) => { const v = ((S.a.an || {})[b.dataset.an] || [])[+b.dataset.ai]; b.setAttribute('aria-checked', String(v === +b.dataset.v)); });
+    U.$$('[data-anv]', bodyEl).forEach((el) => { const v = Check.anValue(S.a, el.dataset.anv); el.textContent = v == null ? '' : `Ergebnis: ${AN.scale[v]}`; el.className = v == null ? '' : 'ck-anr ' + AN_CLS[v]; });
+    const as = q('[data-sum="an"]'); if (as) { const t = anSummary(); as.textContent = t || 'Schwachschicht, Schneebrett, Hang – je Problem im Bulletin'; as.classList.toggle('set', !!t); }
     const n = q('[data-s="alarmnote"]');
     if (n) n.textContent = S.fromLog ? 'Aus «Vor Ort» von heute übernommen.' : '';
     q('[data-s="res"]').innerHTML = resultHtml();
@@ -158,11 +188,12 @@ const ViewCheck = (() => {
     bodyEl.innerHTML = `<div class="ck-mode" data-s="mode"></div><p class="ck-lead">${site ? 'Vor Ort: zuerst Alarmzeichen, dann den Hang beurteilen.' : 'Planung: Angaben aus Karte und Bulletin, die du kennst. Vor Ort lässt sich der Check wiederholen.'}</p>
       ${site ? groupHtml(alarm) : ''}
       <section class="ck-card ck-data" data-s="data">${dataHtml()}</section>
-      ${groups.filter((g) => g.id !== 'alarm').map(groupHtml).join('')}${site ? '' : groupHtml(alarm)}
+      ${groups.filter((g) => g.id !== 'alarm').map(groupHtml).join('')}<div data-s="an">${anHtml()}</div>${site ? '' : groupHtml(alarm)}
       <div data-s="res"></div><div class="ck-foot" data-s="foot"></div>`;
     q('[data-s="mode"]').appendChild(modeSeg.el);
     const open = openFor(S.mode);
     C.groups.forEach((g) => setOpen(g.id, !!open[g.id] || !!S.open[g.id]));
+    setOpen('an', !!S.open.an);
     paint();
   }
 
@@ -182,6 +213,14 @@ const ViewCheck = (() => {
     if (!S) return;
     const gh = e.target.closest('[data-gh]');
     if (gh) { const open = gh.getAttribute('aria-expanded') !== 'true'; setOpen(gh.dataset.gh, open); S.open[gh.dataset.gh] = open; return; }
+    const ab = e.target.closest('[data-an]');
+    if (ab) {
+      const t = ab.dataset.an, i = +ab.dataset.ai, v = +ab.dataset.v;
+      S.a.an = S.a.an || {}; const arr = S.a.an[t] = (S.a.an[t] || [null, null, null]).slice();
+      arr[i] = arr[i] === v ? null : v;
+      paint();
+      return;
+    }
     const qb = e.target.closest('[data-q]');
     if (qb) {
       const k = qb.dataset.q, v = qb.dataset.v, it = Check.item(k);
