@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.29 · 20.12.2026">
+<meta name="windsack-version" content="16.30 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1279,6 +1279,7 @@ a { color: var(--accent); }
 .cam-pop .dr i { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #1b1b1b; border: 1px solid rgba(0, 0, 0, 0.25); flex: none; }
 .slfs-leg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
 .slfs-leg i { width: 12px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
+.kl-u .kl-k { display: block; color: var(--ink-2); font-size: 12px; margin-top: 1px; }
 .kleg { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-2); padding-top: 4px; }
 .kleg span { display: flex; align-items: center; gap: 8px; }
 .kleg i { width: 26px; height: 12px; border-radius: 3px; flex: none; }
@@ -9927,7 +9928,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.29 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.30 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -17622,7 +17623,18 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     return out.join('');
   };
   const dash = (v) => (v && v !== '-' ? v : '');
+  // SAC-Routen (Skitouren, Schneeschuh) von swisstopo: Linien, Tipp mit Toleranz; Angaben und Link ins SAC-Tourenportal
+  const sacRoute = (kind) => (a) => {
+    const t = dash(a.target_name) || dash(a.label) || 'Route', alt = a.target_altitude ? ` ${a.target_altitude} m` : '';
+    const rows = [['Route', dash(a.name_de) || dash(a.name)], ['Schwierigkeit', dash(a.difficulty_de)], ['Aufstieg', [dash(a.ascent_time_label), a.ascent_altitude ? `${a.ascent_altitude} Hm` : ''].filter(Boolean).join(' · ')],
+      ['Abfahrt', [dash(a.descent_time_label), a.descent_altitude ? `${a.descent_altitude} Hm` : ''].filter(Boolean).join(' · ')]].filter((r) => r[1]);
+    const url = dash(a.url_sac_de);
+    return `<div class="kl-u"><b>${esc(t + alt)}</b><small class="kl-k">${kind}</small>${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}`
+      + (url && /^https:\/\/www\.sac-cas\.ch\//.test(url) ? `<div class="lnk"><a href="${esc(url)}" target="_blank" rel="noopener">SAC-Tourenportal ↗</a></div>` : '') + '</div>';
+  };
   const KINFO_LAYERS = {
+    'ch.swisstopo-karto.skitouren': { title: 'Skitouren (SAC)', line: true, render: sacRoute('Skitour') },
+    'ch.swisstopo-karto.schneeschuhrouten': { title: 'Schneeschuhrouten (SAC)', line: true, render: sacRoute('Schneeschuhtour') },
     'ch.swisstopo.geologie-geocover': {
       title: 'Geologie (GeoCover)',
       // gleiche Einheit = gleiche Beschreibung, Gestein, Tektonik und Alter (über Kartenblätter hinweg)
@@ -17638,12 +17650,22 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     },
   };
   async function kinfoLayers(lat, lon) {
-    const ids = Object.keys(KINFO_LAYERS).filter((id) => S.karteOn.has(id));
-    if (!ids.length) return [];
-    const d = 0.002, q = new URLSearchParams({ geometryType: 'esriGeometryPoint', geometry: `${lon},${lat}`, sr: '4326', layers: 'all:' + ids.join(','),
-      tolerance: '0', imageDisplay: '400,400,96', mapExtent: `${lon - d},${lat - d},${lon + d},${lat + d}`, returnGeometry: 'true', geometryFormat: 'geojson', lang: 'de' });
-    const j = await getJSON(`${API3}api/MapServer/identify?${q}`, 15000);
-    return ((j && j.results) || []).filter((r) => KINFO_LAYERS[r.layerBodId]);
+    const on = Object.keys(KINFO_LAYERS).filter((id) => S.karteOn.has(id));
+    if (!on.length) return [];
+    const ask = async (ids, tol, ext, disp) => {
+      if (!ids.length) return [];
+      const q = new URLSearchParams({ geometryType: 'esriGeometryPoint', geometry: `${lon},${lat}`, sr: '4326', layers: 'all:' + ids.join(','),
+        tolerance: tol, imageDisplay: disp, mapExtent: ext, returnGeometry: 'true', geometryFormat: 'geojson', lang: 'de', limit: '8' });
+      const j = await getJSON(`${API3}api/MapServer/identify?${q}`, 15000);
+      return ((j && j.results) || []).filter((r) => KINFO_LAYERS[r.layerBodId]);
+    };
+    const d = 0.002, b = map.getBounds(), sz = map.getSize();
+    const [pa, li] = await Promise.all([
+      ask(on.filter((id) => !KINFO_LAYERS[id].line), '0', `${lon - d},${lat - d},${lon + d},${lat + d}`, '400,400,96'),
+      ask(on.filter((id) => KINFO_LAYERS[id].line), '14', `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`, `${sz.x},${sz.y},96`)]);
+    // gleiche Route nur einmal (mehrere Abschnitte)
+    const seen = new Set();
+    return pa.concat(li.filter((r) => { const a = r.attributes || r.properties || {}, k = r.layerBodId + (a.url_sac_de || a.label || r.featureId); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4));
   }
   // Umrandung nur des angetippten Teils: Eine Einheit kommt als MultiPolygon mit vielen verstreuten Flächen
   // Flächen einer Geometrie; Fläche (Grad², nur zum Vergleichen); Teil, der den Punkt enthält (kleinster zuerst)
@@ -17658,7 +17680,17 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     if (polys.length) K.outline = L.geoJSON({ type: 'MultiPolygon', coordinates: polys }, { interactive: false, style: { color: '#ffd60a', weight: 4, fillColor: '#ffd60a', fillOpacity: 0.22 } }).addTo(map);
   }
   // Mehrere Schichten übereinander (z. B. Rutschgebiet über Moräne über Fels): nur die kleinste, oberste Fläche
-  const kinfoOutline = (results, lat, lon) => kinfoHighlight(partsAt(results.map((r) => r.geometry), lat, lon).slice(0, 1));
+  const kinfoOutline = (results, lat, lon) => {
+    kinfoHighlight(partsAt(results.filter((r) => !KINFO_LAYERS[r.layerBodId].line).map((r) => r.geometry), lat, lon).slice(0, 1));
+    const lines = results.filter((r) => KINFO_LAYERS[r.layerBodId].line && r.geometry && /LineString/.test(r.geometry.type));
+    if (lines.length) {
+      const g = L.featureGroup();
+      if (K.outline) K.outline.addTo(g);
+      L.geoJSON({ type: 'FeatureCollection', features: lines.map((r) => ({ type: 'Feature', properties: {}, geometry: r.geometry })) }, { interactive: false, style: { color: '#ffd60a', weight: 7, opacity: 0.85 } }).addTo(g);
+      if (K.outline) map.removeLayer(K.outline);
+      K.outline = g.addTo(map);
+    }
+  };
 
   /* Gemerkte Zonen: die angetippte Fläche einer Einheit, gespeichert mit Name (store 'geoZones'), grün auf der Karte,
      solange die Ebene eingeschaltet ist. Fläche vereinfacht (5 Stellen, höchstens 400 Punkte je Ring). */
