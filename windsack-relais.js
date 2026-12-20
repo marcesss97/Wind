@@ -9,7 +9,7 @@
 //      GET    /push/list       Authorization: Bearer <PUSH_TOKEN>  → {codes:[…]}   (GitHub-Aktion)
 //      POST   /push/gone       Authorization: Bearer <PUSH_TOKEN>  {hashes:[…]}   abgelaufene Abos entfernen
 // 3) /windy – Windy-Webcams für alle Nutzer mit einem zentralen Schlüssel (Secret WINDY_KEY), nur für die App-Adresse:
-//      GET /windy/list           alle Webcams der Schweiz (6 Stunden zwischengespeichert)
+//      GET /windy/list?part=1|2  Webcams der Schweiz nach Kantonen in zwei Teilen (je 6 Stunden zwischengespeichert)
 //      GET /windy/img?id=<id>    aktuelles Vorschaubild (Link 10 Minuten gültig, 5 Minuten zwischengespeichert)
 //    Ohne WINDY_KEY: {off:true}.
 //
@@ -103,6 +103,10 @@ async function push(req, env, url) {
 
 /* ───── Windy-Webcams über einen zentralen Schlüssel ───── */
 const WINDY = 'https://api.windy.com/webcams/api/v3/webcams';
+const WINDY_TEILE = {
+  1: ['BE', 'GR', 'AG', 'AI', 'AR', 'BL', 'BS', 'FR', 'GE', 'GL', 'JU', 'LU', 'NE'],
+  2: ['VS', 'NW', 'OW', 'SG', 'SH', 'SO', 'SZ', 'TG', 'TI', 'UR', 'VD', 'ZG', 'ZH'],
+};
 async function zwischen(key, ttl, holen) {
   const cache = caches.default, k = new Request('https://obudir-relais.cache/' + key);
   const alt = await cache.match(k);
@@ -117,10 +121,14 @@ async function windy(req, env, url) {
   const h = { 'x-windy-api-key': env.WINDY_KEY };
   try {
     if (url.pathname === '/windy/list') {
-      const cams = await zwischen('windy-list-v1', 6 * 3600, async () => {
+      // Windy liefert pro Abfrage höchstens rund 1000 Treffer → nach Kantonen in zwei Teilen (je ~22 Abrufe, unter der
+      // Grenze von 50 Abrufen pro Aufruf). Ohne part: ganze Schweiz in einem Zug (ältere App-Versionen).
+      const part = url.searchParams.get('part');
+      const filt = WINDY_TEILE[part] ? WINDY_TEILE[part].map((k) => 'regions=CH.' + k) : ['countries=CH'];
+      const cams = await zwischen('windy-list-v2-' + (WINDY_TEILE[part] ? part : 'ch'), 6 * 3600, async () => {
         const out = [];
-        for (let off = 0; off < 2000; off += 50) {
-          const r = await fetch(`${WINDY}?countries=CH&limit=50&offset=${off}&include=location,urls`, { headers: h });
+        for (const f of filt) for (let off = 0; off < 1000; off += 50) {
+          const r = await fetch(`${WINDY}?${f}&limit=50&offset=${off}&include=location,urls`, { headers: h });
           if (!r.ok) { if (!out.length) throw new Error(`Windy ${r.status}`); break; }
           const j = await r.json(), ws = (j && j.webcams) || [];
           for (const w of ws) {
