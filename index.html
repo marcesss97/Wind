@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.21 · 20.12.2026">
+<meta name="windsack-version" content="16.22 · 20.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2604,14 +2604,38 @@ details .as-desc { margin-top: 6px; }
 .tb { border-radius: 15px; color: var(--muted); }
 .tb[aria-current="true"] { background: var(--acc-a); color: var(--acc-i); box-shadow: none; padding: 0 14px 0 6px; }
 
-/* ── Schnellwahl ── */
+/* ── Schnellwahl: klare Themenfarben (Symbol im farbigen Feld, Überschrift und Auswahl in der Themenfarbe) ── */
+/* eigene Farbe je Thema (die übrige App nutzt eine Farbe für alle Themen) */
+.qh .th-wetter, .qj-body .th-wetter { --q: var(--c-wetter); --qi: var(--c-wetter-i); --qa: var(--c-wetter-a); }
+.qh .th-karten, .qj-body .th-karten { --q: var(--c-karten); --qi: var(--c-karten-i); --qa: var(--c-karten-a); }
+.qh .th-winter, .qj-body .th-winter { --q: var(--c-winter); --qi: var(--c-winter-i); --qa: var(--c-winter-a); }
+.qh .th-fliegen, .qj-body .th-fliegen { --q: var(--c-fliegen); --qi: var(--c-fliegen-i); --qa: var(--c-fliegen-a); }
+.qh .th-meld, .qj-body .th-meld { --q: var(--c-meld); --qi: var(--c-meld-i); --qa: var(--c-meld-a); }
 .qj-chip, .qj-it { background: var(--surface-2); border-color: transparent; }
 .qj-it { border-radius: 14px; }
-.qj-it[aria-current="true"] { background: var(--acc-a); border-color: transparent; }
-.qj-ic { width: 26px; height: 26px; border-radius: 0; background: none; box-shadow: none; color: var(--acc-i); }
-.qj-ic svg { width: 24px; height: 24px; }
-.qj-g h3 { color: var(--muted); }
-.qj-g h3::after { display: none; }
+.qj-it[aria-current="true"] { background: var(--qa); border-color: var(--q); }
+.qj-ic { width: 36px; height: 36px; border-radius: 11px; background: var(--q, var(--tc)); color: #fff; box-shadow: 0 2px 6px var(--qa, var(--tca)); }
+.qj-ic svg { width: 21px; height: 21px; }
+.qj-g h3 { color: var(--qi); }
+.qj-g h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--q); }
+.qj-g h3::after { background: linear-gradient(90deg, var(--qa), transparent); }
+.qj-g h3::after { display: block; }
+.qj-chip svg { color: var(--c-wetter); }
+
+/* ── Schnellwahl auf der Startseite: Suchfeld und alle Blätter als farbige Symbole ── */
+.qh { margin: 0 0 26px; }
+.qh-h { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 12px; }
+.qh-h b { font: 800 22px/1.1 var(--font-display); letter-spacing: -0.01em; }
+.qh-h small { color: var(--muted); font-size: 13.5px; }
+.qh-search { width: 100%; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 16px; border-radius: 16px;
+  border: 1px solid var(--hair); background: var(--surface); color: var(--muted); font-size: 16px; text-align: left; box-shadow: var(--shadow); }
+.qh-search svg { width: 20px; height: 20px; color: var(--c-wetter); flex: none; }
+.qh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; margin-top: 16px; }
+.qh-it { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); min-width: 0; }
+.qh-it:active { transform: scale(0.94); }
+.qh-ic { width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; background: var(--q); color: #fff; box-shadow: 0 6px 14px var(--qa); }
+.qh-ic svg { width: 28px; height: 28px; }
+.qh-it span:last-child { font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Ansicht ── */
 .vh { background: var(--bg); color: var(--ink); border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-bottom: 10px; }
@@ -2941,7 +2965,7 @@ html.k3d-on #app { visibility: hidden; } /* Karte darunter nicht mitzeichnen */
     <header class="home-head" id="home-head" aria-hidden="true">
       <span class="hh-name">Obudir</span>
       <button class="hh-btn" id="hh-about" aria-label="Einstellungen und Info zu Obudir" data-ic="gear" tabindex="-1"></button>
-      <button class="hh-btn" id="hh-search" aria-label="Orte suchen" data-ic="search" tabindex="-1"></button>
+      <button class="hh-btn" id="hh-search" aria-label="Schnellwahl: Funktion oder Ort suchen" data-ic="search" tabindex="-1"></button>
     </header>
     <div class="home-scroll" id="home-scroll">
       <div class="sky" id="sky">
@@ -2953,7 +2977,7 @@ html.k3d-on #app { visibility: hidden; } /* Karte darunter nicht mitzeichnen */
             <span class="sky-status" id="home-status" aria-live="polite"></span>
             <button class="sky-btn" id="btn-refresh" aria-label="Jetzt aktualisieren" data-ic="refresh"></button>
             <button class="sky-btn" id="btn-about" aria-label="Einstellungen und Info zu Obudir" data-ic="gear"></button>
-            <button class="sky-btn" id="btn-search" aria-label="Orte suchen" data-ic="search"></button>
+            <button class="sky-btn" id="btn-search" aria-label="Schnellwahl: Funktion oder Ort suchen" data-ic="search"></button>
           </div>
           <button class="now" id="now">
             <span class="now-t">
@@ -2971,6 +2995,7 @@ html.k3d-on #app { visibility: hidden; } /* Karte darunter nicht mitzeichnen */
         </div>
       </div>
       <div class="home-body">
+        <section class="qh" id="quick-home" aria-label="Schnellwahl"></section>
         <div class="tiles" id="tiles"></div>
         <div class="tiles-edit" id="tiles-edit"></div>
         <footer class="home-foot" id="home-foot"></footer>
@@ -9883,7 +9908,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.21 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.22 · 20.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -21024,6 +21049,7 @@ ${wpts}
       <div class="topic-h"><span class="topic-ic">${IC[g.ic]}</span><span class="topic-t"><b role="heading" aria-level="2">${esc(g.t)}</b><small>${esc(g.s)}</small></span></div>
       <div class="tgrid">${order.filter((k) => byK.get(k).th === g.k).map((k) => tileHtml(byK.get(k))).join('')}</div></section>`).join('');
     $('#tiles').querySelectorAll('.tgrid').forEach(tilesWide);
+    quickHome();
     topicsBar();
     arrangeBar();
   }
@@ -21110,6 +21136,19 @@ ${wpts}
     draw();
   }
   $('#dock-quick').addEventListener('click', openQuick);
+  // Schnellwahl auf der Startseite: Suchfeld (öffnet die Schnellwahl) und alle Blätter als farbige Symbole, nach Thema
+  function quickHome() {
+    const order = tileOrder(), byK = new Map(TILES.map((d) => [d.k, d]));
+    const list = TOPICS.flatMap((g) => order.map((k) => byK.get(k)).filter((d) => d && d.th === g.k));
+    $('#quick-home').innerHTML = `<div class="qh-h"><b>Schnellwahl</b><small>alle Funktionen</small></div>
+      <button class="qh-search" data-qh-search>${IC.search}<span>Funktion oder Ort suchen</span></button>
+      <div class="qh-grid">${list.map((d) => `<button class="qh-it th-${d.th}" data-nav="${esc(d.nav)}"><span class="qh-ic">${IC[d.ic] || ''}</span><span>${esc(d.t)}</span></button>`).join('')}</div>`;
+  }
+  $('#quick-home').addEventListener('click', (e) => {
+    if (e.target.closest('[data-qh-search]')) { openQuick(); setTimeout(() => { const q = $('#qj-q'); if (q) q.focus(); }, 60); return; }
+    const b = e.target.closest('[data-nav]');
+    if (b) navigate(b.dataset.nav);
+  });
   $('#vh-t').addEventListener('click', openQuick);
   $('#vh-t').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQuick(); } });
   function renderTiles() {
@@ -21244,7 +21283,8 @@ ${wpts}
   $('#hh-search').addEventListener('click', () => $('#btn-search').click());
   $('#btn-less-locs').addEventListener('click', () => locsList(false));
   $('#home-scroll').addEventListener('scroll', () => { if ($('#locs').classList.contains('all-open')) lessBtnSync(); }, { passive: true });
-  $('#btn-search').addEventListener('click', () => { navigate('orte'); focusLater($('#orte-q'), 350); });
+  // Lupe der Startseite: Schnellwahl (Funktionen und Orte; «Ort suchen» führt zur Ortssuche)
+  $('#btn-search').addEventListener('click', () => { openQuick(); setTimeout(() => { const q = $('#qj-q'); if (q) q.focus(); }, 60); });
   window.addEventListener('resize', debounce(() => { if (!S.view) renderHome(); }, 200));
 
   /* ───── Blätter anordnen: lange drücken und ziehen (oder «Blätter anordnen») ─────
@@ -24165,7 +24205,7 @@ ${wpts}
     const inner = openSheet(`<h2 class="sheet-t">Willkommen bei Obudir</h2>
       <p class="note">Wind, Wetter, Karten, Schnee und Lawinen der Schweiz. Als Beispiel stehen <b>Bern</b> und <b>Zermatt</b> in «Meine Orte» – so legst du deine eigenen an:</p>
       <ol class="intro">
-        ${st('search', 'Ort suchen', 'Lupe oben rechts: Ort, Postleitzahl, Gipfel oder Adresse eingeben.')}
+        ${st('search', 'Ort suchen', 'Lupe oben rechts oder «Schnellwahl»: Ort, Postleitzahl oder Gipfel eingeben, dann «Ort suchen».')}
         ${st('star', 'Stern antippen', 'Im Bericht des Ortes den Stern oben rechts antippen – der Ort erscheint auf der Startseite.')}
         ${st('map', 'Oder auf der Karte', 'Einen Punkt antippen und «Merken» wählen; bei Messstationen «Zu Meine Orte hinzufügen».')}
         ${st('edit', 'Ordnen und entfernen', '«Alle Orte anzeigen» → «Orte bearbeiten». Wischen auf dem Stapel wechselt den Ort.')}
@@ -24187,10 +24227,14 @@ ${wpts}
     const st = probe ? probe.getBoundingClientRect().height : 0;
     let h = window.innerHeight;
     const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
-    if (standalone && st > 0) {
-      const sw = screen.width, sh = screen.height;
-      const full = window.innerWidth > window.innerHeight ? Math.min(sw, sh) : Math.max(sw, sh);
-      if (Math.abs(h + st - full) <= 3) h = full;
+    if (standalone) {
+      // Home-Bildschirm-App füllt immer den ganzen Bildschirm. iOS (auch 26) meldet die Höhe teils um die Statusleiste bzw.
+      // Dynamic Island zu kurz – nicht immer genau um env(safe-area-inset-top) (das meldet iOS 26 teils als 0). Darum: Fenster
+      // über die ganze Breite (kein iPad-Splitscreen/Stage Manager) und höchstens um diesen Rand zu kurz → volle Höhe.
+      const sw = screen.width, sh = screen.height, land = window.innerWidth > window.innerHeight;
+      const fullH = land ? Math.min(sw, sh) : Math.max(sw, sh), fullW = land ? Math.max(sw, sh) : Math.min(sw, sh);
+      const gap = fullH - h;
+      if (Math.abs(window.innerWidth - fullW) <= 3 && gap > 0 && gap <= Math.max(st, 0) + 72) h = fullH;
     }
     document.documentElement.style.setProperty('--app-h', h + 'px');
     // unterer Sicherheitsrand (Home-Leiste) in px: der eingebettete Tourenplaner übernimmt ihn (env() ist im iframe nicht überall belegt)
@@ -24237,6 +24281,9 @@ ${wpts}
   });
   if (window.visualViewport) window.visualViewport.addEventListener('scroll', () => { if (!editing()) unshift(); }, { passive: true });
   fitViewport();
+  // iOS liefert die endgültigen Masse teils erst nach dem ersten Bild bzw. nach dem Zurückkehren in die App
+  setTimeout(fitViewport, 300); setTimeout(fitViewport, 1200);
+  window.addEventListener('pageshow', () => setTimeout(fitViewport, 50));
   window.addEventListener('resize', debounce(fitViewport, 60));
   window.addEventListener('orientationchange', () => setTimeout(fitViewport, 350));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', debounce(fitViewport, 80));
