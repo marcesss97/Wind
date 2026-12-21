@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.34 · 20.12.2026">
+<meta name="windsack-version" content="16.35 · 21.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1790,6 +1790,24 @@ table.t thead th { position: sticky; top: 0; background: var(--surface-2); font-
 .sh-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sheet h2.sheet-t { margin: 0 0 2px; font: 700 21px/1.2 var(--font-display); }
 .sheet .note + .note { margin-top: -4px; }
+.off-det { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.off-det button { font: inherit; display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--hair); background: var(--surface-2); color: inherit; text-align: center; }
+.off-det button b { font-size: 14.5px; }
+.off-det button small { font-size: 11.5px; color: var(--muted); }
+.off-det button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.off-name { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.off-name span { font-size: 13px; color: var(--muted); }
+.off-name input { flex: 1; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--hair); background: var(--surface-2); color: inherit; }
+.off-prog { margin: 8px 0; }
+.off-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.off-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.off-prog span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.off-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--hair); }
+.off-row:last-child { border-bottom: 0; }
+.off-open { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; text-align: left; padding: 11px 0; display: flex; flex-direction: column; gap: 2px; }
+.off-open b { font-size: 15px; }
+.off-open small { font-size: 12px; color: var(--muted); }
+.off-row .icon-btn.warn { color: #c62828; }
 .lq-box { position: sticky; top: -1px; z-index: 2; background: var(--surface); padding: 2px 0 10px; }
 .lq { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--hair); background: var(--surface-2); color: inherit; }
 .lyr-st { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
@@ -10045,7 +10063,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.34 · 20.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.35 · 21.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -17318,7 +17336,159 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     kviewEnter();
     tourEnter();
     if (S.pendingPin) { const p = S.pendingPin; S.pendingPin = null; setTimeout(() => kinfoShow(p.lat, p.lon, p.name), 80); }
+    if (S.karteAct) { const a = S.karteAct; S.karteAct = null; setTimeout(() => (a === 'touren' ? tourListSheet() : offSheet()), 150); }
+    else if (!navigator.onLine && offAreas().length) toast('Kein Netz – gespeicherte Offline-Karten werden angezeigt', 3500);
   }
+  /* ───── Offline-Karten: Ausschnitt mit Hintergrund und eingeschalteten Kachel-Ebenen im Cache Storage ablegen.
+     Der Hintergrunddienst (sw.js) liefert Kacheln zuerst aus diesem Speicher – ohne Netz zeigt die Karte sie weiter.
+     Je Ausschnitt: Eckdaten in store 'offAreas', Kachel-Adressen in IndexedDB 'off.<id>' (zum Löschen). ───── */
+  const OFF_CACHE = 'obudir-tiles-1', OFF_MAX = 9000, OFF_KB = 22;
+  const OFF = { run: null, stop: false };
+  const OFF_DET = [
+    { k: 14, t: 'Übersicht', s: 'bis 1:50 000' },
+    { k: 16, t: 'Wandern', s: 'bis 1:10 000' },
+    { k: 17, t: 'Genau', s: 'feinste Stufe' },
+  ];
+  const offAreas = () => store.get('offAreas', []) || [];
+  function offLayers() {
+    const out = [];
+    const add = (l, name) => { if (l && l instanceof L.TileLayer && l._map && !out.some((x) => x.l === l)) out.push({ l, name }); };
+    add(baseLayer, (KBASES[S.karteBase] || {}).name || 'Hintergrund');
+    KLAYERS.forEach((d) => { if (S.karteOn.has(d.id)) add(K.layers.get(d.id), d.short || d.name); });
+    return out;
+  }
+  function offUrls(bounds, zmax) {
+    const urls = new Set();
+    for (const { l } of offLayers()) {
+      const keep = l._tileZoom;
+      try {
+        for (let z = 8; z <= zmax; z++) {
+          const tz = l._clampZoom(z), ts = l.getTileSize();
+          const a = map.project(bounds.getNorthWest(), tz).unscaleBy(ts).floor(), b = map.project(bounds.getSouthEast(), tz).unscaleBy(ts).floor();
+          l._tileZoom = tz;
+          for (let x = a.x; x <= b.x; x++) for (let y = a.y; y <= b.y; y++) {
+            const c = L.point(x, y); c.z = tz;
+            const u = l.getTileUrl(c);
+            if (/^https:/.test(u)) urls.add(u);
+            if (urls.size > OFF_MAX * 1.5) return [...urls];
+          }
+        }
+      } catch { /* Ebene ohne Kachel-Adressen */ } finally { l._tileZoom = keep; }
+    }
+    return [...urls];
+  }
+  const offMB = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(0.1, b / 1e6).toFixed(b < 1e7 ? 1 : 0) + ' MB');
+  async function offFetchAll(urls, prog) {
+    const c = await caches.open(OFF_CACHE);
+    let i = 0, done = 0, fail = 0, bytes = 0;
+    const work = async () => {
+      while (i < urls.length && !OFF.stop) {
+        const u = urls[i++];
+        try {
+          const hit = await c.match(u);
+          if (hit) bytes += +(hit.headers.get('x-size') || 0);
+          else {
+            const r = await fetch(u, { mode: 'cors', credentials: 'omit' });
+            if (!r.ok) throw new Error(r.status);
+            const bl = await r.blob();
+            bytes += bl.size;
+            await c.put(u, new Response(bl, { headers: { 'content-type': r.headers.get('content-type') || bl.type || 'image/png', 'x-size': String(bl.size) } }));
+          }
+        } catch (e) { fail++; if (e && e.name === 'QuotaExceededError') OFF.stop = 'voll'; }
+        done++;
+        prog(done, fail, bytes);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, work));
+    return { done, fail, bytes };
+  }
+  async function offDelete(id) {
+    const list = offAreas(), mine = (await IDB.get('off.' + id)) || [];
+    const keep = new Set();
+    for (const o of list) if (o.id !== id) ((await IDB.get('off.' + o.id)) || []).forEach((u) => keep.add(u));
+    try { const c = await caches.open(OFF_CACHE); await Promise.all(mine.filter((u) => !keep.has(u)).map((u) => c.delete(u))); } catch { /* egal */ }
+    await IDB.set('off.' + id, null);
+    store.set('offAreas', offAreas().filter((o) => o.id !== id));
+  }
+  // target: { bounds, name } (z. B. eine Tour) – sonst der sichtbare Ausschnitt
+  function offSheet(target = null) {
+    const bounds = target ? target.bounds : map.getBounds();
+    let det = store.get('offDet', 16);
+    const layers = offLayers();
+    const list = offAreas();
+    const defName = target ? target.name : `Ausschnitt ${fDate.format(Date.now())}`;
+    let h = `<h2 class="sheet-t">Offline-Karten</h2>
+      <p class="note">Speichert ${target ? `die Umgebung der Tour «${esc(target.name)}»` : 'den sichtbaren Kartenausschnitt'} auf diesem Gerät: ${esc(layers.map((x) => x.name).join(', ') || 'Hintergrund')}. Ohne Netz zeigt die Karte dann diese Kacheln. Wetter, Bulletin und Webcams brauchen weiterhin Netz.</p>
+      <div class="off-det" role="radiogroup" aria-label="Detail">${OFF_DET.map((d) => `<button type="button" data-det="${d.k}" aria-pressed="${det === d.k}"><b>${d.t}</b><small>${d.s}</small></button>`).join('')}</div>
+      <label class="off-name"><span>Name</span><input type="text" maxlength="60" value="${esc(defName)}"></label>
+      <p class="off-est note"></p>
+      <div class="off-prog" hidden><div class="off-bar"><i></i></div><span></span></div>
+      <div class="tp-lacts"><button class="btn primary" data-off="go">${IC.imp}Offline speichern</button><button class="btn" data-off="stop" hidden>Abbrechen</button></div>`;
+    h += `<div class="sec-t lyr-st">Gespeichert <span class="lyr-n">${list.length}</span></div>`;
+    h += list.length ? `<div class="lyr-card">${list.map((o) => `<div class="off-row" data-id="${esc(o.id)}"><button class="off-open" data-off="show"><b>${esc(o.name)}</b><small>${esc(o.layers.join(', '))} · ${esc((OFF_DET.find((d) => d.k === o.z) || {}).t || 'Detail')} · ${offMB(o.bytes)} · ${fDate.format(o.at)}</small></button><button class="icon-btn" data-off="del" aria-label="Löschen">${IC.trash}</button></div>`).join('')}</div>`
+      : '<p class="note">Noch keine Offline-Karten gespeichert.</p>';
+    h += '<p class="note off-use"></p>';
+    const inner = openSheet(h, { cls: 'info', label: 'Offline-Karten' });
+    const est = inner.querySelector('.off-est'), go = inner.querySelector('[data-off="go"]');
+    let urls = [];
+    const calc = () => {
+      urls = offUrls(bounds, det);
+      const big = urls.length > OFF_MAX;
+      est.textContent = big ? `Zu gross (${urls.length.toLocaleString('de-CH')} Kacheln) – näher heranzoomen oder weniger Detail wählen.`
+        : `${urls.length.toLocaleString('de-CH')} Kacheln · etwa ${offMB(urls.length * OFF_KB * 1024)}${urls.length * OFF_KB > 80000 ? ' – am besten im WLAN' : ''}`;
+      go.disabled = big || !urls.length || !!OFF.run;
+    };
+    calc();
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { const u = inner.querySelector('.off-use'); if (u && e.quota) u.textContent = `Speicher dieser App: ${offMB(e.usage || 0)} belegt, ${offMB(e.quota)} verfügbar.`; }).catch(() => {});
+    inner.querySelectorAll('[data-det]').forEach((b) => b.addEventListener('click', () => {
+      det = +b.dataset.det; store.set('offDet', det);
+      inner.querySelectorAll('[data-det]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      calc();
+    }));
+    inner.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-off]');
+      if (!b) return;
+      const a = b.dataset.off, row = b.closest('[data-id]'), o = row ? offAreas().find((x) => x.id === row.dataset.id) : null;
+      if (a === 'stop') { OFF.stop = true; return; }
+      if (a === 'show' && o) { closeSheet(); map.fitBounds([[o.b[0], o.b[1]], [o.b[2], o.b[3]]]); return; }
+      if (a === 'del' && o) {
+        if (!b.classList.contains('warn')) { b.classList.add('warn'); toast(`Nochmals tippen, um «${o.name}» zu löschen`, 2500); setTimeout(() => b.classList.remove('warn'), 3500); return; }
+        await offDelete(o.id); toast(`«${o.name}» gelöscht`, 2000); offSheet(target); return;
+      }
+      if (a !== 'go' || OFF.run || !urls.length) return;
+      if (!('caches' in window)) { toast('Dieser Browser kann keine Karten offline speichern', 3500); return; }
+      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch { /* egal */ }
+      swReg().catch(() => {});
+      try { const ac = await caches.open('obudir-app-1'); await ac.add(new Request(location.pathname, { cache: 'reload' })); } catch { /* egal */ }
+      const name = (inner.querySelector('.off-name input').value || defName).trim().slice(0, 60);
+      const pr = inner.querySelector('.off-prog'), bar = pr.querySelector('i'), txt = pr.querySelector('span'), stop = inner.querySelector('[data-off="stop"]');
+      pr.hidden = false; stop.hidden = false; go.disabled = true;
+      OFF.stop = false;
+      const all = urls.slice();
+      OFF.run = offFetchAll(all, (d, f, by) => { bar.style.width = (100 * d / all.length).toFixed(1) + '%'; txt.textContent = `${d.toLocaleString('de-CH')} / ${all.length.toLocaleString('de-CH')} Kacheln · ${offMB(by)}${f ? ` · ${f} fehlgeschlagen` : ''}`; });
+      const r = await OFF.run;
+      OFF.run = null;
+      const id = 'o' + Date.now().toString(36);
+      const area = { id, name, b: [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()], z: det, layers: layers.map((x) => x.name), n: all.length, bytes: r.bytes, at: Date.now() };
+      if (r.done - r.fail > 0) {
+        await IDB.set('off.' + id, all);
+        store.set('offAreas', [area, ...offAreas()]);
+      }
+      const why = OFF.stop === 'voll' ? 'Speicher voll – ' : OFF.stop ? 'Abgebrochen – ' : '';
+      toast(r.done - r.fail > 0 ? `${why}«${name}» offline gespeichert (${offMB(r.bytes)}${r.fail ? `, ${r.fail} Kacheln fehlen` : ''})` : `${why}nichts gespeichert – Verbindung prüfen`, 4500);
+      OFF.stop = false;
+      offSheet(target);
+    });
+  }
+  // Umgebung einer Tour (Punkte und Linien) mit Rand von etwa 1,5 km
+  function offTour(o) {
+    const pts = [...(o.pts || [])];
+    (o.segs || []).forEach((sg) => { if (sg && sg.c) sg.c.forEach((q) => pts.push([q[0], q[1]])); });
+    if (!pts.length) { toast('Tour ohne Punkte', 2000); return; }
+    const b = L.latLngBounds(pts), d = 0.014;
+    offSheet({ name: o.name || 'Tour', bounds: L.latLngBounds([b.getSouth() - d, b.getWest() - d * 1.45], [b.getNorth() + d, b.getEast() + d * 1.45]) });
+  }
+
   function karteLeave() {
     for (const l of K.layers.values()) map.removeLayer(l);
     for (const g of K.snow.values()) map.removeLayer(g);
@@ -17350,7 +17520,8 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     h += `<div class="lq-main" ${searching ? 'hidden' : ''}>`;
     h += '<div class="lyr-bases">';
     for (const [k, b] of Object.entries(KBASES)) h += `<button class="lyr-base" data-base="${k}" aria-pressed="${S.karteBase === k}"><img src="${thumb(b)}" alt="" loading="lazy"><span>${esc(b.name)}</span></button>`;
-    h += `</div><button class="k3d-open" type="button" data-k3d-open>${IC.mtn}<span><b>3D-Ansicht</b><small>Gelände mit Luftbild, ab diesem Ausschnitt</small></span>${IC.chevR}</button>`;
+    h += `</div><button class="k3d-open" type="button" data-k3d-open>${IC.mtn}<span><b>3D-Ansicht</b><small>Gelände mit Luftbild, ab diesem Ausschnitt</small></span>${IC.chevR}</button>`
+      + `<button class="k3d-open" type="button" data-off-open>${IC.imp}<span><b>Offline-Karten</b><small>${offAreas().length ? offAreas().length + ' gespeichert · ' : ''}Ausschnitt für unterwegs ohne Netz speichern</small></span>${IC.chevR}</button>`;
     const act = KLAYERS.filter((d) => S.karteOn.has(d.id));
     h += `<div class="sec-t lyr-st">Aktiv <span class="lyr-n">${act.length}</span></div>`
       + (act.length ? `<div class="lyr-card lyr-act">${act.map((d) => row(d, true)).join('')}</div>` : '<p class="note">Noch keine Ebene eingeschaltet – wähle unten ein Thema oder suche oben.</p>');
@@ -17365,6 +17536,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     const inner = openSheet(h, { cls: 'layers', label: 'Kartenebenen' });
     const rerender = () => { const st = sheet.scrollTop; openLayers(); sheet.scrollTop = st; };
     inner.querySelector('[data-k3d-open]').addEventListener('click', () => { closeSheet(); open3d(); });
+    inner.querySelector('[data-off-open]').addEventListener('click', () => offSheet());
     inner.querySelectorAll('[data-base]').forEach((b) => b.addEventListener('click', () => {
       S.karteBase = b.dataset.base; store.set('karteBase', S.karteBase);
       inner.querySelectorAll('[data-base]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -19846,12 +20018,13 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     else {
       h += `<div class="list tp-list">${list.map((o) => `<div class="row tp-row${o.id === cur ? ' on' : ''}" data-id="${esc(o.id)}">
           <button class="tp-open" data-tl="open"><span class="row-ic">${IC.route}</span><span class="row-t"><b>${esc(o.name || 'Tour')}</b><small>${esc(statLine(o.stats) || (o.pts ? o.pts.length + ' Punkte' : ''))}</small>${o.updated ? `<small>${esc(fDate.format(o.updated))}</small>` : ''}</span></button>
+          <button class="icon-btn" data-tl="off" aria-label="Offline speichern">${IC.imp}</button>
           <button class="icon-btn" data-tl="exp" aria-label="Exportieren">${IC.share}</button>
           <button class="icon-btn" data-tl="ren" aria-label="Umbenennen">${IC.edit}</button>
           <button class="icon-btn" data-tl="del" aria-label="Löschen">${IC.trash}</button></div>`).join('')}</div>`;
     }
     h += `<div class="tp-lacts"><button class="btn" data-tl="import">${IC.imp}GPX importieren</button><button class="btn" data-tl="new">${IC.plus}Neue Tour</button></div>
-      <p class="note">Gespeichert auf diesem Gerät (${list.length} ${list.length === 1 ? 'Tour' : 'Touren'}).</p>`;
+      <p class="note">Gespeichert auf diesem Gerät (${list.length} ${list.length === 1 ? 'Tour' : 'Touren'}). Mit ${IC.imp.replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-3px"')} speicherst du die Karte rund um eine Tour für unterwegs ohne Netz.</p>`;
     const inner = openSheet(h, { cls: 'info', label: 'Meine Touren' });
     inner.addEventListener('click', (e) => {
       const b = e.target.closest('[data-tl]');
@@ -19862,6 +20035,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       if (a === 'new') { closeSheet(); if (!TOUR.on) tourOpenPlanner(); tourNew(); return; }
       if (!o) return;
       if (a === 'open') tourOpen(o, false);
+      else if (a === 'off') offTour(o);
       else if (a === 'exp') { tourOpen(o, false); tourExportSheet(); }
       else if (a === 'ren') tourSaveSheet(tourUnpack(o));
       else if (a === 'del') {
@@ -21444,6 +21618,8 @@ ${wpts}
     { g: 'berg', nav: 'schnee/powder', t: 'Powder', s: 'Neuschnee-Prognose', ic: 'powder', q: 'pulver neuschnee freeride ski' },
     { g: 'berg', nav: 'wallis', t: 'Walliser Alpen', s: 'Nullgrad · Schneefallgrenze', ic: 'mtn', q: 'nullgradgrenze schneefallgrenze wallis zermatt' },
     { g: 'karte', nav: 'karte', t: 'Landeskarte', s: 'swisstopo', ic: 'map', q: 'karte swisstopo wanderweg 3d' },
+    { g: 'karte', nav: 'karte/touren', t: 'Meine Touren', s: 'Planen · GPX', ic: 'route', q: 'tour touren eigene gespeichert gpx route planen wandern velo import' },
+    { g: 'karte', nav: 'karte/offline', t: 'Offline-Karten', s: 'Ohne Netz', ic: 'map', q: 'offline herunterladen download speichern ohne netz empfang' },
     { g: 'karte', nav: 'peak/pano', t: 'Rundblick', s: 'Gipfelpanorama', ic: 'pano', q: 'panorama gipfel berge aussicht' },
     { g: 'karte', nav: 'peak/cam', t: 'Gipfel-Kamera', s: 'Berge im Kamerabild', ic: 'camera', q: 'peakfinder kamera gipfel erkennen' },
     { g: 'flug', nav: 'xc', t: 'XC Thermik', s: 'ICON-D2', ic: 'xc', q: 'thermik gleitschirm segelflug fliegen xc' },
@@ -24076,6 +24252,8 @@ ${wpts}
     if (navPushed > 0) { navPushed--; history.back(); } else navigate('', { replace: true });
   }
   window.addEventListener('hashchange', route);
+  // Hintergrunddienst immer starten: Mitteilungen und Offline-Karten (App und gespeicherte Kacheln ohne Netz)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') setTimeout(() => swReg().catch(() => {}), 2500);
   $('#vh-back').addEventListener('click', goBack);
 
   const home = $('#home'), view = $('#view');
@@ -24099,7 +24277,7 @@ ${wpts}
     } else arg = rest;
     // «karte/skitour» (ältere Lesezeichen): der alte Skitouren-Planer der Karte ist im Tourenplaner aufgegangen
     if (vw === 'karte' && rest === 'skitour') { navigate('schnee/planer', { replace: true }); return; }
-    if (vw === 'karte' && rest) { arg = ''; history.replaceState(null, '', '#/karte'); }
+    if (vw === 'karte' && rest) { if (rest === 'touren' || rest === 'offline') S.karteAct = rest; arg = ''; history.replaceState(null, '', '#/karte'); }
     const fresh = view.hidden;
     S.view = vw; S.seg = seg; S.arg = arg;
     qTrack(vw, seg);
