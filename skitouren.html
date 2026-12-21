@@ -102,6 +102,8 @@ a, label, input, select, summary { -webkit-tap-highlight-color: transparent; }
 
 /* ══════════ Layout: Bühne = Karte vollflächig; Sheet und Bedienelemente schweben darüber (styles-sheet.css) ══════════ */
 .app { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--bg); padding-top: var(--sat); }
+:root.embedded, .embedded body, .embedded .app { background: var(--surface); }   /* wie Blatt und Leiste, falls iOS unten nicht bis zum Rand zeichnet */
+.embedded .app { position: absolute; }   /* im iframe kein fixed: iOS bemisst es an der zu kurzen Fensterhöhe */
 .stage { position: absolute; inset: 0; background: var(--bg); }
 .map { position: absolute; inset: 0; background: var(--bg); font-family: var(--font); }
 
@@ -6632,7 +6634,7 @@ const Sheet = (() => {
     viewH = innerHeight - kb;
     const cs = getComputedStyle(app);
     document.documentElement.classList.toggle('kb-open', kb > 0);
-    safeB = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;   // Home-Leiste (env(safe-area-inset-bottom), siehe CSS)
+    safeB = parseFloat(document.documentElement.style.getPropertyValue('--host-sab')) || 0;   // eingebettet: unterer Rand der App (90-main)
     const safeT = parseFloat(cs.paddingTop) || 0;
     fullH = Math.round(viewH - SH.topGap - safeT);
     wide = matchMedia(`(min-width: ${SH.wideMin}px)`).matches;

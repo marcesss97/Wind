@@ -33,7 +33,7 @@ const Sheet = (() => {
     viewH = innerHeight - kb;
     const cs = getComputedStyle(app);
     document.documentElement.classList.toggle('kb-open', kb > 0);
-    safeB = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;   // Home-Leiste (env(safe-area-inset-bottom), siehe CSS)
+    safeB = parseFloat(document.documentElement.style.getPropertyValue('--host-sab')) || 0;   // eingebettet: unterer Rand der App (90-main)
     const safeT = parseFloat(cs.paddingTop) || 0;
     fullH = Math.round(viewH - SH.topGap - safeT);
     wide = matchMedia(`(min-width: ${SH.wideMin}px)`).matches;
