@@ -3,12 +3,12 @@
    · show({id})      SAC-Route aus Search.result(id): Start = erster Punkt, Ziel = Gipfel (höchster Punkt); rechnet sofort Router.route.
    · show({mode:'draw'})   freier Planer: Start und Ziel auf der Karte antippen (oder Suche / Standort), dann optimieren.
    · show({mode:'import'}) Linie aus 'route:import' {name, line} (GPX der Startseite); show({saved}) gespeicherte Tour (U.store 'plan.saved').
-   Wegpunkte: «Wegpunkt setzen», nächster Kartenklick fügt ihn in den nächstliegenden Abschnitt ein; ziehbar, lange drücken/Rechtsklick
+   Aktionsleiste (Sheet.bar): Rückgängig (hist), Wegpunkt, 3D, Fertig. «Wegpunkt»: der nächste Kartenklick fügt ihn in den nächstliegenden Abschnitt ein; ziehbar, lange drücken/Rechtsklick
    (oder «Entfernen» in der Liste) löscht. Je Abschnitt (zwei aufeinanderfolgende Punkte) wird das Router-Ergebnis gemerkt; nach einer
    Änderung werden nur die betroffenen Abschnitte neu gerechnet (gedrosselt). Beide Linien werden mit Tour.analyze ausgewertet.
    Router.route liefert {line (Spur mit Spitzkehren), base (Linie ohne Spuranlage), turns:[{lat, lon, i}]}: die optimierte Linie ist die Spur, die Spitzkehren
    erscheinen als kleine Punkte (MapView.tour, ab CFG.timeline.turnZoom) und als Zeile «Spitzkehren» der Tabelle; Schalter «Spur mit Spitzkehren» (U.store
-   CFG.route.trackStore) → aus: Router.route(…, {track: false}). «Übernehmen» übergibt die Spur → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
+   CFG.route.trackStore) → aus: Router.route(…, {track: false}). «Fertig» übergibt die Spur → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
    Die gewählte Linie ist nach Zone gefärbt (MapView.tour) mit nummerierten Schlüsselstellen; die andere Linie liegt grau gestrichelt darunter.
    Unter dem Profil steht der Fahrplan der gewählten Linie (Timeline; bei der SAC-Linie mit «Alternative» der optimierten Route); «3D» → View3D.
    Konstanten: CFG.route, CFG.timeline; Wörter: CFG.labels. */
@@ -21,7 +21,7 @@ const ViewRoute = (() => {
   const MINUS = '−';
   const IDS = { start: 'rt-start', goal: 'rt-goal', via: 'rt-wp', tour: 'rt-tour', focus: 'rt-focus', hover: 'rt-hover' };
 
-  let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
+  let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, moreEl, floatEl, seg, barEl, btnUndo, btnWp, btnOk;
   let mode = 'tour', key = '', session = 0, keepDraw = false;
   let refLabel = 'SAC', name = '', goalName = '';
   let refKey = null;                                // Schlüssel der Beurteilungen der Vergleichslinie (SAC-Tour bzw. gespeicherte Tour)
@@ -38,6 +38,7 @@ const ViewRoute = (() => {
   let seq = 0, ctrl = null, timer = 0, fitted = false;
   let lineGroup = null, drawn = [];                // Linien auf der Karte; ids der Marker
   let pendingImport = null, findSeq = 0, findTimer = 0;
+  let hist = [];                                    // Rückgängig: Stände von Start, Ziel und Wegpunkten
   let tl = null, prof = null, selRow = -1;           // Fahrplan der gewählten Linie, Profil, gewählte Zeile
 
   // GPX der Startseite kommt vor dem Öffnen der Seite (mount läuft erst beim Öffnen): schon beim Laden zuhören
@@ -98,6 +99,12 @@ const ViewRoute = (() => {
       h += `<span class="l" role="rowheader">${r.label}</span><span class="c" role="cell">${r.val(O)}${d ? `<em class="d ${d[0] < 0 ? 'better' : 'worse'}">${d[1]}</em>` : ''}</span>${S ? `<span class="c" role="cell">${r.val(S)}</span>` : ''}`;
     }
     return h + '</div>';
+  }
+
+  // Kennzahlen der gewählten Linie: schon im kleinen Sheet lesbar
+  function statsHtml() {
+    const m = metrics(shown() || opt.an), tile = (l, v) => `<span class="dt-tile"><span>${l}</span><b>${v}</b></span>`;
+    return `<div class="dt-stats">${tile('Aufstieg', `${U.fmt.num(m.upM)}<small>Hm</small>`)}${tile('Zeit', U.esc(U.fmt.dur(m.upMin)))}${tile('Länge', U.esc(U.fmt.km(m.distM)))}${tile('Risiko', m.cls == null ? '–' : `<i class="rdot r${m.cls}"></i> ${Risk.rText(m.r)}`)}</div>`;
   }
 
   /* Rot, das der Router nicht umgehen konnte (Router.route → forced, reason start|ziel|punkt|keine|umweg) */
@@ -187,8 +194,20 @@ const ViewRoute = (() => {
   }
   const dotHtml = (cls) => `<div class="rt-mk ${cls}"><i></i></div>`;
   const topHtml = '<div class="rt-mk rt-top"><svg viewBox="0 0 22 19" width="22" height="19" aria-hidden="true"><path d="M11 2 2 17h18z"/></svg></div>';
+  /* ── Rückgängig ── */
+  function remember() {
+    hist.push({ start: startPt && pt(startPt), goal: goalPt && pt(goalPt), vias: vias.map(pt), goalName, editIdx });
+    if (hist.length > RC.undoMax) hist.shift();
+  }
+  function undo() {
+    const h = hist.pop();
+    if (!h) return;
+    startPt = h.start; goalPt = h.goal; vias = h.vias; goalName = h.goalName; editIdx = h.editIdx; armed = false;
+    drawMarkers(); syncClick(); markDirty(0);
+  }
   function removeVia(v) {
     if (!vias.includes(v)) return;
+    remember();
     vias = vias.filter((x) => x !== v);
     drawMarkers(); markDirty();
   }
@@ -206,7 +225,7 @@ const ViewRoute = (() => {
   function drawMarkers() {
     clearMarkers();
     if (!active) return;
-    const size = [HIT_PX, HIT_PX], move = (p) => (c, final) => { if (final) { p.lat = c.lat; p.lon = c.lon; markDirty(); } };
+    const size = [HIT_PX, HIT_PX], move = (p) => (c, final) => { if (final) { remember(); p.lat = c.lat; p.lon = c.lon; markDirty(); } };
     if (startPt) { MapView.marker(IDS.start, startPt, dotHtml('rt-start'), { size, draggable: true, onMove: move(startPt) }).setZIndexOffset(Z_TOP); drawn.push(IDS.start); }
     if (goalPt) { MapView.marker(IDS.goal, goalPt, topHtml, { size, draggable: true, onMove: move(goalPt) }).setZIndexOffset(Z_TOP); drawn.push(IDS.goal); }
     vias.forEach((v, i) => {
@@ -247,10 +266,12 @@ const ViewRoute = (() => {
       const l = cache.get(segKey(pts[i], pts[i + 1])) || [pts[i], pts[i + 1]];
       for (const c of l) { const d = Math.hypot((c.lat - p.lat) * ky, (c.lon - p.lon) * kx); if (d < bd) { bd = d; best = i; } }
     }
+    remember();
     vias.splice(best, 0, p);
     drawMarkers(); markDirty();
   }
   function setPoint(p, label) {
+    remember();
     if (editIdx === 1) { goalPt = p; if (label) goalName = placeName(label); if (!startPt) editIdx = 0; }
     else { startPt = p; if (!goalPt) editIdx = 1; }
     drawMarkers(); syncClick();
@@ -303,6 +324,7 @@ const ViewRoute = (() => {
       if (my !== seq) return;
       [errKind, errMsg] = classify(e); errTitle = 'Keine Route';
       state = errKind === 'cancel' ? 'cancelled' : 'error'; opt = null;
+      if (Sheet.detent === 'peek') Sheet.setDetent('half');              // Meldung ganz zeigen
     }
     if (my === seq) { ctrl = null; render(); if (!fitted && state === 'ready') fitAll(); }
   }
@@ -315,13 +337,12 @@ const ViewRoute = (() => {
   const progText = () => `${prog.m > 1 ? `Abschnitt ${prog.k} von ${prog.m} · ` : ''}${Math.round(prog.f * 100)} %`;
 
   /* ── Darstellung ── */
-  const rowsPts = () => [['Start', startPt, 0], ['Ziel', goalPt, 1]].map(([t, p, i]) =>
-    `<button type="button" class="vrow tight rt-pt${editIdx === i && !(startPt && goalPt) ? ' on' : ''}" data-act="edit" data-i="${i}"><span class="vic${i ? '' : ' acc'}">${Icons.ui(i ? 'peak' : 'pin', 16)}</span><span class="vtext"><b>${t}</b><span>${p ? (i ? U.esc(goalName || 'Punkt auf der Karte') : 'Punkt auf der Karte') : 'Auf der Karte antippen'}</span></span></button>`).join('');
+  // Start und Ziel wählen: Aufforderung (im kleinen Sheet sichtbar) mit Standort und Suche; darunter das Suchfeld
   function setupHtml() {
     const lab = editIdx === 0 ? 'Start' : 'Ziel';
-    return `<div class="vgroup rt-pts">${rowsPts()}</div>
-      <div class="rt-find"><label class="vsearch">${Icons.ui('search', 18)}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${lab} suchen" aria-label="${lab} suchen"></label>
-        <button type="button" class="rt-loc" data-act="locate" aria-label="Mein Standort als ${lab}">${Icons.ui('navigate', 18)}</button></div>
+    return `<div class="rt-ask"><span class="vic acc">${Icons.ui(editIdx ? 'peak' : 'pin', 16)}</span><span class="vtext"><b>${lab} auf der Karte antippen</b><span>${editIdx ? 'Danach wird die Route berechnet' : 'Oder Standort bzw. Ort wählen'}</span></span>
+        <button type="button" class="rt-loc" data-act="locate" aria-label="Mein Standort als ${lab}">${Icons.ui('navigate', 18)}</button><button type="button" class="rt-loc" data-act="find" aria-label="${lab} suchen">${Icons.ui('search', 18)}</button></div>
+      <div class="rt-find"><label class="vsearch">${Icons.ui('search', 18)}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${lab} suchen" aria-label="${lab} suchen"></label></div>
       <div class="vgroup rt-res" hidden></div>`;
   }
   const busyHtml = (title) => `<div class="rt-busy" role="status"><div class="rt-bh"><b>${title}</b><span class="rt-prog">${progText()}</span></div>
@@ -332,7 +353,7 @@ const ViewRoute = (() => {
     if (state === 'idle' && mode === 'draw') { paneEl.innerHTML = setupHtml(); return; }
     if (state === 'loading') { paneEl.innerHTML = `<div class="rt-busy" role="status"><div class="rt-bh"><b>Route wird ausgewertet …</b></div><div class="rt-bar"><i class="ind"></i></div></div>`; return; }
     if (state === 'busy') { paneEl.innerHTML = busyHtml('Route wird berechnet …'); return; }
-    if (state === 'ready') { paneEl.innerHTML = tableHtml(); return; }
+    if (state === 'ready') { paneEl.innerHTML = statsHtml(); return; }
     if (state === 'cancelled') { paneEl.innerHTML = `${Blocks.callout('info', 'Berechnung abgebrochen', '<p>Die optimierte Route wurde nicht fertig berechnet.</p>')}<button type="button" class="vbare rt-retry" data-act="retry">Neu berechnen</button>`; return; }
     if (state === 'error') { paneEl.innerHTML = `${Blocks.callout('err', errTitle, `<p>${U.esc(errMsg)}</p>`)}${planned() && !/Zwischenpunkt|Wegpunkt setzen/.test(errMsg) ? '<button type="button" class="vbare rt-retry" data-act="retry">Erneut versuchen</button>' : ''}`; return; }
     paneEl.innerHTML = '';
@@ -349,7 +370,8 @@ const ViewRoute = (() => {
   }
   function syncArm() {
     btnWp.setAttribute('aria-pressed', String(armed));
-    btnWp.textContent = armed ? 'Auf Karte tippen …' : 'Wegpunkt setzen';
+    U.$('span', btnWp).textContent = armed ? 'Antippen …' : 'Wegpunkt';
+    btnUndo.disabled = !hist.length;
     btnWp.disabled = !planned();
   }
   function renderMore() {
@@ -361,6 +383,7 @@ const ViewRoute = (() => {
     const viaRows = vias.map((v, i) => `<div class="vrow tight"><span class="vic"><span class="rt-wpn">${i + 1}</span></span><span class="vtext"><b>Wegpunkt ${i + 1}</b><span>${U.fmt.num(v.lat, 4)}, ${U.fmt.num(v.lon, 4)}</span></span><button type="button" class="vbare" data-act="rmvia" data-i="${i}" aria-label="Wegpunkt ${i + 1} entfernen">Entfernen</button></div>`).join('');
     const t0 = tl.items[0].t;
     moreEl.innerHTML = `
+      <h3 class="vlabel">${ref ? 'Vergleich' : 'Details'}</h3>${tableHtml()}
       <h3 class="vlabel">Höhenprofil · ${isRef ? U.esc(refLabel) : 'Optimiert'}</h3><div class="rt-card"><div class="rt-prof"></div></div>
       <h3 class="vlabel">Fahrplan · Start ${U.fmt.time(t0)}</h3><div class="rt-card rt-plan">${Timeline.html(tl, selRow)}</div>
       <div class="rt-ck"></div>
@@ -402,7 +425,7 @@ const ViewRoute = (() => {
     root.dataset.state = state;
     plan(); renderPane(); renderWhy(); renderMore();
     btnOk.disabled = state !== 'ready';
-    const b3 = U.$('[data-act="3d"]', root); if (b3) b3.disabled = state !== 'ready';
+    const b3 = U.$('[data-act="3d"]', barEl); if (b3) b3.disabled = state !== 'ready';
     syncArm(); syncTrack();
     floatEl.hidden = !(active && ref);
     seg.set(view);
@@ -413,7 +436,7 @@ const ViewRoute = (() => {
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
     cache.clear(); cacheT.clear(); cacheF.clear();
-    refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
+    hist = []; refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
     state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
   }
@@ -515,6 +538,7 @@ const ViewRoute = (() => {
   }
   function pickPlace(p) {
     setPoint({ lat: p.lat, lon: p.lon }, p.label);
+    if (Sheet.detent === 'full' && !Sheet.wide) Sheet.setDetent('peek');
     if (!planned()) MapView.flyTo(p.lat, p.lon, FLY_ZOOM);
   }
 
@@ -529,16 +553,17 @@ const ViewRoute = (() => {
   }
   function onClick(e) {
     const t = e.target.closest('[data-act], [data-fp]');
-    if (!t || !root.contains(t)) return;
+    if (!t) return;
     if (t.dataset.fp != null) { selectRow(+t.dataset.fp); return; }
     const i = +t.dataset.i;
     switch (t.dataset.act) {
       case 'track': track = !track; U.store.set(RC.trackStore, track); syncTrack(); if (planned()) markDirty(0); break;
-      case 'wp': armed = !armed; syncArm(); syncClick(); break;
+      case 'undo': undo(); break;
+      case 'wp': armed = !armed; syncArm(); syncClick(); if (armed && Sheet.detent === 'full' && !Sheet.wide) Sheet.setDetent('peek'); break;
+      case 'find': Sheet.setDetent('full'); { const f = q('.rt-find input'); if (f) f.focus({ preventScroll: true }); } break;
       case 'ok': adoptRoute(); break;
       case 'cancel': clearTimeout(timer); abortRun(); seq++; state = 'cancelled'; opt = null; render(); break;
       case 'retry': markDirty(0); break;
-      case 'edit': editIdx = i; if (!(startPt && goalPt)) paneEl.innerHTML = setupHtml(); break;
       case 'locate': MapView.locate((p) => setPoint(pt(p))); break;
       case 'pick': { const box = q('.rt-res'); if (box && box._list && box._list[i]) pickPlace(box._list[i]); break; }
       case 'rmvia': removeVia(vias[i]); break;
@@ -554,13 +579,16 @@ const ViewRoute = (() => {
     titleEl.innerHTML = 'Route planen<small class="rt-sub" hidden></small>';
     subEl = U.$('.rt-sub', titleEl);
     sc.body.classList.add('rt-body');
-    sc.body.innerHTML = `<div class="rt-pane"></div><div class="vgroup rt-track" hidden><div class="vrow tight"><span class="vtext"><b>Spur mit Spitzkehren</b><span>Steile Hänge in Kehren statt gerade</span></span><button type="button" class="vswitch" role="switch" aria-checked="true" aria-label="Spur mit Spitzkehren" data-act="track"><i></i></button></div></div><p class="rt-why" hidden></p>
-      <div class="rt-actions"><button type="button" class="rt-btn soft" data-act="wp" aria-pressed="false">Wegpunkt setzen</button>${Timeline.button3d('rt-btn soft sq')}<button type="button" class="rt-btn pri" data-act="ok" disabled>Übernehmen</button></div>
-      <p class="rt-warnp" role="note" hidden></p><div class="rt-more" hidden></div>`;
-    paneEl = U.$('.rt-pane', sc.body); whyEl = U.$('.rt-why', sc.body); actEl = U.$('.rt-actions', sc.body); moreEl = U.$('.rt-more', sc.body); warnEl = U.$('.rt-warnp', sc.body);
+    sc.body.innerHTML = `<div class="rt-pane"></div><p class="rt-why" hidden></p><p class="rt-warnp" role="note" hidden></p>
+      <div class="vgroup rt-track" hidden><div class="vrow tight"><span class="vtext"><b>Spur mit Spitzkehren</b><span>Steile Hänge in Kehren statt gerade</span></span><button type="button" class="vswitch" role="switch" aria-checked="true" aria-label="Spur mit Spitzkehren" data-act="track"><i></i></button></div></div><div class="rt-more" hidden></div>`;
+    paneEl = U.$('.rt-pane', sc.body); whyEl = U.$('.rt-why', sc.body); moreEl = U.$('.rt-more', sc.body); warnEl = U.$('.rt-warnp', sc.body);
     trackEl = U.$('.rt-track', sc.body); btnTrack = U.$('[data-act="track"]', sc.body);
-    btnWp = U.$('[data-act="wp"]', sc.body); btnOk = U.$('[data-act="ok"]', sc.body);
+    barEl = Sheet.bar('route', 'Route bearbeiten');
+    const b = (act, icon, label, cls = '') => `<button type="button" class="abtn${cls}" data-act="${act}">${Icons.ui(icon, 22)}<span>${label}</span></button>`;
+    barEl.innerHTML = b('undo', 'undo', 'Rückgängig') + b('wp', 'pin', 'Wegpunkt') + Timeline.button3d('abtn') + b('ok', 'check', 'Fertig', ' pri');
+    btnUndo = U.$('[data-act="undo"]', barEl); btnWp = U.$('[data-act="wp"]', barEl); btnOk = U.$('[data-act="ok"]', barEl);
     el.addEventListener('click', onClick);
+    barEl.addEventListener('click', onClick);
     CheckUI.bind(el, ckSpec);
     U.bus.on('check:changed', () => { if (active && tl) { renderMore(); drawLines(); } });
     el.addEventListener('input', (e) => { if (e.target.matches('.rt-find input')) { clearTimeout(findTimer); const v = e.target.value; findTimer = setTimeout(() => find(v), FIND_DELAY_MS); } });
@@ -571,5 +599,5 @@ const ViewRoute = (() => {
     (U.$('.float-tl') || U.$('.stage') || document.body).appendChild(floatEl);
   }
 
-  return { mount, show, hide, detent: 'half' };
+  return { mount, show, hide, detent: (p) => (p && p.mode === 'draw' ? 'peek' : 'half') };
 })();

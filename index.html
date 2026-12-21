@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.36 · 21.12.2026">
+<meta name="windsack-version" content="16.37 · 21.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1046,9 +1046,9 @@ a { color: var(--accent); }
    Den Rand unten (Home-Leiste) übernimmt der Planer selbst (er bekommt --sab-px, siehe fitViewport). */
 .view.skt-on #vh-segs { display: none; }
 .view.skt-on #sktwrap { inset: 0; }
-/* Vollbild des Tourenplaners: ohne Kopfzeile der Ansicht */
-.view.skt-full .vh { display: none; }
-.view.skt-full .vbody { margin-top: 0; }
+/* Tourenplaner bereit: Die Karte reicht bis ganz oben, zurück führt der runde Knopf im Planer. Solange er lädt, bleibt die Kopfzeile stehen. */
+.view.skt-on.skt-ready .vh, .view.skt-full .vh { display: none; }
+.view.skt-on.skt-ready .vbody, .view.skt-full .vbody { margin-top: 0; }
 .view.skt-full #sktwrap { inset: 0; }
 
 /* ───────────────────────── Karte ───────────────────────── */
@@ -10090,7 +10090,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.36 · 21.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.37 · 21.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -24518,7 +24518,7 @@ ${wpts}
   }
   function goBack() {
     // aus dem Tourenplaner (ohne Teile-Leiste) zurück zu Schnee & Lawinen, nicht auf die Startseite
-    if (/^#\/schnee\/planer/.test(location.hash)) { navigate('schnee/' + store.get('seg.schnee', 'bulletin'), { replace: true }); return; }
+    if (S.view === 'schnee' && S.seg === 'planer') { navigate('schnee/' + store.get('seg.schnee', 'bulletin'), { replace: true }); return; }
     if (navPushed > 0) { navPushed--; history.back(); } else navigate('', { replace: true });
   }
   window.addEventListener('hashchange', route);
@@ -24830,12 +24830,15 @@ ${wpts}
     if (!sktLoaded) return;
     $('#skt-frame').src = 'about:blank';
     sktLoaded = false;
+    $('#view').classList.remove('skt-ready');
   }
-  // Vollbild: Der Tourenplaner meldet es per postMessage; solange verschwindet die Kopfzeile der Ansicht
+  // Meldungen des Tourenplaners: bereit (Kopfzeile weg), zurück in die App, Vollbild
   window.addEventListener('message', (e) => {
     const fr = $('#skt-frame');
-    if (!fr || e.source !== fr.contentWindow || !e.data || e.data.type !== 'skitouren:fullscreen') return;
-    $('#view').classList.toggle('skt-full', !!e.data.on);
+    if (!fr || e.source !== fr.contentWindow || !e.data) return;
+    if (e.data.type === 'skitouren:fullscreen') $('#view').classList.toggle('skt-full', !!e.data.on);
+    else if (e.data.type === 'skitouren:ready') $('#view').classList.add('skt-ready');
+    else if (e.data.type === 'skitouren:back' && S.view === 'schnee' && S.seg === 'planer') goBack();
   });
   // Beim Verlassen der Ansicht das Vollbild beenden (auch im Tourenplaner selbst)
   function sktFullOff() {
@@ -25082,7 +25085,7 @@ ${wpts}
   function fitViewport() {
     const probe = $('#safe-probe');
     const st = probe ? probe.getBoundingClientRect().height : 0;
-    let h = window.innerHeight;
+    let h = window.innerHeight, top = st;
     const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
     if (standalone) {
       // Home-Bildschirm-App füllt immer den ganzen Bildschirm. iOS (auch 26) meldet die Höhe teils um die Statusleiste bzw.
@@ -25091,11 +25094,12 @@ ${wpts}
       const sw = screen.width, sh = screen.height, land = window.innerWidth > window.innerHeight;
       const fullH = land ? Math.min(sw, sh) : Math.max(sw, sh), fullW = land ? Math.max(sw, sh) : Math.min(sw, sh);
       const gap = fullH - h;
-      if (Math.abs(window.innerWidth - fullW) <= 3 && gap > 0 && gap <= Math.max(st, 0) + 72) h = fullH;
+      if (Math.abs(window.innerWidth - fullW) <= 3 && gap > 0 && gap <= Math.max(st, 0) + 72) { h = fullH; if (!st) top = gap; }   // meldet iOS den oberen Rand als 0, gilt die fehlende Höhe
     }
     document.documentElement.style.setProperty('--app-h', h + 'px');
-    // unterer Sicherheitsrand (Home-Leiste) in px: der eingebettete Tourenplaner übernimmt ihn (env() ist im iframe nicht überall belegt)
+    // Sicherheitsränder (Statusleiste, Home-Leiste) in px: der eingebettete Tourenplaner übernimmt sie (env() ist im iframe nicht überall belegt)
     const pb = $('#safe-probe-b');
+    document.documentElement.style.setProperty('--sat-px', top + 'px');
     document.documentElement.style.setProperty('--sab-px', (pb ? pb.getBoundingClientRect().height : 0) + 'px');
     // Bildschirmtastatur: Sie verkleinert nur den sichtbaren Ausschnitt → Höhe merken, damit offene Blätter darüber enden
     // Nur bei offener Eingabe zählt die Differenz als Tastatur: iOS 26 meldet nach dem Schliessen der Tastatur teils weiter

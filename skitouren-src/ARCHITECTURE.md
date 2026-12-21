@@ -30,6 +30,7 @@ js/57-ui-check.js   CheckUI: Abzeichen, Abschnitt «Einzelhang-Check» (Detail/R
 js/53-ui-sheet.js   Sheet: Bottom-Sheet (Detents peek/half/full), Seitenstapel, Router der Seiten
 js/54-ui-blocks.js  Blocks: gemeinsame HTML-Bausteine; js/55-ui-controls.js Controls: Segment, Regler, Schalter
 js/60,63,64-panel-*.js  Lage, Vor Ort, Wissen (ältere Panels, als Sheet-Seiten «lage», «vorort», «info» eingehängt)
+js/64-ui-searchopts.js SearchOpts: Pull-down-Knöpfe Umkreis · Tag · Schnee (Start, Treffer), `SearchOpts.search(ort, {mode, km, day})` startet die Suche
 js/65–70-view-*.js  Seiten des Sheets: Start (65), Wohin (66), Parameter (67), Treffer (68), Detail (69), Route planen (70)
 js/73-view-check.js ViewCheck: Seite «check» (Einzelhang-Check einer Schlüsselstelle)
 js/72-view-3d.js    View3D: 3D-Ansicht einer Tour (Vollbild-Overlay, CesiumJS wird beim ersten Öffnen nachgeladen)
@@ -63,7 +64,7 @@ Wohin (66)  ──'search:set' {origin|goal, km, day, mode}──▶  Search (47
 Search  ──'search:update' (Search.state(), höchstens alle CFG.search.emitMs)──▶  Start (65, beste 3) · Treffer (68, Liste + Karte) · Parameter (67, Zähler)
 Treffer/Start  ──Sheet.open('detail', {id})──▶  Detail (69)  (Search.result(id) liefert Analyse, Bewertung, Anreise)
 Detail  ──Sheet.open('route', {id | line, name})──▶  Route planen (70)  (Router.route je Abschnitt, Tour.analyze, Vergleich mit der SAC-Linie)
-Route planen  ──'plan:open' {line, name} («Übernehmen»)──▶  Detail (69) der optimierten Linie
+Route planen  ──'plan:open' {line, name} («Fertig»)──▶  Detail (69) der optimierten Linie
 Parameter (67)  ──Filter.set …──▶  'filter:changed'  ──▶  Search bewertet neu (ohne neue Analyse; bei Wechsel Auto/ÖV neue Anreise)
 Start (65)  GPX-Import ──'route:import' {name, line}──▶  Route planen (70, mode 'import');  «Route zeichnen» ──▶ Route planen (mode 'draw')
 ```
@@ -73,21 +74,23 @@ Der zuletzt gesendete Auftrag liegt in `U.store 'search'`; `Search.init(ctx)` (9
 **Sheet (53)** – Bottom-Sheet wie Apple Karten: Detents `peek`, `half`, `full` (`CFG.sheet`), Ziehen am Griff und Inhalt, Tippen auf den Griff wechselt; ab `wideMin` Seitenpanel links ohne Detents.
 Seiten: `Sheet.register(name, {mount(el), show(params), hide(), detent, grabber, lock, grouped})`; `mount` einmal, `show` bei jedem Öffnen.
 `Sheet.open(name, params, {replace})`, `Sheet.back()`, `Sheet.setDetent(d)`, `Sheet.scaffold(el, {title})` → `{head, body, title}` (Kopf «‹ Zurück · Titel»), `Sheet.current`, `Sheet.previous`, `Sheet.inset` (`'sheet:inset'` → `MapView.setInsets`: Kontrollen, Attribution, `fit` und `flyTo` weichen dem Sheet aus).
+`Sheet.bar(name, label)` legt eine feste Aktionsleiste (`.abar` mit `.abtn`) an, die bei jeder Sheet-Höhe unten sichtbar bleibt. Genau ein Zurück: unter `full` der runde Knopf auf der Karte, im vollen Sheet der Knopf im Seitenkopf.
 Der Seitenstapel läuft über `history` (Browser-Zurück); ein #hash der Startadresse wählt die erste Seite (`lage`, `vorort`, `wissen`/`info`, `touren`→treffer, `planen`→route).
 Die umgebende App kann per `postMessage {type: 'skitouren:open', page, params}` eine Seite anfordern.
 
 | Seite | Modul | Inhalt | Detent |
 |---|---|---|---|
-| `start` | 65 | Suchfeld, Chips (Ort, Tag, Schnee, Filter), beste 3 Touren, Meine Touren, Werkzeuge (Route zeichnen, GPX), Hilfsmittel (Lage, Vor Ort, Wissen) | peek/half |
-| `wohin` | 66 | Suche (Orte, Gipfel, Regionen), «Umkreis um Ort» / «Ziel direkt», Umkreis-Regler mit Kreis auf der Karte, Tag | full |
+| `start` | 65 | Suchfeld, Schnellaktionen (Route zeichnen, Meine Touren, GPX), Ort der letzten Suche mit Suchoptionen und den besten 3 Touren, Lage, Vor Ort, Wissen | peek/half |
+| `meine` | 65 | gespeicherte Touren (`SavedTours`) | half |
+| `wohin` | 66 | Suche (Orte, Gipfel, Regionen, zuletzt gesucht); Antippen sucht sofort (Gipfel/Pass als Ziel, sonst im Umkreis) | full |
 | `filter` | 67 | Parameter: Presets, Gruppen mit Zeilen, Grenze/Vorliebe | full (fest) |
-| `treffer` | 68 | Liste (Punkte, Route · Region · Schwierigkeit, Schneeart, Exposition, Anreise, Aufstieg, Risiko), Sortierung, «N ausgeschlossen»; Karte mit Tourmarkern und Regionsflächen | half → full |
-| `detail` | 69 | Kennzahlen, Bewertung (Kachel Lawinenrisiko mit Ampel, Kachel Bedingungen, getrennt), farbige Linie, Profil, Fahrplan (Timeline), Bulletin, Bedingungen, Filter-Prüfung, Zeitplan, Messwerte, Webcams, Unfälle, Speichern, GPX, Teilen, 3D | half → full |
-| `route` | 70 | Routenplaner: optimierte Spur (mit Spitzkehren, Schalter) gegen SAC-/Originallinie, Tabelle, Profil, Fahrplan, Wegpunkte, Zeichnen, 3D, «Übernehmen» | half |
+| `treffer` | 68 | Ort, Filter, Suchoptionen (64), Liste (Risiko, Name, Route, eine Zeile Fakten, Bedingungen), Sortierung, «N ausgeschlossen»; Karte mit Tourmarkern und Regionsflächen | half → full |
+| `detail` | 69 | Kennzahlen, Bewertung (Kachel Lawinenrisiko mit Ampel, Kachel Bedingungen, getrennt), farbige Linie, Profil, Fahrplan (Timeline), Bulletin, Bedingungen, Filter-Prüfung, Zeitplan, Messwerte, Webcams, Unfälle, GPX; Aktionsleiste Route, 3D, Speichern, Teilen | half → full |
+| `route` | 70 | Routenplaner: optimierte Spur (mit Spitzkehren, Schalter) gegen SAC-/Originallinie, Tabelle, Profil, Fahrplan, Zeichnen; Aktionsleiste Rückgängig, Wegpunkt, 3D, Fertig | half (Zeichnen: peek) |
 | `lage`, `vorort`, `info` | 60, 63, 64 | Panels der Lage am Punkt, Vor-Ort-Check, Wissen (Merkblatt) | half/full |
 
-**Einbettung in die App** (`index.html`): iframe `#skt-frame` füllt den Inhaltsbereich unter der Kopfzeile der App (Klasse `skt-on` auf der Ansicht blendet deren Teile-Leiste aus).
-Thema: der Planer liest `window.parent.document.documentElement.dataset.theme` (und beobachtet es), sonst das Gerät. Sicherheitsränder: oben 0 (die App hat die Kopfzeile),
+**Einbettung in die App** (`index.html`): iframe `#skt-frame` füllt den ganzen Bildschirm: Mit `{type: 'skitouren:ready'}` meldet sich der Planer bereit, die App blendet dann ihre Kopfzeile aus (`skt-ready`); der runde Zurück-Knopf (`#btn-back`) geht im Sheet einen Schritt zurück, auf der Startseite per `{type: 'skitouren:back'}` in die App (Klasse `skt-on` auf der Ansicht blendet deren Teile-Leiste aus).
+Thema: der Planer liest `window.parent.document.documentElement.dataset.theme` (und beobachtet es), sonst das Gerät. Sicherheitsränder: oben `max(env(safe-area-inset-top), var(--host-sat))` aus `--sat-px`,
 unten `max(env(safe-area-inset-bottom), var(--host-sab))`; `--host-sab` liest 90-main aus `--sab-px` der App (`fitViewport`), weil `env()` im iframe nicht überall belegt ist.
 Vollbild der Karte meldet der Planer per `postMessage {type: 'skitouren:fullscreen', on}`.
 

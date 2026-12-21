@@ -12,7 +12,7 @@ const ViewDetail = (() => {
   const SAVED = 'plan.saved', PREFS = 'plan.prefs';
   const DASH = '–';
 
-  let root, headEl, bodyEl, prof = null;
+  let root, headEl, bodyEl, barEl, prof = null;
   let D = null, seq = 0, loadKey = '', visible = false, selRow = -1, schedSeq = 0, ctxCache = null, prefs = null;
 
   const q = (k) => U.$(`[data-s="${k}"]`, bodyEl);
@@ -47,7 +47,13 @@ const ViewDetail = (() => {
     const tile = (l, v) => `<span class="dt-tile"><span>${esc(l)}</span><b>${v}</b></span>`;
     return `<div class="dt-stats">${tile('Aufstieg', `${U.fmt.num(t.upM)}<small>Hm</small>`)}${tile('Zeit', esc(U.fmt.dur(t.upMin)))}${tile('Länge', esc(U.fmt.km(t.distM)))}${tile('Steilste', dash(steep, (v) => U.fmt.deg(v)))}</div>`;
   }
-  const actionsHtml = () => `<div class="dt-actions"><button type="button" class="dt-btn pri" data-act="route">${Icons.ui('route', 16)}Route optimieren</button>${Timeline.button3d('dt-btn soft sq')}<button type="button" class="dt-btn soft" data-act="vorort">Vor Ort prüfen</button></div>`;
+  /* Aktionsleiste unten (Sheet.bar): bei jeder Sheet-Höhe erreichbar */
+  function renderBar() {
+    const off = !D || !D.a || D.loading ? ' disabled' : '', on = !off && isSaved();
+    const b = (act, icon, label, cls = '') => `<button type="button" class="abtn${cls}" data-act="${act}"${off}>${Icons.ui(icon, 22)}<span>${label}</span></button>`;
+    barEl.innerHTML = b('route', 'route', 'Route') + Timeline.button3d('abtn') + b('save', 'save', on ? 'Gespeichert' : 'Speichern', on ? ' on' : '') + b('share', 'share', 'Teilen');
+    const b3 = U.$('[data-act="3d"]', barEl); if (b3) b3.disabled = !!off;
+  }
 
   /* ── Bewertung: Risikoindex (Ampel) und Bedingungen, getrennt ── */
   function riskHtml() {
@@ -261,11 +267,10 @@ const ViewDetail = (() => {
   const saved = () => { const v = U.store.get(SAVED, []); return Array.isArray(v) ? v : []; };
   const isSaved = () => !!D.meta.savedId && saved().some((x) => x.id === D.meta.savedId);
   function actionRows() {
-    const row = (act, icon, title, sub) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic${act === 'save' && isSaved() ? ' acc' : ''}">${icon}</span><span class="vtext"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${Icons.ui('next', 16, 'chev')}</button>`;
-    return `<div class="vhead"><h2>Aktionen</h2></div><div class="vgroup">
-      ${row('save', Icons.ui('save', 16), isSaved() ? 'Gespeichert' : 'Tour speichern', isSaved() ? 'Antippen entfernt sie aus «Meine Touren»' : 'In «Meine Touren» ablegen')}
+    const row = (act, icon, title, sub) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic">${icon}</span><span class="vtext"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${Icons.ui('next', 16, 'chev')}</button>`;
+    return `<div class="vhead"><h2>Mehr</h2></div><div class="vgroup">
+      ${row('vorort', Icons.ui('target', 16), 'Vor Ort prüfen', 'Steilsten Hang im Gelände beurteilen')}
       ${row('gpx', Icons.ui('import', 16), 'GPX exportieren', 'Track für Uhr oder Navigations-App')}
-      ${row('share', Icons.ui('share', 16), 'Teilen', 'Kennzahlen als Text senden')}
       ${D.meta.url ? `<a class="vrow tight" href="${esc(D.meta.url)}" target="_blank" rel="noopener"><span class="vic">${Icons.ui('link', 16)}</span><span class="vtext"><b>SAC-Beschreibung</b><span>Im Browser öffnen</span></span>${Icons.ui('next', 16, 'chev')}</a>` : ''}</div>
       <p class="dt-fine dt-disc">Planungshilfe. Sie ersetzt weder Ausbildung noch die Beurteilung vor Ort.</p>`;
   }
@@ -280,7 +285,7 @@ const ViewDetail = (() => {
       U.store.set(SAVED, [entry, ...list.filter((x) => x.id !== entry.id)].slice(0, DC.maxSaved));
       toast('Tour gespeichert');
     }
-    setS('actions', actionRows());
+    renderBar();
   }
   const exportGpx = () => CheckUI.exportGpx(ckSpec(), D.meta.name, D.a.samples);   // mit den Ergebnissen des Einzelhang-Checks als Wegpunkte
   async function share() {
@@ -325,7 +330,7 @@ const ViewDetail = (() => {
   }
 
   /* ── Aufbau ── */
-  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'ck', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
+  const SECTIONS = ['stats', 'risk', 'profile', 'plan', 'ck', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
   function skeletonBody() {
     return `<div class="dt-skel"><div class="dt-stats">${'<span class="dt-tile skel"></span>'.repeat(4)}</div><div class="skel" style="height:44px;border-radius:12px"></div><div class="skel" style="height:190px;border-radius:14px"></div><div class="skel" style="height:120px;border-radius:14px"></div></div>`;
   }
@@ -333,13 +338,14 @@ const ViewDetail = (() => {
     bodyEl.innerHTML = SECTIONS.map((k) => `<div data-s="${k}"></div>`).join('') ;
     D.ck = D.meta.ck || Check.tourKey({ id: D.meta.id, source: D.meta.source, line: D.a.line });   // Schlüssel der Beurteilungen
     buildPlan();
-    setS('stats', statsHtml()); setS('risk', riskHtml()); setS('actions-top', actionsHtml());
+    setS('stats', statsHtml()); setS('risk', riskHtml());
     setS('profile', profileHtml()); renderProfile();
     setS('plan', planFrame()); mountPlan(); renderCk();
     setS('bulletin', bulletinHtml());
     setS('cond', condHtml()); setS('check', checkHtml());
     setS('sched', schedFrame()); renderSchedule();
     setS('actions', actionRows());
+    renderBar();
     fillLater();
   }
   function failure(msg, params) {
@@ -351,6 +357,7 @@ const ViewDetail = (() => {
   const keyOf = (p) => (p.id ? `id:${p.id}` : `line:${(p.line || []).length}:${p.name}:${p.line && p.line[0] ? p.line[0].lat : ''}`);
   async function load(params) {
     const my = ++seq, key = keyOf(params);
+    D = null; renderBar();
     selRow = -1; prof = null; MapView.clear(M.focus); MapView.closePopup();
     CheckUI.Track.end();                                                   // Unterwegs gilt für eine Tour: eine andere Tour beendet es
     prefs = readPrefs();
@@ -418,6 +425,8 @@ const ViewDetail = (() => {
     el.innerHTML = '<div class="dt-head sh-head"></div><div class="page-body dt-body"></div>';
     headEl = U.$('.dt-head', el); bodyEl = U.$('.dt-body', el);
     el.addEventListener('click', onClick);
+    barEl = Sheet.bar('detail', 'Tour');
+    barEl.addEventListener('click', onClick);
     CheckUI.bind(el, ckSpec, { onTrack: renderCk });
     U.bus.on('check:track', () => { if (visible && D && D.tl) renderCk(); });
     // Filter geändert: Bewertung und Prüfung neu (die Suche rechnet ihre Liste selbst neu)

@@ -1,19 +1,19 @@
 /* ══════════════════════════ 68 · Ansicht «Treffer» (Sheet-Seite, Detent half → full) ══════════════════════════
    Ergebnisliste der Tourensuche. Daten: U.bus 'search:update' (Zustand von Search.state(): req, home, status, errors, progress,
    results[], excluded, candidates, travelMode, regions[]).
-   Sheet: Zusammenfassungsleiste (Ort · km · Tag → wohin, Filter N → filter), Kopf «N Touren» mit Sortierung (Pull-down-Menü),
+   Sheet: Ort (→ wohin) und Filter, Suchoptionen Umkreis · Tag · Schnee (64), «N Touren» mit Sortierung (Auswahlmenü des Handys),
    Fortschrittsbalken, Karten je Tour, Abschnitt «N ausgeschlossen» (zugeklappt), Hinweise (alles ausgeschlossen, Fehler).
    Karte: Regionsflächen (Gefahrenstufenfarbe), Tour-Marker mit Risikoindex R (Ampelfarbe; ausgeschlossene grau und klein), Suchgebiet.
    Karte der Liste: Kachel = Risikoindex mit Ampel, daneben Bedingungen 0–100 (zwei getrennte Werte); Sortierung «Empfehlung» = Finder.compare.
    Marker antippen: Liste scrollt zur Karte der Tour und hebt sie hervor; zweites Antippen öffnet das Detail. Konstanten: CFG.views.treffer. */
 const ViewTreffer = (() => {
-  const TC = CFG.views.treffer, DAYS = CFG.views.start.days, MODE = CFG.views.start.modeLabel;
+  const TC = CFG.views.treffer, MODE = CFG.views.start.modeLabel;
   const esc = U.esc;
   const PIN = 'tr-pin-', HL = 'tr-hl';
 
-  let root, topEl, listEl, sumEl, headEl, barEl, menuEl;
-  let st = null, sortKey = U.store.get(TC.store, TC.sorts[0].k), openEx = false, selId = null, visible = false, menuOpen = false;
-  let lastHtml = '', lastTop = '', pins = new Map(), regionsSig = '', bulletin = null, fitKey = '', snowCache = new Map();
+  let root, listEl, sumEl, countEl, sortEl, barEl, opts;
+  let st = null, sortKey = U.store.get(TC.store, TC.sorts[0].k), openEx = false, selId = null, visible = false;
+  let lastHtml = '', pins = new Map(), regionsSig = '', bulletin = null, fitKey = '', snowCache = new Map();
   if (!TC.sorts.some((s) => s.k === sortKey)) sortKey = TC.sorts[0].k;
 
   const reqKey = () => (st && st.req ? JSON.stringify([st.req.mode, st.req.origin, st.req.goal, st.req.km, st.req.day]) : '');
@@ -38,38 +38,33 @@ const ViewTreffer = (() => {
   };
   const sortList = (list) => [...list].sort((a, b) => SORTERS[sortKey](a, b) || Finder.compare(a, b) || a.name.localeCompare(b.name, 'de'));
 
-  /* ── Karten ── */
-  function tags(e) {
-    const t = [];
-    if (e.cond) t.push(`<span class="tr-snow t-${esc(e.cond.type)}" aria-label="${esc(e.cond.label)}, Bedingungen ${Math.round(e.total)} von 100">${esc(e.cond.label)}<b>${Math.round(e.total)}</b></span>`);
-    if (sortKey === 'snow' && snowOf(e) != null) t.push(`<span class="tr-tag">${U.fmt.num(snowOf(e))} cm / ${TC.snowDays} T</span>`);
-    const asp = aspectText(e.aspect);
-    if (asp) t.push(`<span class="tr-tag">${esc(asp)}</span>`);
-    if (Number.isFinite(e.travelMin)) t.push(`<span class="tr-tag">${Icons.ui(e.travelMode === 'pt' ? 'pt' : 'car', 13)}${esc(MODE[e.travelMode === 'pt' ? 'pt' : 'car'])} ${esc(U.fmt.dur(e.travelMin))}</span>`);
-    if (Number.isFinite(e.ascM)) t.push(`<span class="tr-tag">${U.fmt.num(e.ascM)} Hm</span>`);
-    if (Number.isFinite(e.upMin)) t.push(`<span class="tr-tag">${esc(U.fmt.dur(e.upMin))}</span>`);
-    return t.join('');
-  }
-  // Anteil rotes Gelände als Marke (nur wenn vorhanden)
-  function riskTag(e) {
+  /* ── Karten: Name, Route, eine Zeile Fakten; links Risiko, rechts Bedingungen ── */
+  function facts(e) {
     const red = e.share ? Math.round(e.share[2] * 100) : 0;
-    return red >= 1 ? `<span class="tr-tag" title="Anteil der Strecke im roten Gelände"><i class="tr-rdot r2"></i>${red} % rot</span>` : '';
+    return [
+      e.level ? `Stufe ${e.level}` : '',
+      sortKey === 'snow' && snowOf(e) != null ? `${U.fmt.num(snowOf(e))} cm neu` : '',
+      aspectText(e.aspect),
+      Number.isFinite(e.ascM) ? `${U.fmt.num(e.ascM)} Hm` : '',
+      Number.isFinite(e.upMin) ? `${U.fmt.dur(e.upMin)} Aufstieg` : '',
+      Number.isFinite(e.travelMin) ? `${MODE[e.travelMode === 'pt' ? 'pt' : 'car']} ${U.fmt.dur(e.travelMin)}` : '',
+      red >= 1 ? `${red} % rot` : '',
+    ].filter(Boolean).map((t) => esc(t.replace(/ /g, '\u00a0'))).join(' · ');   // Umbruch nur zwischen den Angaben
   }
   function card(e) {
-    // zweite Zeile: Route (Ausgangsort, «Von Klosters Dorf über Schlappin») vor Region und Schwierigkeit – gleichnamige Touren bleiben so unterscheidbar
-    const sub = [e.routeName, e.region, e.diff].filter(Boolean).join(' · ');
+    // zweite Zeile: Route («Von Klosters Dorf über Schlappin»), sonst Region – gleichnamige Touren bleiben so unterscheidbar
+    const sub = [e.routeName || e.region, e.diff].filter(Boolean).join(' · ');
     const why = e.reasons && e.reasons.length ? `<span class="tr-why">${Icons.ui('warn', 14)}<span>${esc(e.reasons[0])}${e.reasons.length > 1 ? ` <em>+${e.reasons.length - 1}</em>` : ''}</span></span>` : '';
-    const lv = e.level ? `<span class="tr-lv lv-${e.level}" role="img" aria-label="Gefahrenstufe ${e.level}">${e.level}</span>` : '';
     return `<button type="button" class="tr-card${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}">
       <span class="tr-row">${Blocks.riskTile(e.R, e.cls)}
-        <span class="tr-main"><b>${esc(e.name)}</b>${sub ? `<span class="tr-sub">${esc(sub)}</span>` : ''}</span>${lv}</span>
-      <span class="tr-tags">${tags(e)}${riskTag(e)}</span>${why}</button>`;
+        <span class="tr-main"><b>${esc(e.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${Blocks.condNum(e.total, e.cond && (CFG.cond.short[e.cond.type] || e.cond.label))}</span>
+      <span class="tr-facts">${facts(e)}</span>${why}</button>`;
   }
   function exRow(e) {
     return `<button type="button" class="tr-ex${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}">${Blocks.riskTile(e.R, e.cls, 'ex')}
       <span class="tr-main"><b>${esc(e.name)}</b><span class="tr-bad">${esc((e.reasons && e.reasons[0]) || 'Ausserhalb der Grenzen')}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
   }
-  const skeleton = () => `<div class="tr-card sk" aria-hidden="true"><span class="tr-row"><span class="rk skel"></span><span class="tr-main"><i class="skel"></i><i class="skel s"></i></span></span><span class="tr-tags"><i class="skel t"></i><i class="skel t"></i><i class="skel t"></i></span></div>`;
+  const skeleton = () => `<div class="tr-card sk" aria-hidden="true"><span class="tr-row"><span class="rk skel"></span><span class="tr-main"><i class="skel"></i><i class="skel s"></i></span></span><span class="tr-facts"><i class="skel"></i></span></div>`;
 
   /* ── Hinweise ── */
   function notes(done, fresh) {
@@ -84,35 +79,17 @@ const ViewTreffer = (() => {
     return out.join('');
   }
 
-  /* ── Kopf ── */
-  function whereText() {
-    const r = st && st.req;
-    if (!r) return 'Wohin? Ort, Gipfel, Region';
-    const day = (DAYS[r.day] || DAYS[1]).chip;
-    return r.mode === 'goal' && r.goal ? `${r.goal.label} · ${day}` : `${(r.origin && r.origin.label) || 'Ausgangsort'} · ${r.km} km · ${day}`;
-  }
+  /* ── Kopf: Ort und Filter, Suchoptionen (64), Anzahl mit Sortierung, Fortschritt ── */
   function renderTop(count) {
-    const n = Filter.activeCount(), sortLabel = TC.sorts.find((s) => s.k === sortKey).label;
-    const running = isRunning(), pr = st.progress;
-    const html = `<div class="tr-sum"><button type="button" class="tr-where" data-act="wohin" aria-label="Suche ändern: ${esc(whereText())}">${Icons.ui('navigate', 14)}<span>${esc(whereText())}</span></button>
-      <button type="button" class="tr-filt${n ? ' on' : ''}" data-act="filter" aria-label="${n ? `Filter, ${n} aktiv` : 'Filter'}">${Icons.ui('filter', 18)}${n ? `<b>${n}</b>` : ''}</button></div>
-      <div class="tr-head"><h2 aria-live="polite">${count} ${count === 1 ? 'Tour' : 'Touren'}</h2>
-        <button type="button" class="tr-sort" data-act="sort" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="Sortierung: ${esc(sortLabel)}">${esc(sortLabel)}${Icons.ui('down', 14)}</button></div>
-      ${running ? `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done + pr.failed}"><i style="width:${pr.total ? Math.round(((pr.done + pr.failed) / pr.total) * 100) : 4}%"></i></div>` : ''}`;
-    if (html !== lastTop) { topEl.innerHTML = html; lastTop = html; menuEl = null; if (menuOpen) buildMenu(); }
-  }
-  function buildMenu() {
-    if (menuEl) menuEl.remove();
-    menuEl = U.h(`<div class="tr-menu" role="menu" aria-label="Sortierung">${TC.sorts.map((s) => `<button type="button" role="menuitemradio" aria-checked="${s.k === sortKey}" data-sort="${s.k}"><span>${esc(s.label)}</span>${Icons.ui('check', 18)}</button>`).join('')}</div>`);
-    topEl.appendChild(menuEl);
-    const b = U.$('.tr-sort', topEl);
-    if (b) menuEl.style.top = `${b.offsetTop + b.offsetHeight + 2}px`;
-  }
-  function setMenu(on) {
-    menuOpen = on;
-    const b = U.$('.tr-sort', topEl);
-    if (b) b.setAttribute('aria-expanded', String(on));
-    if (on) buildMenu(); else if (menuEl) { menuEl.remove(); menuEl = null; }
+    const n = Filter.activeCount(), running = isRunning(), pr = st.progress, pl = SearchOpts.place(), put = SearchOpts.put;
+    const label = pl ? pl.label : 'Wohin? Ort, Gipfel, Region';
+    put(sumEl, `<button type="button" class="sh-back tr-back" data-act="back" aria-label="Zurück">${Icons.ui('back', 20)}</button>
+      <button type="button" class="tr-where" data-act="wohin" aria-label="Suche ändern: ${esc(label)}">${Icons.ui('search', 16)}<span>${esc(label)}</span></button>
+      <button type="button" class="tr-filt${n ? ' on' : ''}" data-act="filter" aria-label="${n ? `Filter, ${n} aktiv` : 'Filter'}">${Icons.ui('filter', 18)}${n ? `<b>${n}</b>` : ''}</button>`);
+    opts.el.hidden = !pl; opts.render();
+    put(countEl, running && !count ? 'Suche …' : `${count} ${count === 1 ? 'Tour' : 'Touren'}`);
+    put(sortEl, `<span>${esc(TC.sorts.find((s) => s.k === sortKey).label)}</span>${Icons.ui('down', 14)}<select aria-label="Sortierung">${TC.sorts.map((s) => `<option value="${s.k}"${s.k === sortKey ? ' selected' : ''}>${esc(s.label)}</option>`).join('')}</select>`);
+    put(barEl, running ? `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done + pr.failed}"><i style="width:${pr.total ? Math.round(((pr.done + pr.failed) / pr.total) * 100) : 4}%"></i></div>` : '');
   }
 
   /* ── Liste ── */
@@ -225,15 +202,13 @@ const ViewTreffer = (() => {
   const reqKeyOf = (u) => (u && u.req ? JSON.stringify([u.req.mode, u.req.origin, u.req.goal, u.req.km, u.req.day]) : '');
 
   function onClick(e) {
-    const t = e.target.closest('[data-act], [data-id], [data-sort]');
-    if (menuOpen && !(t && t.dataset.sort)) { if (!t || t.dataset.act !== 'sort') setMenu(false); }
+    const t = e.target.closest('[data-act], [data-id]');
     if (!t) return;
-    if (t.dataset.sort) { sortKey = t.dataset.sort; U.store.set(TC.store, sortKey); setMenu(false); lastTop = ''; render(); return; }
     if (t.dataset.id) { open(t.dataset.id); return; }
     switch (t.dataset.act) {
-      case 'wohin': Sheet.open('wohin', { focus: false }); break;
+      case 'wohin': Sheet.open('wohin', { focus: true }); break;
       case 'filter': Sheet.open('filter'); break;
-      case 'sort': setMenu(!menuOpen); break;
+      case 'back': Sheet.back(); break;
       case 'ex': openEx = !openEx; render(); break;
       case 'retry': Search.retry(); break;
     }
@@ -241,22 +216,22 @@ const ViewTreffer = (() => {
 
   function mount(el) {
     root = el;
-    el.innerHTML = '<div class="tr-top sh-head"></div><div class="page-body tr-list"></div>';
-    topEl = U.$('.tr-top', el); listEl = U.$('.tr-list', el);
+    el.innerHTML = '<div class="tr-top sh-head"><div class="tr-sum"></div><div class="tr-head"><h2 aria-live="polite"></h2><label class="tr-sort"></label></div><div class="tr-prog"></div></div><div class="page-body tr-list"></div>';
+    sumEl = U.$('.tr-sum', el); countEl = U.$('h2', el); sortEl = U.$('.tr-sort', el); barEl = U.$('.tr-prog', el); listEl = U.$('.tr-list', el);
+    opts = SearchOpts.create();
+    sumEl.after(opts.el);
+    sortEl.addEventListener('change', (e) => { sortKey = e.target.value; U.store.set(TC.store, sortKey); e.target.blur(); render(); });
     el.addEventListener('click', onClick);
-    document.addEventListener('pointerdown', (e) => { if (menuOpen && !e.target.closest('.tr-menu, .tr-sort')) setMenu(false); });
-    el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { e.stopPropagation(); setMenu(false); U.$('.tr-sort', topEl).focus(); } });
     U.bus.on('search:update', onUpdate);
-    U.bus.on('filter:changed', () => { if (visible) { lastTop = ''; render(); } });
+    U.bus.on('filter:changed', () => { if (visible) render(); });
     st = Search.state();
   }
   function show() {
     visible = true;
     st = Search.state(); snowCache = new Map();
-    setMenu(false);
     render(); drawMap();
   }
-  function hide() { visible = false; setMenu(false); clearMap(); }
+  function hide() { visible = false; clearMap(); }
 
   return { mount, show, hide, detent: 'half', grabber: true };
 })();

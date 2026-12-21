@@ -1,7 +1,7 @@
 /* ══════════════════════════ 90 · Start ══════════════════════════ */
 (() => {
   const root = document.documentElement;
-  // Eingebettet (z. B. in Obudir): Die umgebende App zeigt schon eine Kopfzeile, daher ohne eigene Wortmarke
+  // Eingebettet (z. B. in Obudir): Die umgebende App blendet ihre Kopfzeile aus, sobald der Planer bereit ist ('skitouren:ready')
   const embedded = window.self !== window.top;
   if (embedded) root.classList.add('embedded');
 
@@ -19,9 +19,9 @@
   if (darkMq.addEventListener) darkMq.addEventListener('change', applyTheme);
   try { if (embedded) new MutationObserver(applyTheme).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch { /* anderer Ursprung: nur Gerätethema */ }
 
-  /* ── Eingebettet: unterer Sicherheitsrand (Home-Leiste) von der App übernehmen; env() ist im iframe nicht überall belegt ── */
-  const hostSafeB = () => { try { return parseFloat(window.parent.document.documentElement.style.getPropertyValue('--sab-px')) || 0; } catch { return 0; } };
-  const syncSafe = () => root.style.setProperty('--host-sab', hostSafeB() + 'px');
+  /* ── Eingebettet: Sicherheitsränder (Statusleiste, Home-Leiste) von der App übernehmen; env() ist im iframe nicht überall belegt ── */
+  const hostPx = (name) => { try { return parseFloat(window.parent.document.documentElement.style.getPropertyValue(name)) || 0; } catch { return 0; } };
+  const syncSafe = () => { root.style.setProperty('--host-sab', hostPx('--sab-px') + 'px'); root.style.setProperty('--host-sat', hostPx('--sat-px') + 'px'); };
   if (embedded) { syncSafe(); window.addEventListener('resize', syncSafe); window.addEventListener('orientationchange', syncSafe); }
 
   // Farben aus CFG als CSS-Variablen (Gefahrenstufen, Risikozonen): styles.css enthält sie nicht doppelt
@@ -37,6 +37,7 @@
 
   /* ── Seiten des Sheets ── */
   Sheet.register('start', ViewStart);
+  Sheet.register('meine', ViewMeine);
   Sheet.register('wohin', ViewWohin);
   Sheet.register('filter', ViewFilter);
   Sheet.register('treffer', ViewTreffer);
@@ -60,6 +61,14 @@
   const lastPoint = U.store.get('point', null);
   if (lastPoint && Number.isFinite(lastPoint.lat)) U.bus.emit('point', lastPoint);
 
+  /* ── Runder Zurück-Knopf auf der Karte: ein Schritt zurück; auf der Startseite zurück in die App ── */
+  const btnBack = U.$('#btn-back');
+  U.bus.on('sheet:page', (name) => { btnBack.hidden = !embedded && name === 'start'; });
+  btnBack.addEventListener('click', () => {
+    if (root.classList.contains('fullmap')) U.$('#btn-full').click();
+    else if (!Sheet.back() && embedded) window.parent.postMessage({ type: 'skitouren:back' }, '*');
+  });
+
   U.$('#bulletin-chip').addEventListener('click', () => Sheet.open('lage'));
   // #hash der Startadresse (auch alte Reiternamen) → Seite
   const TAB = { lage: 'lage', vorort: 'vorort', wissen: 'info', info: 'info', touren: 'treffer', planen: 'route', start: 'start' };
@@ -71,6 +80,7 @@
   const first = Sheet.has(TAB[hash] || hash) ? TAB[hash] || hash : 'start';
   Sheet.open(first, {}, { replace: true });
   document.title = 'Skitourenplaner';
+  if (embedded) window.parent.postMessage({ type: 'skitouren:ready' }, '*');
 
   // Hintergrund: Messstationen und Wetterverlauf laden (Panels und Ebene nutzen den Cache); danach startet die Suche
   // den zuletzt gespeicherten Auftrag (Search.init), mit dem Kontext der Verhältnisse

@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.36)
+Inhalt dieses Ordners (Version 16.37)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -11,6 +11,14 @@ Inhalt dieses Ordners (Version 16.36)
   taeschhorn.webp          Bild im Himmel der Startseite: Täschhorn in 3D mit Höhenlinien (gehört neben index.html, seit Version 16.1)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
+
+Neu in Version 16.37
+- Tourenplaner fürs Handy: Die Karte reicht bis ganz oben, ein runder Knopf führt einen Schritt zurück (auf der Startseite zurück in die App).
+- Suche: Ort, Gipfel oder Region antippen zeigt sofort Touren. Umkreis, Tag und Schnee sind danach direkt über der Liste änderbar.
+- Startseite: «Route zeichnen», «Meine Touren» und «GPX öffnen» stehen gleich unter dem Suchfeld. «Meine Touren» ist eine eigene Seite.
+- Tour: feste Leiste unten mit Route, 3D, Speichern und Teilen. «Vor Ort prüfen» und GPX stehen am Ende unter «Mehr».
+- Route: Leiste mit Rückgängig, Wegpunkt, 3D und Fertig (früher «Übernehmen»). Beim Zeichnen bleibt mehr Karte sichtbar.
+- Trefferliste ruhiger: Name, Route und eine Zeile mit den wichtigsten Angaben.
 
 Neu in Version 16.36
 - Wettermodelle: Umschalter «Modelle / Ensemble». Ensemble: 114 Läufe von ICON-CH1-EPS, ICON-CH2-EPS, ECMWF-ENS und GEFS als Fächer (jeder 2. Lauf, 8 von 10 Läufen) und Wahrscheinlichkeiten je Tag (Frost, Niederschlag ab 1/10/30 mm, Wind, Böen ab 50/80/100 km/h, Bewölkung).
