@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.37 · 21.12.2026">
+<meta name="windsack-version" content="16.38 · 21.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -1050,6 +1050,8 @@ a { color: var(--accent); }
 .view.skt-on.skt-ready .vh, .view.skt-full .vh { display: none; }
 .view.skt-on.skt-ready .vbody, .view.skt-full .vbody { margin-top: 0; }
 .view.skt-full #sktwrap { inset: 0; }
+/* Streifen unter dem Planer (iOS zeichnet den iframe teils nicht bis zur Unterkante): gleiche Farbe wie dessen Blatt und Leiste */
+html:has(.view.skt-on:not([hidden])), .scr.view.skt-on, .view.skt-on #sktwrap, .view.skt-on #skt-frame { background: var(--surface); }
 
 /* ───────────────────────── Karte ───────────────────────── */
 .mapwrap { position: absolute; inset: 0; overflow: hidden; }
@@ -10090,7 +10092,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.37 · 21.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.38 · 21.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -25100,7 +25102,8 @@ ${wpts}
     // Sicherheitsränder (Statusleiste, Home-Leiste) in px: der eingebettete Tourenplaner übernimmt sie (env() ist im iframe nicht überall belegt)
     const pb = $('#safe-probe-b');
     document.documentElement.style.setProperty('--sat-px', top + 'px');
-    document.documentElement.style.setProperty('--sab-px', (pb ? pb.getBoundingClientRect().height : 0) + 'px');
+    // Meldet iOS das Fenster zu kurz, zeichnet es den Inhalt eines iframe nur bis dorthin: Dieser Streifen zählt für den Planer zum unteren Rand
+    document.documentElement.style.setProperty('--sab-px', Math.max(pb ? pb.getBoundingClientRect().height : 0, h - window.innerHeight) + 'px');
     // Bildschirmtastatur: Sie verkleinert nur den sichtbaren Ausschnitt → Höhe merken, damit offene Blätter darüber enden
     // Nur bei offener Eingabe zählt die Differenz als Tastatur: iOS 26 meldet nach dem Schliessen der Tastatur teils weiter
     // einen kleineren sichtbaren Ausschnitt – sonst endeten Blätter zu hoch und die App wirkte nach oben verschoben.

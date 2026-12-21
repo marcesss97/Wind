@@ -84,6 +84,8 @@ a, label, input, select, summary { -webkit-tap-highlight-color: transparent; }
 
 /* ══════════ Layout: Bühne = Karte vollflächig; Sheet und Bedienelemente schweben darüber (styles-sheet.css) ══════════ */
 .app { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--bg); padding-top: var(--sat); }
+:root.embedded, .embedded body, .embedded .app { background: var(--surface); }   /* wie Blatt und Leiste, falls iOS unten nicht bis zum Rand zeichnet */
+.embedded .app { position: absolute; }   /* im iframe kein fixed: iOS bemisst es an der zu kurzen Fensterhöhe */
 .stage { position: absolute; inset: 0; background: var(--bg); }
 .map { position: absolute; inset: 0; background: var(--bg); font-family: var(--font); }
 
