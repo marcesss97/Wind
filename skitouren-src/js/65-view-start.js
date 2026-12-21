@@ -1,95 +1,63 @@
 /* ══════════════════════════ 65 · Ansicht «Start» (Sheet-Seite) ══════════════════════════
-   Suchfeld, Chip-Reihe (Ausgangsort, Tag, Schnee, Filter), die besten Touren des Suchauftrags, «Meine Touren»,
-   Route zeichnen / GPX importieren, Hilfsmittel (Lage, Vor Ort, Wissen).
+   Suchfeld, drei Schnellaktionen (Zeichnen, Meine Touren, GPX; schon im kleinen Sheet sichtbar), dann die besten Touren der letzten Suche
+   mit den Suchoptionen (64) und zuletzt Lage, Vor Ort, Wissen. «Meine Touren» ist eine eigene Seite (ViewMeine, unten).
    Zeile: Risikokachel (Index R mit Ampel) links, Bedingungen 0–100 rechts (zwei getrennte Werte); Reihenfolge = Finder.compare.
-   Daten: U.bus 'search:update' {origin, goal, km, day, mode, results:[{id, name, total (Bedingungen), R, cls (Ampel), cond, aspect, travelMin, travelMode, ascM, level, excluded}], progress}
-   und U.store 'search' {mode, origin|goal {label, lat, lon, kind}, km, day}. Änderungen gehen als 'search:set' hinaus. */
+   Daten: U.bus 'search:update' {origin, goal, km, day, mode, results:[…], progress} und U.store 'search'. */
+const SavedTours = (() => {
+  const all = () => { const v = U.store.get('plan.saved', []); return (Array.isArray(v) ? v : Object.values(v || {})).filter((r) => r && (r.name || r.line)); };
+  function open(i) {
+    const r = all()[i];
+    if (!r) return;
+    if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff, ck: r.ck });
+    else Sheet.open('route', { saved: r.id ?? i });
+  }
+  return { all, open };
+})();
+
 const ViewStart = (() => {
-  const VC = CFG.views.start;                              // show, days, defaultDay, prefs, prefChip, source, modeLabel
-  const SHOW = VC.show, DAYS = VC.days, DEFAULT_DAY = VC.defaultDay, PREFS = VC.prefs, PREF_CHIP = VC.prefChip, SOURCE = VC.source;
-  const STORE = CFG.search.store.req;
+  const VC = CFG.views.start, SHOW = VC.show, DAYS = VC.days;
 
-  let root, chipsEl, listEl, update = null, searchState = null, autoHalfKey = null, fileInput;
+  let root, headEl, listEl, quickEl, opts, update = null, autoHalfKey = null, fileInput;
 
-  /* ── Zustand ── */
-  const stored = () => U.store.get(STORE, null);
-  const active = () => stored() || {};
-  const dayOf = () => { const d = (stored() || {}).day ?? (update && update.day); const n = typeof d === 'string' ? { heute: 0, morgen: 1, uebermorgen: 2 }[d] : d; return Number.isInteger(n) ? n : DEFAULT_DAY; };
-  const payload = (s, day) => (s.mode === 'goal' ? { goal: s.goal, km: s.km, day, mode: 'goal' } : { origin: s.origin, km: s.km, day, mode: 'radius' });
   const keyOf = (s) => JSON.stringify([s.mode, s.origin && [s.origin.lat, s.origin.lon], s.goal && [s.goal.lat, s.goal.lon], s.km, s.day]);
 
-  /* ── Chip-Reihe ── */
-  const chip = (cls, icon, text, act, aria) => `<button type="button" class="vchip${cls ? ' ' + cls : ''}" data-act="${act}"${aria ? ` aria-label="${U.esc(aria)}"` : ''}>${icon ? Icons.ui(icon, 14) : ''}${U.esc(text)}</button>`;
-  function renderChips() {
-    const s = stored() || {}, st = typeof Filter !== 'undefined' ? Filter.get() : { pref: 'egal' };
-    const day = DAYS[dayOf()] || DAYS[DEFAULT_DAY];
-    const goal = s.mode === 'goal' && s.goal;
-    const place = goal ? s.goal.label : s.origin ? `${s.origin.label}${s.km ? ` · ${s.km} km` : ''}` : 'Ausgangsort wählen';
-    const n = typeof Filter !== 'undefined' ? Filter.activeCount() : 0;
-    const left = chipsEl.scrollLeft;
-    chipsEl.innerHTML = chip('acc', 'navigate', place, 'origin', goal ? `Ziel: ${place}. Ändern` : `Ausgangsort: ${place}. Ändern`)
-      + chip('', '', day.chip, 'day', `Tag: ${day.chip}. Wechseln`)
-      + chip('', '', PREF_CHIP[st.pref] || PREF_CHIP.egal, 'pref', `Schneevorliebe: ${PREF_CHIP[st.pref] || PREF_CHIP.egal}. Wechseln`)
-      + chip('', 'filter', n ? `Filter ${n}` : 'Filter', 'filter', n ? `Filter, ${n} aktiv` : 'Filter');
-    chipsEl.scrollLeft = left;
-  }
+  /* ── Schnellaktionen ── */
+  const quick = (act, icon, label, badge) => `<button type="button" class="qk" data-act="${act}"><span class="qk-ic">${Icons.ui(icon, 22)}${badge ? `<i>${badge}</i>` : ''}</span><span>${U.esc(label)}</span></button>`;
+  const renderQuick = () => SearchOpts.put(quickEl, quick('draw', 'draw', 'Route zeichnen') + quick('meine', 'save', 'Meine Touren', SavedTours.all().length) + quick('gpx', 'import', 'GPX öffnen'));
 
   /* ── Trefferliste (beste 3) ── */
   const aspectText = (a) => (typeof a === 'number' ? U.fmt.aspect(a) : a ? (CFG.aspectDe[a] || String(a)) : '');
   function sub(r) {
     const travel = Number.isFinite(r.travelMin) ? `${U.fmt.dur(r.travelMin)} ${VC.modeLabel[r.travelMode === 'pt' ? 'pt' : 'car']}` : '';
     const asc = Number.isFinite(r.ascM) ? `${U.fmt.num(r.ascM)} Hm` : '';
-    return [r.cond && (CFG.cond.short[r.cond.type] || r.cond.label), aspectText(r.aspect), travel, asc].filter(Boolean).map((t) => t.replace(/ /g, '\u00a0')).join(' · ');   // Umbruch nur zwischen den Angaben
+    return [r.cond && (CFG.cond.short[r.cond.type] || r.cond.label), aspectText(r.aspect), asc, travel].filter(Boolean).map((t) => t.replace(/ /g, '\u00a0')).join(' · ');   // Umbruch nur zwischen den Angaben
   }
-  function tourRow(r) {
-    return `<button type="button" class="vrow" data-tour="${U.esc(r.id)}">
+  const tourRow = (r) => `<button type="button" class="vrow" data-tour="${U.esc(r.id)}">
       ${Blocks.riskTile(r.R, r.cls)}
       <span class="vtext"><b>${U.esc(r.name)}</b><span class="vsub2">${U.esc(sub(r))}</span></span>
       ${Blocks.condNum(r.total)}</button>`;
-  }
   function renderList() {
-    const s = stored() || {}, day = DAYS[dayOf()] || DAYS[DEFAULT_DAY];
-    const hasSearch = !!(s.origin || s.goal);
-    const all = update && Array.isArray(update.results) ? update.results.filter((r) => !r.excluded && r.total != null).sort(Finder.compare) : [];
+    const p = SearchOpts.place(), day = DAYS[SearchOpts.day()];
+    opts.el.hidden = !p;
+    if (!p) { SearchOpts.put(headEl, ''); SearchOpts.put(listEl, ''); return; }
+    opts.render();
+    const results = update && Array.isArray(update.results) ? update.results : [];
+    const all = results.filter((r) => !r.excluded && r.total != null).sort(Finder.compare), ex = results.filter((r) => r.excluded).length;
     const pr = update && update.progress, running = pr && pr.total > pr.done + (pr.failed || 0);
+    const count = update ? (running ? `${pr.done} von ${pr.total}` : `${all.length} ${all.length === 1 ? 'Tour' : 'Touren'}`) : 'Wird gesucht …';
+    SearchOpts.put(headEl, `<button type="button" class="st-h" data-act="all" aria-label="${U.esc(p.label)}: alle Touren"><h2>${U.esc(p.label)}</h2>${Icons.ui('next', 18)}</button><span aria-live="polite">${U.esc(count)}</span>`);
     let h = '';
-    if (!hasSearch) {
-      h = `<div class="vhead"><h2>Touren</h2></div><div class="vgroup"><div class="vempty">${Icons.ui('mountain', 28)}<b>Wähle ein Ziel, um Touren zu finden</b><span>Ort, Gipfel oder Region – dazu Umkreis und Tag.</span><button type="button" class="vchip acc" data-act="origin">${Icons.ui('search', 14)}Ziel wählen</button></div></div>`;
-    } else {
-      const count = update ? `${all.length} ${all.length === 1 ? 'Tour' : 'Touren'}${running ? ` · ${pr.done}/${pr.total}` : ''}` : 'Wird gesucht …';
-      h = `<div class="vhead"><h2>${U.esc(day.head)}</h2><span aria-live="polite">${U.esc(count)}</span></div>`;
-      if (running) h += `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><i style="width:${Math.round((pr.done / pr.total) * 100)}%"></i></div>`;
-      if (all.length) {
-        h += `<div class="vgroup">${all.slice(0, SHOW).map(tourRow).join('')}${all.length > SHOW ? `<button type="button" class="vrow link" data-act="all"><span>Alle ${all.length} Touren</span>${Icons.ui('next', 16, 'chev')}</button>` : ''}</div>`;
-      } else if (update && !running) {
-        h += `<div class="vgroup"><div class="vempty"><b>Keine Touren gefunden</b><span>Lockere die Parameter oder wähle einen grösseren Umkreis.</span></div></div>`;
-      } else {
-        h += `<div class="vgroup"><div class="vnote">Touren werden gesucht und ausgewertet …</div></div>`;
-      }
-    }
-    listEl.innerHTML = h;
+    if (running) h += `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><i style="width:${Math.round((pr.done / pr.total) * 100)}%"></i></div>`;
+    if (all.length) {
+      h += `<div class="vgroup">${all.slice(0, SHOW).map(tourRow).join('')}<button type="button" class="vrow link" data-act="all"><span>${all.length > SHOW ? `Alle ${all.length} Touren` : 'Liste und Karte'}</span>${Icons.ui('next', 16, 'chev')}</button></div>`;
+    } else if (update && !running && ex) {
+      h += `<div class="vgroup"><div class="vempty"><b>${ex} ${ex === 1 ? 'Tour' : 'Touren'} ausserhalb deiner Grenzen</b><span>${U.esc(day.head)} passt keine Tour zu deinem Filter.</span><button type="button" class="vchip acc" data-act="all">Ansehen</button></div></div>`;
+    } else if (update && !running) {
+      h += '<div class="vgroup"><div class="vempty"><b>Keine Touren gefunden</b><span>Wähle einen grösseren Umkreis oder einen anderen Ort.</span></div></div>';
+    } else h += '<div class="vgroup"><div class="vnote">Touren werden gesucht und ausgewertet …</div></div>';
+    SearchOpts.put(listEl, h);
   }
-
-  /* ── Meine Touren, Werkzeuge ── */
-  function savedRoutes() {
-    const v = U.store.get('plan.saved', []);
-    return (Array.isArray(v) ? v : Object.values(v || {})).filter((r) => r && (r.name || r.line));
-  }
-  // «3 von 5 beurteilt» aus dem Einzelhang-Check (Beurteilungen bleiben bei der gespeicherten Tour)
-  function ckText(r) {
-    const p = r.ck ? Check.progress(r.ck) : null;
-    return p && p.done ? `${p.done}${p.total != null ? ` von ${p.total}` : ''} beurteilt` : '';
-  }
-  function renderSaved() {
-    const list = savedRoutes();
-    const rows = list.map((r, i) => {
-      const t = `<span class="vic">${Icons.ui('draw', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc([SOURCE[r.source] || '', Array.isArray(r.line) ? `${r.line.length} Punkte` : '', ckText(r)].filter(Boolean).join(' · '))}</span></span>`;
-      return `<button type="button" class="vrow tight" data-saved="${i}">${t}${Icons.ui('next', 16, 'chev')}</button>`;
-    }).join('');
-    return `<div class="vhead"><h2>Meine Touren</h2>${list.length ? `<span>${list.length}</span>` : ''}</div>
-      <div class="vgroup">${rows || '<div class="vnote">Noch keine gespeicherten Touren. Zeichne eine Route oder importiere eine GPX-Datei.</div>'}</div>`;
-  }
-  const toolRow = (act, icon, title, subtitle, accent) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic${accent ? ' acc' : ''}">${Icons.ui(icon, 16)}</span><span class="vtext"><b>${U.esc(title)}</b><span>${U.esc(subtitle)}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
+  const toolRow = (act, icon, title, subtitle) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic">${Icons.ui(icon, 16)}</span><span class="vtext"><b>${U.esc(title)}</b><span>${U.esc(subtitle)}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
 
   /* ── Aktionen ── */
   function importGpx(file) {
@@ -104,52 +72,23 @@ const ViewStart = (() => {
     rd.onerror = () => MapView.toast('Die Datei konnte nicht gelesen werden', { error: true });
     rd.readAsText(file);
   }
-
-  function cycleDay() {
-    const s = stored() || {}, next = (dayOf() + 1) % DAYS.length;
-    const ns = { ...s, day: next };
-    U.store.set(STORE, ns);
-    renderChips(); renderList();
-    if (ns.origin || ns.goal) U.bus.emit('search:set', payload(ns, next));
-  }
-  function cyclePref() {
-    if (typeof Filter === 'undefined') return;
-    const cur = Filter.get().pref, next = PREFS[(PREFS.indexOf(cur) + 1) % PREFS.length];
-    Filter.setPref(next);
-  }
-
   function onClick(e) {
-    const t = e.target.closest('[data-tour], [data-act], [data-saved]');
+    const t = e.target.closest('[data-tour], [data-act]');
     if (!t) return;
-    if (t.dataset.tour) {
-      Sheet.open('detail', { id: t.dataset.tour });
-      return;
-    }
-    if (t.dataset.saved != null) { const r = savedRoutes()[+t.dataset.saved]; if (!r) return;
-      if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff, ck: r.ck });
-      else Sheet.open('route', { saved: r.id ?? +t.dataset.saved });
-      return; }
+    if (t.dataset.tour) { Sheet.open('detail', { id: t.dataset.tour }); return; }
     switch (t.dataset.act) {
-      case 'origin': Sheet.open('wohin', { focus: false }); break;
       case 'search': Sheet.open('wohin', { focus: true }); break;
-      case 'day': cycleDay(); break;
-      case 'pref': cyclePref(); break;
-      case 'filter': Sheet.open('filter'); break;
       case 'all': Sheet.open('treffer'); break;
       case 'draw': Sheet.open('route', { mode: 'draw' }); break;
       case 'gpx': fileInput.value = ''; fileInput.click(); break;
-      case 'lage': Sheet.open('lage'); break;
-      case 'vorort': Sheet.open('vorort'); break;
-      case 'info': Sheet.open('info'); break;
+      default: Sheet.open(t.dataset.act);                       // meine, lage, vorort, info
     }
   }
 
   /* ── Suchgebiet auf der Karte ── */
   function drawArea() {
-    const s = stored() || {};
-    if (s.mode === 'goal' && s.goal) MapView.showSearch(s.goal, 0);
-    else if (s.origin) MapView.showSearch(s.origin, s.km || 0);
-    else MapView.showSearch(null);
+    const s = SearchOpts.stored(), p = SearchOpts.place(s);
+    MapView.showSearch(p, p && s.mode !== 'goal' ? s.km || 0 : 0);
   }
 
   /* ── Seite ── */
@@ -158,35 +97,55 @@ const ViewStart = (() => {
     el.innerHTML = `<div class="page-body"><div class="pg">
       <h1 class="sr-only">Skitourenplaner</h1>
       <button type="button" class="vsearch" data-act="search" aria-label="Suchen: Wohin? Ort, Gipfel, Region">${Icons.ui('search', 18)}<span>Wohin? Ort, Gipfel, Region</span></button>
-      <div class="vchips" role="group" aria-label="Suchoptionen"></div>
-      <div class="vlistbox pg"></div>
-      <div class="pg vsaved"></div>
-      <div class="pg"><div class="vhead"><h2>Werkzeuge</h2></div><div class="vgroup">${toolRow('draw', 'draw', 'Route zeichnen', 'Eigene Linie auf der Karte setzen')}${toolRow('gpx', 'import', 'GPX importieren', 'Route aus einer Datei laden')}</div></div>
-      <div class="pg"><div class="vhead"><h2>Mehr</h2></div><div class="vgroup">${toolRow('lage', 'layers', 'Lage und Bulletin', 'Gefahrenstufe und Lawinenprobleme am Punkt')}${toolRow('vorort', 'target', 'Vor Ort', 'Beurteilung im Gelände nach dem Merkblatt')}${toolRow('info', 'book', 'Wissen und Methode', 'So rechnet der Planer, Quellen')}</div></div>
+      <div class="qks"></div>
+      <div class="pg st-tours"><div class="vhead"></div><div class="pg st-list"></div></div>
+      <div class="vgroup st-more">${toolRow('lage', 'layers', 'Lage und Bulletin', 'Gefahrenstufe und Lawinenprobleme')}${toolRow('vorort', 'target', 'Vor Ort', 'Hang im Gelände beurteilen')}${toolRow('info', 'book', 'Wissen und Methode', 'So rechnet der Planer, Quellen')}</div>
     </div></div>`;
-    chipsEl = U.$('.vchips', el); listEl = U.$('.vlistbox', el);
+    headEl = U.$('.st-tours .vhead', el); listEl = U.$('.st-list', el); quickEl = U.$('.qks', el);
+    opts = SearchOpts.create();
+    headEl.after(opts.el);
     fileInput = U.h('<input type="file" accept=".gpx,application/gpx+xml,.xml" hidden>');
     fileInput.addEventListener('change', () => { if (fileInput.files && fileInput.files[0]) importGpx(fileInput.files[0]); });
     el.appendChild(fileInput);
     el.addEventListener('click', onClick);
-    U.bus.on('filter:changed', renderChips);
     U.bus.on('search:update', (u) => {
       update = u;
-      if (u.origin || u.goal) { const s = { mode: u.mode, origin: u.origin, goal: u.goal, km: u.km, day: u.day }; U.store.set(STORE, { ...(stored() || {}), ...s }); }
-      renderChips(); renderList();
-      const k = keyOf(active());
-      if (u.results && u.results.length && Sheet.current === 'start' && Sheet.detent === 'peek' && autoHalfKey !== k) { autoHalfKey = k; Sheet.setDetent('half'); }
+      renderList();
+      const k = keyOf(SearchOpts.stored());
+      if (Sheet.current !== 'start') return;
+      if (u.results && u.results.length && Sheet.detent === 'peek' && autoHalfKey !== k) { autoHalfKey = k; Sheet.setDetent('half'); }
       drawArea();
     });
-    renderChips(); renderList(); U.$('.vsaved', el).innerHTML = renderSaved();
-    drawArea();
   }
-  function show() {
-    renderChips(); renderList();
-    U.$('.vsaved', root).innerHTML = renderSaved();
-    drawArea();
-  }
+  function show() { renderQuick(); renderList(); drawArea(); }
   const detent = () => (update && update.results && update.results.some((r) => !r.excluded) ? 'half' : 'peek');
 
   return { mount, show, detent, hide() {}, grabber: true };
+})();
+
+/* ── «Meine Touren»: gespeicherte Touren und Routen ── */
+const ViewMeine = (() => {
+  const SOURCE = CFG.views.start.source;
+  let bodyEl;
+  // «3 von 5 beurteilt» aus dem Einzelhang-Check (Beurteilungen bleiben bei der gespeicherten Tour)
+  function ckText(r) {
+    const p = r.ck ? Check.progress(r.ck) : null;
+    return p && p.done ? `${p.done}${p.total != null ? ` von ${p.total}` : ''} beurteilt` : '';
+  }
+  const sub = (r) => [Number.isFinite(r.upM) ? `${U.fmt.num(r.upM)} Hm` : '', Number.isFinite(r.distM) ? U.fmt.km(r.distM) : '', SOURCE[r.source] || '', ckText(r)].filter(Boolean).join(' · ');
+  function show() {
+    const list = SavedTours.all();
+    bodyEl.innerHTML = list.length
+      ? `<div class="vgroup">${list.map((r, i) => `<button type="button" class="vrow tight" data-saved="${i}"><span class="vic">${Icons.ui(r.source === 'sac' ? 'peak' : 'route', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc(sub(r))}</span></span>${Icons.ui('next', 16, 'chev')}</button>`).join('')}</div>`
+      : `<div class="vempty">${Icons.ui('save', 28)}<b>Noch keine Touren</b><span>Tippe bei einer Tour auf «Speichern» oder zeichne eine eigene Route.</span><button type="button" class="vchip acc" data-draw>${Icons.ui('draw', 14)}Route zeichnen</button></div>`;
+  }
+  function mount(el) {
+    bodyEl = Sheet.scaffold(el, { title: 'Meine Touren' }).body;
+    el.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-saved], [data-draw]');
+      if (!t) return;
+      if (t.dataset.saved != null) SavedTours.open(+t.dataset.saved); else Sheet.open('route', { mode: 'draw' });
+    });
+  }
+  return { mount, show, hide() {}, detent: 'half', grabber: true };
 })();

@@ -70,9 +70,9 @@
   color-scheme: dark;
 }
 
-/* Eingebettet in die App: Sie zeichnet Kopfzeile und Statusleiste selbst. Oben kein Rand; unten gibt die App ihren Wert weiter (90-main),
+/* Eingebettet in die App: Die Karte läuft bis unter die Statusleiste; die Ränder oben und unten gibt die App weiter (90-main),
    denn env() ist in einem iframe nicht in jedem Browser belegt. */
-:root.embedded { --sat: 0px; --sab: max(env(safe-area-inset-bottom, 0px), var(--host-sab, 0px)); }
+:root.embedded { --sat: max(env(safe-area-inset-top, 0px), var(--host-sat, 0px)); --sab: max(env(safe-area-inset-bottom, 0px), var(--host-sab, 0px)); }
 
 /* ══════════ Basis ══════════ */
 *, *::before, *::after { box-sizing: border-box; }
@@ -101,13 +101,19 @@ a, label, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .muted { color: var(--text-muted); }
 
 /* ══════════ Layout: Bühne = Karte vollflächig; Sheet und Bedienelemente schweben darüber (styles-sheet.css) ══════════ */
-.app { position: fixed; inset: 0; overflow: hidden; background: var(--bg); padding-top: var(--sat); }
+.app { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--bg); padding-top: var(--sat); }
 .stage { position: absolute; inset: 0; background: var(--bg); }
 .map { position: absolute; inset: 0; background: var(--bg); font-family: var(--font); }
 
 /* Schwebende Elemente über der Karte: links oben Bulletin-Chip und Messwerte-Karte, rechts oben Knopfgruppen */
 .float-tl { position: absolute; z-index: 1000; top: calc(12px + var(--sat)); left: calc(12px + var(--inset-l)); width: min(340px, calc(100% - 12px - 68px - var(--inset-l))); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
 .float-tl > * { pointer-events: auto; max-width: 100%; }
+.ft-row { display: flex; align-items: center; gap: 8px; }
+.ft-row .chip-bulletin { min-width: 0; }
+.btn-back { flex: none; width: 44px; height: 44px; padding: 0 2px 0 0; border: 0; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: var(--glass); color: var(--ink); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.btn-back:active { opacity: .6; }
+/* Statusleiste des iPhones ist weiss beschriftet: dunkler Verlauf über der hellen Karte */
+.embedded .stage::before { content: ""; position: absolute; z-index: 999; top: 0; left: 0; right: 0; height: calc(var(--sat) * 1.15); background: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .28) 70%, transparent); pointer-events: none; }
 .float-tr { position: absolute; z-index: 1000; top: calc(12px + var(--sat)); right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .fgroup { display: flex; flex-direction: column; width: 44px; background: var(--glass); border-radius: 12px; box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .fbtn { position: relative; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; border-radius: 12px; transition: background-color .12s; }
@@ -583,31 +589,18 @@ body.v3d-on { overflow: hidden; }
 /* ───────── Treffer ───────── */
 .sh-page .tr-top.sh-head { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-height: 0; padding: 0 16px 10px; }
 .tr-sum { display: flex; align-items: center; gap: 8px; }
-.tr-where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font-size: 14px; line-height: 20px; text-align: left; }
+.tr-where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 16px; line-height: 20px; text-align: left; }
 .tr-where .ui-ic { flex: none; color: var(--acc-ink); }
 .tr-where span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-filt { flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); }
+.tr-filt { flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); }
 .tr-filt b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--acc-ink); font-variant-numeric: tabular-nums; }
 .tr-where:active, .tr-filt:active { opacity: .7; }
 .tr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .tr-head h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
-.tr-sort { display: inline-flex; align-items: center; gap: 2px; height: 32px; margin: -4px -4px -4px 0; padding: 0 4px 0 8px; border: 0; background: transparent; color: var(--acc-ink); font-size: 14px; line-height: 20px; font-weight: 600; }
-.tr-sort:active { opacity: .5; }
-.tr-sort .ui-ic { transition: transform .2s var(--ease); }
-.tr-sort[aria-expanded="true"] .ui-ic { transform: rotate(180deg); }
-.tr-top .vbar { margin-top: -2px; }
-
-/* Pull-down-Menü (iOS-Kontextmenü) */
-.tr-menu { position: absolute; z-index: 6; right: 12px; min-width: 208px; padding: 4px; border-radius: 14px; background: var(--surface); box-shadow: 0 10px 32px rgba(0, 0, 0, .22), 0 0 0 .5px var(--hair-strong); transform-origin: top right; animation: tr-pop .16s var(--ease); }
-@keyframes tr-pop { from { opacity: 0; transform: scale(.92); } }
-.tr-menu button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 16px; line-height: 22px; text-align: left; }
-.tr-menu button { position: relative; }
-.tr-menu button + button::before { content: ''; position: absolute; top: 0; left: 12px; right: 12px; height: .5px; background: var(--hair); }
-.tr-menu button:active { background: var(--fill); }
-.tr-menu button .ui-ic { color: var(--acc-ink); opacity: 0; }
-.tr-menu button[aria-checked="true"] { font-weight: 600; }
-.tr-menu button[aria-checked="true"] .ui-ic { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .tr-menu { animation: none; } .tr-sort .ui-ic { transition: none; } }
+.tr-facts { font-size: 13px; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tr-sort { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 32px; margin: -4px -4px -4px 0; padding: 0 4px 0 8px; border: 0; background: transparent; color: var(--acc-ink); font-size: 14px; line-height: 20px; font-weight: 600; }
+.tr-prog:empty { display: none; }
+.sh-back.tr-back { min-width: 32px; padding: 0; margin: 0 -4px 0 -8px; }
 
 .tr-list.page-body, .dt-body.page-body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px var(--pb); }
 .tr-list > *, .dt-body > * { flex: none; }
@@ -619,17 +612,7 @@ button.tr-card:active { background: var(--fill); }
 .tr-row { display: flex; align-items: center; gap: 12px; }
 .tr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .tr-main b { font-size: 16px; line-height: 22px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-main > span.tr-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }   /* bis zu zwei Zeilen: Route · Region · Schwierigkeit */
 .tr-main > span { font-size: 13px; line-height: 18px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-lv { flex: none; width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--lc); color: var(--lt); font-size: 13px; line-height: 1; font-weight: 700; }
-.tr-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tr-tag, .tr-snow { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; font-size: 12px; line-height: 16px; }
-.tr-tag { padding: 2px 7px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair-strong); color: var(--ink); font-variant-numeric: tabular-nums; }
-.tr-tag .ui-ic { width: 13px; height: 13px; color: var(--muted); }
-.tr-snow { padding: 3px 7px; font-weight: 600; background: var(--sb, var(--fill)); color: var(--si, var(--ink-2)); }
-.tr-snow b { margin-left: 2px; padding-left: 6px; border-left: 1px solid currentColor; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tr-rdot { width: 8px; height: 8px; border-radius: 4px; flex: none; background: var(--nolevel); }
-.tr-rdot.r0 { background: var(--zone0); } .tr-rdot.r1 { background: var(--zone1); } .tr-rdot.r2 { background: var(--zone2); }
 .tr-why { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .tr-why .ui-ic { flex: none; margin-top: 1px; color: var(--warning); }
 .tr-why em { font-style: normal; color: var(--muted); }
@@ -637,8 +620,7 @@ button.tr-card:active { background: var(--fill); }
 .tr-card.sk .rk { background: none; }
 .tr-card.sk .tr-main i { display: block; height: 14px; width: 70%; }
 .tr-card.sk .tr-main i.s { width: 45%; height: 12px; }
-.tr-card.sk .tr-tags i { display: block; width: 56px; height: 22px; border-radius: 6px; min-height: 0; }
-
+.tr-card.sk 
 /* Ausgeschlossene */
 .tr-exsec { display: flex; flex-direction: column; margin-top: 4px; }
 .tr-exbtn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--ink-2); font-size: 15px; line-height: 20px; font-weight: 600; text-align: left; }
@@ -686,8 +668,8 @@ button.tr-card:active { background: var(--fill); }
 /* ───────── Detail ───────── */
 .sh-page .dt-head.sh-head { display: flex; align-items: flex-start; gap: 10px; min-height: 0; padding: 0 16px 10px; }
 .dt-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.dt-title h1 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.dt-title span { font-size: 14px; line-height: 20px; color: var(--muted); }
+.dt-title h1 { margin: 0; font-size: 20px; line-height: 25px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dt-title span { font-size: 13px; line-height: 18px; color: var(--muted); }
 .dt-close { flex: none; width: 32px; height: 32px; margin-top: 2px; padding: 0; border: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--fill); color: var(--ink-2); }
 .dt-close:active { opacity: .6; }
 @media (min-width: 900px) { .sh-page .dt-head.sh-head, .sh-page .tr-top.sh-head { padding-top: 14px; } }
@@ -696,7 +678,6 @@ button.tr-card:active { background: var(--fill); }
 .dt-body > [data-s]:empty { display: none; }
 .dt-body > [data-s]:has(> .vhead) { margin-top: 10px; }
 .dt-body > [data-s] > * { flex: none; }
-.dt-body > [data-s="actions-top"] { margin-top: 0; }
 .dt-skel { display: flex; flex-direction: column; gap: 10px; }
 .dt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .dt-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -711,14 +692,6 @@ button.tr-card:active { background: var(--fill); }
 .dt-tile.snow { background: var(--sb, var(--fill)); }
 .dt-tile.snow > span, .dt-tile.snow > b { color: var(--si, var(--ink)); }
 .dt-sched .dt-tile { background: var(--surface); }
-.dt-actions { display: flex; gap: 8px; }
-.dt-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 6px; border: 0; border-radius: 12px; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
-.dt-btn.pri { flex: 1.5; }
-.dt-btn.sq { flex: 0 0 auto; width: 60px; gap: 4px; padding: 0; }
-.dt-btn.pri { background: var(--acc); color: var(--on-acc); }
-.dt-btn.pri:active { background: var(--acc-press); }
-.dt-btn.soft { background: var(--acc-soft); color: var(--acc-ink); }
-.dt-btn.soft:active { opacity: .7; }
 .dt-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--group); }
 .dt-ch { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 18px; }
 .dt-ch b { font-weight: 700; }
@@ -792,12 +765,11 @@ button.tr-card:active { background: var(--fill); }
 .page-body.rt-body { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .rt-pane { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .rt-pane:empty { display: none; }
-.rt-why { order: 1; margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.rt-why { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
 .rt-why[hidden] { display: none; }
-.rt-warnp { order: 3; margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--warning); }
+.rt-warnp { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--warning); }
 .rt-warnp[hidden] { display: none; }
-.rt-actions { order: 2; flex: none; display: flex; gap: 8px; }
-.rt-more { order: 3; display: flex; flex-direction: column; gap: 10px; }
+.rt-more { display: flex; flex-direction: column; gap: 10px; }
 .rt-more[hidden] { display: none; }
 .rt-more .vlabel { margin: 6px 0 -4px; padding: 0 4px; }
 .rt-more .vnote { padding: 0 4px; }
@@ -818,22 +790,11 @@ button.tr-card:active { background: var(--fill); }
 .rt-tbl .d.better { color: var(--success); }
 .rt-tbl .d.worse { color: var(--warning); }
 @media (min-height: 800px) and (max-width: 899px) { .rt-tbl > * { padding-top: 5px; padding-bottom: 5px; } .rt-tbl > .h { padding-top: 8px; padding-bottom: 8px; } }
-@media (max-height: 839px) and (max-width: 899px) { .rt-why { order: 3; margin-top: 18px; } .rt-warnp { order: 3; } .rt-more { order: 4; } }
 
 /* Schalter «Spur mit Spitzkehren» */
 .rt-track { flex: none; }
 .rt-track[hidden] { display: none; }
 .rt-track .vrow { cursor: pointer; }
-
-/* Knöpfe (Entwurf: 44 px, Radius 12, weich + Primär) */
-.rt-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; font: 600 15px/20px var(--font); white-space: nowrap; }
-.rt-btn.soft { background: var(--acc-soft); color: var(--rt-soft-ink); }
-.rt-btn.soft[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
-.rt-btn.sq { flex: none; width: 64px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.rt-btn.pri { background: var(--acc); color: var(--on-acc); }
-.rt-btn:active:not(:disabled) { opacity: .8; }
-.rt-btn:disabled { opacity: .45; }
-.rt-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* Rechnen: Fortschritt */
 .rt-busy { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 6px; border-radius: 12px; background: var(--group); }
@@ -852,7 +813,10 @@ button.tr-card:active { background: var(--fill); }
 .rt-pane .callout.info { background: var(--group); }
 
 /* Zeichnen: Start und Ziel */
-.rt-pt.on { background: var(--acc-soft); }
+.rt-ask { display: flex; align-items: center; gap: 8px; }
+.rt-ask .vtext { margin-left: 4px; }
+.rt-ask .vtext b { font-size: 15px; line-height: 20px; }
+.rt-pane .rdot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; }
 .rt-find { display: flex; gap: 8px; align-items: center; }
 .rt-find .vsearch { flex: 1; }
 .rt-loc { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--acc-soft); color: var(--rt-soft-ink); display: flex; align-items: center; justify-content: center; }
@@ -981,8 +945,6 @@ button.vsearch:focus-visible { outline: 2px solid var(--acc); outline-offset: 2p
 .vbare { height: 44px; padding: 0 2px 0 4px; border: 0; background: transparent; color: var(--acc-ink); font-size: 16px; font-weight: 600; }
 .vbare:active { opacity: .5; }
 
-.vchips { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; -webkit-overflow-scrolling: touch; }
-.vchips::-webkit-scrollbar { display: none; }
 .vchip { flex: none; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--hair-strong); background: var(--surface); color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
 .vchip .ui-ic { width: 14px; height: 14px; }
 .vchip.acc { border: 0; background: var(--acc); color: var(--on-acc); font-weight: 600; }
@@ -1066,18 +1028,51 @@ input[type="range"].vrange:focus-visible::-webkit-slider-thumb { box-shadow: 0 0
 /* ══════════ Wohin ══════════ */
 .pg-wohin .wh-top { display: flex; align-items: center; gap: 10px; }
 .pg-wohin .wh-top .vsearch { flex: 1; }
-.pg-wohin .vlist { min-height: 0; }
-.pg-wohin .vlist[hidden] { display: none; }
-.wh-radius { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--group); }
-.wh-radius .rh { display: flex; justify-content: space-between; align-items: baseline; }
-.wh-radius .rh label { font-size: 15px; font-weight: 600; }
-.wh-radius .rh b { font-size: 15px; font-weight: 700; color: var(--acc-ink); font-variant-numeric: tabular-nums; }
-.wh-radius .rm { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-.wh-day { display: flex; flex-direction: column; gap: 8px; }
-.pg-wohin .vcta { margin-top: 4px; }
-.pg-wohin .wh-cta { flex: none; }
-.pg-wohin .vrow .vic { transition: none; }
+.pg-wohin .vlabel { margin: 4px 0 -4px 4px; }
 .page-body.wh-body { display: flex; flex-direction: column; }
+
+/* ══════════ Start: Schnellaktionen ══════════ */
+.qks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.qk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 68px; padding: 0 4px; border: 0; border-radius: 14px; background: var(--group); color: var(--ink); font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.qk:active { background: var(--fill); }
+.qk-ic { position: relative; color: var(--acc-ink); }
+.qk-ic i { position: absolute; left: 16px; top: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--acc); color: var(--on-acc); font: 600 11px/18px var(--font); text-align: center; }
+.st-tours:has(.vhead:empty) { display: none; }
+.st-tours .vhead h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-h { display: flex; align-items: center; gap: 2px; min-width: 0; min-height: 36px; margin: -4px 0; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.st-h .ui-ic { color: var(--muted); }
+.st-h:active { opacity: .5; }
+.st-tours .vhead { align-items: center; }
+.st-tours .vhead span { flex: none; }
+
+/* ══════════ Suchoptionen (64): Pull-down-Knöpfe, das <select> liegt unsichtbar darüber ══════════ */
+.ochips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ochip { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 18px; background: var(--fill); font-size: 14px; line-height: 20px; font-weight: 500; }
+.ochip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ochip .ui-ic { color: var(--muted); }
+.ochip select, .tr-sort select { position: absolute; inset: -4px 0; width: 100%; height: calc(100% + 8px); margin: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.ochip:has(select:focus-visible), .tr-sort:has(select:focus-visible) { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* ══════════ Feste Aktionsleiste (Sheet.bar): unten über dem Sheet, bei jeder Höhe erreichbar ══════════ */
+.has-bar { --bar-h: 58px; }
+.has-bar .page-body { --pb: calc(var(--bar-h) + 16px + var(--sab)); }
+.abar { position: absolute; z-index: 1150; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; height: calc(58px + var(--sab)); padding: 5px 12px var(--sab); background: var(--surface); border-top: .5px solid var(--hair-strong); }
+.kb-open .abar, .fullmap .abar { display: none; }
+.abtn { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--acc-ink); font: 500 11px/14px var(--font); white-space: nowrap; }
+.abtn .ui-ic { width: 22px; height: 22px; }
+.abtn:active:not(:disabled) { background: var(--fill); }
+.abtn:disabled { color: var(--muted); opacity: .45; }
+.abtn.on .ui-ic { fill: currentColor; }
+.abtn.pri, .abtn[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.abtn.pri { font-weight: 600; }
+@media (min-width: 900px) { .abar { left: 12px; right: auto; bottom: 12px; width: 400px; height: 58px; padding-bottom: 5px; border-radius: 0 0 22px 22px; } }
+
+.sheet.is-full ~ .toast { bottom: calc(var(--bar-h, 0px) + var(--sab) + 16px); }
+@media (min-width: 900px) { .sheet.is-full ~ .toast { bottom: 16px; } }
+
+/* Genau ein Zurück: unter dem vollen Sheet der runde Knopf auf der Karte, im vollen Sheet der Knopf in der Kopfzeile */
+.sheet:not(.is-full) .sh-back, .sheet-wide .sheet .sh-back, .sheet:not(.is-full) .dt-close, .sheet-wide .sheet .dt-close { visibility: hidden; }
+.sheet:not(.is-full) .tr-back, .sheet-wide .sheet .tr-back, .sheet:not(.is-full) .dt-close, .sheet-wide .sheet .dt-close { display: none; }
 
 /* ══════════ Parameter (Filter) ══════════ */
 .sh-page[data-page="filter"] { background: var(--page); }
@@ -1375,10 +1370,11 @@ path.tl-halo { fill: var(--acc); fill-opacity: .4; stroke: var(--acc); stroke-op
     <div id="map" class="map"></div>
 
     <div class="float-tl">
+      <div class="ft-row"><button id="btn-back" class="btn-back" type="button" aria-label="Zurück"><span data-ui="back" data-size="22"></span></button>
       <button id="bulletin-chip" class="chip-bulletin lv-0" type="button" hidden aria-label="Lawinenbulletin, Lage öffnen">
         <span class="cb-lv" aria-hidden="true">–</span>
         <span class="cb-text"><b class="cb-name"></b><span class="cb-sub"></span></span>
-      </button>
+      </button></div>
       <div id="winter" class="winter-card" hidden>
         <div class="legend-head">
           <div class="legend-text">
@@ -1420,12 +1416,11 @@ path.tl-halo { fill: var(--acc); fill-opacity: .4; stroke: var(--acc); stroke-op
     </div>
   </section>
 
-  <div id="attrib" class="attrib"></div>
-
   <div class="sheet" id="sheet" role="region" aria-label="Tourenplaner">
     <button class="sh-grab" id="sheet-grab" type="button" aria-label="Ansicht vergrössern"><span class="grabber"></span></button>
     <div class="sh-stack" id="sheet-stack"></div>
   </div>
+  <div id="attrib" class="attrib"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </div>
 <script type="module">
@@ -1709,7 +1704,7 @@ const CFG = (() => {
       solveDelayMs: 350,                 // Änderungen (Wegpunkt setzen/ziehen/entfernen) zusammenfassen, dann rechnen
       pressMs: 600, pressSlopPx: 8,      // langes Drücken auf einen Wegpunkt: Dauer, erlaubte Bewegung
       zTop: 1500,                        // Start/Ziel/Wegpunkte über den Schlüsselstellen
-      hitPx: 44,                         // Berührfläche der Karten-Marker
+      undoMax: 30, hitPx: 44,                         // Berührfläche der Karten-Marker
       fitMaxZoom: 15, flyZoom: 15,
       lineW: { opt: 4.5, sac: 3.5, prov: 2.5 }, casingExtra: 4,   // Linienstärken (px), Farben in CSS
       maxFind: 5, findDelayMs: 250, findMin: 2,                    // Ortssuche: Treffer, Verzögerung, Mindestlänge
@@ -1731,7 +1726,7 @@ const CFG = (() => {
 
     /* Sheet (Modul Sheet): Masse und Verhalten des Bottom-Sheets; Seitenpanel ab wideMin */
     sheet: {
-      peekH: 188, halfRatio: 0.5, halfMinExtra: 72, topGap: 12, wideMin: 900, wideW: 400, wideGap: 12,
+      peekH: 188, peekBody: 134, halfRatio: 0.5, halfMinExtra: 72, topGap: 12, wideMin: 900, wideW: 400, wideGap: 12,
       dur: 320, ease: 'cubic-bezier(.2,.8,.2,1)',
       dragStart: 6,         // px, ab denen eine Bewegung als Ziehen gilt
       flick: 0.5,           // px/ms: ab dieser Geschwindigkeit rastet das Sheet in Wischrichtung ein
@@ -1759,12 +1754,12 @@ const CFG = (() => {
         source: { draw: 'Gezeichnet', gpx: 'GPX-Import', sac: 'SAC-Route' },
         modeLabel: { car: 'Auto', pt: 'ÖV' },
       },
+      opts: {                                                       // Suchoptionen (64): Umkreis-Stufen, Orte mit «Nur dieses Ziel», Kurzwort der Schneewahl
+        km: [10, 20, 30, 50, 80, 120], goalKinds: ['gipfel', 'pass'], pref: { egal: 'Schnee', pulver: 'Pulver', firn: 'Firn' },
+      },
       wohin: {
-        kmMin: 5, kmMax: 150, kmStep: 5,                            // Umkreis-Regler
-        debounceMs: 250, recentMax: 4, minQ: 2, maxPlaces: 4, maxRegions: 2,
-        modes: [{ v: 'radius', label: 'Umkreis um Ort' }, { v: 'goal', label: 'Ziel direkt' }],
-        days: [{ v: 0, label: 'Heute' }, { v: 1, label: 'Morgen' }, { v: 2, label: 'Übermorgen' }],
-        kind: { gipfel: ['Gipfel', 'peak'], ort: ['Ort', 'place'], pass: ['Pass', 'peak'], sonst: ['Ziel', 'pin'], region: ['Region', null], standort: ['Standort', 'navigate'] },
+        debounceMs: 250, recentMax: 6, minQ: 2, maxPlaces: 4, maxRegions: 2,
+        kind: { gipfel: ['Gipfel', 'peak'], ort: ['Ort', 'pin'], pass: ['Pass', 'peak'], sonst: ['Ziel', 'pin'], region: ['Region', null], standort: ['Standort', 'navigate'] },
       },
       filter: {
         range: { asc: [0, 2500, 50], upTime: [60, 480, 15], travel: [15, 300, 15], newSnow: [0, 60, 5], tSnow: [-20, 0, 1], tAfter: [-10, 10, 1], wind: [10, 100, 5] },   // [min, max, Schritt]
@@ -5606,6 +5601,7 @@ const Icons = (() => {
     place: ['<path d="M3 20h18L12 5z"/>', 2],
     peak: ['<path d="M2 20l7-12 4 6 3-4 6 10z"/>', 0, true],
     pin: ['<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 2],
+    undo: ['<path d="M8 4L3.5 8.5 8 13M4 8.5h10a6 6 0 0 1 0 12h-4"/>', 2],
     check: ['<path d="M5 12.5l4.5 4.5L19 7"/>', 2.4],
     expand: ['<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', 2],
     collapse: ['<path d="M9 4v5H4M15 4v5h5M20 15h-5v5M9 20v-5H4"/>', 2],
@@ -6514,6 +6510,7 @@ const Sheet = (() => {
   const ORDER = SH.detents;
 
   const pages = new Map();         // name → {def, el}
+  const bars = new Map();          // name → feste Aktionsleiste der Seite
   let stack = [];                  // [{name, params, detent}]
   let app, sheet, stackEl, grab;
   let detent = 'peek', offset = 0, fullH = 0, viewH = 0, kb = 0, safeB = 0, wide = false, lock = null;
@@ -6524,7 +6521,9 @@ const Sheet = (() => {
   const dur = () => (reduce.matches ? 0 : SH.dur);
 
   /* ── Masse ── */
-  const visible = (d) => (d === 'full' ? fullH : d === 'half' ? Math.min(fullH, Math.max(Math.round(viewH * SH.halfRatio), SH.peekH + safeB + SH.halfMinExtra)) : Math.min(fullH, SH.peekH + safeB));
+  // kleines Sheet: mit Aktionsleiste (samt Home-Leiste) höher, damit Kopf und erste Zeile darüber frei bleiben
+  const peekNow = () => { const b = bars.get(sheet.dataset.page); return Math.max(SH.peekH + safeB, b ? SH.peekBody + b.offsetHeight : 0); };
+  const visible = (d) => (d === 'full' ? fullH : d === 'half' ? Math.min(fullH, Math.max(Math.round(viewH * SH.halfRatio), SH.peekH + safeB + SH.halfMinExtra)) : Math.min(fullH, peekNow()));
   const offsetOf = (d) => fullH - visible(d);
   const allowed = () => (lock ? [lock] : ORDER);
 
@@ -6536,6 +6535,7 @@ const Sheet = (() => {
     kb = embedded ? hostKb() : raw > SH.kbMin ? raw : 0;
     viewH = innerHeight - kb;
     const cs = getComputedStyle(app);
+    document.documentElement.classList.toggle('kb-open', kb > 0);
     safeB = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;   // Home-Leiste (env(safe-area-inset-bottom), siehe CSS)
     const safeT = parseFloat(cs.paddingTop) || 0;
     fullH = Math.round(viewH - SH.topGap - safeT);
@@ -6613,6 +6613,14 @@ const Sheet = (() => {
     b.onfinish = () => { anims = anims.filter((x) => x !== a && x !== b); a.cancel(); b.cancel(); done(); };
   }
 
+  /* Feste Aktionsleiste einer Seite: liegt am unteren Rand über dem Sheet und bleibt bei jeder Höhe sichtbar. → Element für die Knöpfe (.abtn) */
+  function bar(name, label) {
+    const el = U.h(`<div class="abar" role="toolbar" aria-label="${U.esc(label)}" hidden></div>`);
+    app.appendChild(el);
+    bars.set(name, el);
+    return el;
+  }
+
   function topPage() { const t = stack[stack.length - 1]; return t ? pages.get(t.name) : null; }
   function syncChrome(name) {
     const def = pages.get(name).def;
@@ -6620,6 +6628,8 @@ const Sheet = (() => {
     sheet.classList.toggle('no-grab', def.grabber === false);
     sheet.classList.toggle('grouped', !!def.grouped);
     sheet.dataset.page = name;
+    bars.forEach((b, k) => { b.hidden = k !== name; });
+    document.documentElement.classList.toggle('has-bar', bars.has(name));
     U.bus.emit('sheet:page', name);
   }
 
@@ -6816,7 +6826,7 @@ const Sheet = (() => {
     place(offsetOf(detent), false);
   }
 
-  return { init, register, has, open, back, setDetent, scaffold, get current() { return current(); }, get previous() { return stack.length > 1 ? stack[stack.length - 2].name : null; }, get detent() { return detent; }, get inset() { return inset; }, get wide() { return wide; } };
+  return { init, register, has, open, back, setDetent, scaffold, bar, get current() { return current(); }, get previous() { return stack.length > 1 ? stack[stack.length - 2].name : null; }, get detent() { return detent; }, get inset() { return inset; }, get wide() { return wide; } };
 })();
 
 /* ── 54-ui-blocks.js ── */
@@ -6848,7 +6858,7 @@ const Blocks = (() => {
   const riskTile = (R, cls, extra = '') => (CFG.risk[cls]
     ? `<span class="rk r${cls}${extra ? ' ' + extra : ''}" role="img" aria-label="Risiko ${Risk.rText(R)}, ${esc(CFG.risk[cls].name)}">${Risk.rText(R)}</span>`
     : `<span class="rk${extra ? ' ' + extra : ''}" role="img" aria-label="Risiko unbekannt">–</span>`);
-  const condNum = (total) => `<span class="cn" role="img" aria-label="Bedingungen ${Math.round(total)} von 100"><b>${Math.round(total)}</b><small>Bedingungen</small></span>`;
+  const condNum = (total, word = 'Bedingungen') => `<span class="cn" role="img" aria-label="Bedingungen ${Math.round(total)} von 100"><b>${Math.round(total)}</b><small>${esc(word || 'Bedingungen')}</small></span>`;
 
   // Kennzahl: Beschriftung (escaped) und Wert (html bzw. bei meta escaped)
   const stat = (label, valueHtml) => `<div class="meta-item"><div class="l">${esc(label)}</div><div class="v">${valueHtml}</div></div>`;
@@ -8002,99 +8012,119 @@ const PanelWissen = (() => {
   return { mount, show };
 })();
 
+/* ── 64-ui-searchopts.js ── */
+/* ══════════════════════════ 64 · Suchoptionen (Umkreis, Tag, Schnee) ══════════════════════════
+   Drei Pull-down-Knöpfe für Start (65) und Treffer (68). Auf jedem Knopf liegt ein unsichtbares <select>: Das Handy zeigt sein eigenes Auswahlmenü.
+   Änderungen gelten sofort: U.store 'search' und 'search:set' (Umkreis, Tag) bzw. Filter.setPref (Schnee).
+   «Nur dieses Ziel» gibt es bei Gipfeln und Pässen (mode 'goal'); sonst gilt der Umkreis um den Ort (mode 'radius'). */
+const SearchOpts = (() => {
+  const VC = CFG.views.start, OC = CFG.views.opts, STORE = CFG.search.store.req;
+
+  const stored = () => U.store.get(STORE, null) || {};
+  const place = (s = stored()) => (s.mode === 'goal' ? s.goal : s.origin) || null;
+  const isPeak = (p) => !!p && OC.goalKinds.includes(p.kind);
+  const day = () => { const d = stored().day; return Number.isInteger(d) && VC.days[d] ? d : VC.defaultDay; };
+
+  /* Suche starten: Ort mit Umkreis oder direkt das Ziel */
+  function search(p, { mode, km, day: d } = {}) {
+    const s = stored(), req = { mode: mode || s.mode || 'radius', km: km ?? (Number.isFinite(s.km) ? s.km : CFG.finder.kmDefault), day: d ?? day() };
+    req[req.mode === 'goal' ? 'goal' : 'origin'] = p;
+    U.store.set(STORE, req);
+    U.bus.emit('search:set', req);
+  }
+
+  const chip = (key, label, aria, options) => `<label class="ochip"><span>${U.esc(label)}</span>${Icons.ui('down', 14)}<select data-opt="${key}" aria-label="${U.esc(aria)}">${options.map(([v, t, on]) => `<option value="${v}"${on ? ' selected' : ''}>${U.esc(t)}</option>`).join('')}</select></label>`;
+  function html() {
+    const s = stored(), p = place(s), goal = s.mode === 'goal', pref = Filter.get().pref;
+    const kms = [...new Set([...OC.km, ...(goal || !Number.isFinite(s.km) ? [] : [s.km])])].sort((a, b) => a - b);
+    const kmOpts = [...(isPeak(p) || goal ? [['goal', 'Nur dieses Ziel', goal]] : []), ...kms.map((k) => [k, `Umkreis ${k} km`, !goal && k === s.km])];
+    return chip('km', goal ? 'Nur Ziel' : `${s.km ?? CFG.finder.kmDefault} km`, 'Umkreis', kmOpts)
+      + chip('day', VC.days[day()].chip, 'Tag', VC.days.map((d) => [d.k, d.chip, d.k === day()]))
+      + chip('pref', OC.pref[pref] || OC.pref.egal, 'Schnee', VC.prefs.map((k) => [k, VC.prefChip[k], k === pref]));
+  }
+  function change(key, v) {
+    const p = place();
+    if (key === 'pref') { Filter.setPref(v); return; }
+    if (!p) return;
+    if (key === 'day') search(p, { day: +v });
+    else if (v === 'goal') search(p, { mode: 'goal' });
+    else search(p, { mode: 'radius', km: +v });
+  }
+  // Nur bei Änderungen neu schreiben: ein offenes Auswahlmenü bliebe sonst nicht stehen, während die Suche läuft
+  function put(el, h) { if (el.__html !== h) { el.innerHTML = h; el.__html = h; } }
+  /* → {el, render}: Knopfreihe, die sich selbst bedient */
+  function create() {
+    const el = U.h('<div class="ochips" role="group" aria-label="Suchoptionen"></div>');
+    const render = () => put(el, html());
+    el.addEventListener('change', (e) => { const o = e.target.dataset.opt; if (o) { e.target.blur(); change(o, e.target.value); render(); } });
+    U.bus.on('filter:changed', render);
+    return { el, render };
+  }
+
+  return { create, put, search, stored, place, day, isPeak };
+})();
+
 /* ── 65-view-start.js ── */
 /* ══════════════════════════ 65 · Ansicht «Start» (Sheet-Seite) ══════════════════════════
-   Suchfeld, Chip-Reihe (Ausgangsort, Tag, Schnee, Filter), die besten Touren des Suchauftrags, «Meine Touren»,
-   Route zeichnen / GPX importieren, Hilfsmittel (Lage, Vor Ort, Wissen).
+   Suchfeld, drei Schnellaktionen (Zeichnen, Meine Touren, GPX; schon im kleinen Sheet sichtbar), dann die besten Touren der letzten Suche
+   mit den Suchoptionen (64) und zuletzt Lage, Vor Ort, Wissen. «Meine Touren» ist eine eigene Seite (ViewMeine, unten).
    Zeile: Risikokachel (Index R mit Ampel) links, Bedingungen 0–100 rechts (zwei getrennte Werte); Reihenfolge = Finder.compare.
-   Daten: U.bus 'search:update' {origin, goal, km, day, mode, results:[{id, name, total (Bedingungen), R, cls (Ampel), cond, aspect, travelMin, travelMode, ascM, level, excluded}], progress}
-   und U.store 'search' {mode, origin|goal {label, lat, lon, kind}, km, day}. Änderungen gehen als 'search:set' hinaus. */
+   Daten: U.bus 'search:update' {origin, goal, km, day, mode, results:[…], progress} und U.store 'search'. */
+const SavedTours = (() => {
+  const all = () => { const v = U.store.get('plan.saved', []); return (Array.isArray(v) ? v : Object.values(v || {})).filter((r) => r && (r.name || r.line)); };
+  function open(i) {
+    const r = all()[i];
+    if (!r) return;
+    if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff, ck: r.ck });
+    else Sheet.open('route', { saved: r.id ?? i });
+  }
+  return { all, open };
+})();
+
 const ViewStart = (() => {
-  const VC = CFG.views.start;                              // show, days, defaultDay, prefs, prefChip, source, modeLabel
-  const SHOW = VC.show, DAYS = VC.days, DEFAULT_DAY = VC.defaultDay, PREFS = VC.prefs, PREF_CHIP = VC.prefChip, SOURCE = VC.source;
-  const STORE = CFG.search.store.req;
+  const VC = CFG.views.start, SHOW = VC.show, DAYS = VC.days;
 
-  let root, chipsEl, listEl, update = null, searchState = null, autoHalfKey = null, fileInput;
+  let root, headEl, listEl, quickEl, opts, update = null, autoHalfKey = null, fileInput;
 
-  /* ── Zustand ── */
-  const stored = () => U.store.get(STORE, null);
-  const active = () => stored() || {};
-  const dayOf = () => { const d = (stored() || {}).day ?? (update && update.day); const n = typeof d === 'string' ? { heute: 0, morgen: 1, uebermorgen: 2 }[d] : d; return Number.isInteger(n) ? n : DEFAULT_DAY; };
-  const payload = (s, day) => (s.mode === 'goal' ? { goal: s.goal, km: s.km, day, mode: 'goal' } : { origin: s.origin, km: s.km, day, mode: 'radius' });
   const keyOf = (s) => JSON.stringify([s.mode, s.origin && [s.origin.lat, s.origin.lon], s.goal && [s.goal.lat, s.goal.lon], s.km, s.day]);
 
-  /* ── Chip-Reihe ── */
-  const chip = (cls, icon, text, act, aria) => `<button type="button" class="vchip${cls ? ' ' + cls : ''}" data-act="${act}"${aria ? ` aria-label="${U.esc(aria)}"` : ''}>${icon ? Icons.ui(icon, 14) : ''}${U.esc(text)}</button>`;
-  function renderChips() {
-    const s = stored() || {}, st = typeof Filter !== 'undefined' ? Filter.get() : { pref: 'egal' };
-    const day = DAYS[dayOf()] || DAYS[DEFAULT_DAY];
-    const goal = s.mode === 'goal' && s.goal;
-    const place = goal ? s.goal.label : s.origin ? `${s.origin.label}${s.km ? ` · ${s.km} km` : ''}` : 'Ausgangsort wählen';
-    const n = typeof Filter !== 'undefined' ? Filter.activeCount() : 0;
-    const left = chipsEl.scrollLeft;
-    chipsEl.innerHTML = chip('acc', 'navigate', place, 'origin', goal ? `Ziel: ${place}. Ändern` : `Ausgangsort: ${place}. Ändern`)
-      + chip('', '', day.chip, 'day', `Tag: ${day.chip}. Wechseln`)
-      + chip('', '', PREF_CHIP[st.pref] || PREF_CHIP.egal, 'pref', `Schneevorliebe: ${PREF_CHIP[st.pref] || PREF_CHIP.egal}. Wechseln`)
-      + chip('', 'filter', n ? `Filter ${n}` : 'Filter', 'filter', n ? `Filter, ${n} aktiv` : 'Filter');
-    chipsEl.scrollLeft = left;
-  }
+  /* ── Schnellaktionen ── */
+  const quick = (act, icon, label, badge) => `<button type="button" class="qk" data-act="${act}"><span class="qk-ic">${Icons.ui(icon, 22)}${badge ? `<i>${badge}</i>` : ''}</span><span>${U.esc(label)}</span></button>`;
+  const renderQuick = () => SearchOpts.put(quickEl, quick('draw', 'draw', 'Route zeichnen') + quick('meine', 'save', 'Meine Touren', SavedTours.all().length) + quick('gpx', 'import', 'GPX öffnen'));
 
   /* ── Trefferliste (beste 3) ── */
   const aspectText = (a) => (typeof a === 'number' ? U.fmt.aspect(a) : a ? (CFG.aspectDe[a] || String(a)) : '');
   function sub(r) {
     const travel = Number.isFinite(r.travelMin) ? `${U.fmt.dur(r.travelMin)} ${VC.modeLabel[r.travelMode === 'pt' ? 'pt' : 'car']}` : '';
     const asc = Number.isFinite(r.ascM) ? `${U.fmt.num(r.ascM)} Hm` : '';
-    return [r.cond && (CFG.cond.short[r.cond.type] || r.cond.label), aspectText(r.aspect), travel, asc].filter(Boolean).map((t) => t.replace(/ /g, '\u00a0')).join(' · ');   // Umbruch nur zwischen den Angaben
+    return [r.cond && (CFG.cond.short[r.cond.type] || r.cond.label), aspectText(r.aspect), asc, travel].filter(Boolean).map((t) => t.replace(/ /g, '\u00a0')).join(' · ');   // Umbruch nur zwischen den Angaben
   }
-  function tourRow(r) {
-    return `<button type="button" class="vrow" data-tour="${U.esc(r.id)}">
+  const tourRow = (r) => `<button type="button" class="vrow" data-tour="${U.esc(r.id)}">
       ${Blocks.riskTile(r.R, r.cls)}
       <span class="vtext"><b>${U.esc(r.name)}</b><span class="vsub2">${U.esc(sub(r))}</span></span>
       ${Blocks.condNum(r.total)}</button>`;
-  }
   function renderList() {
-    const s = stored() || {}, day = DAYS[dayOf()] || DAYS[DEFAULT_DAY];
-    const hasSearch = !!(s.origin || s.goal);
-    const all = update && Array.isArray(update.results) ? update.results.filter((r) => !r.excluded && r.total != null).sort(Finder.compare) : [];
+    const p = SearchOpts.place(), day = DAYS[SearchOpts.day()];
+    opts.el.hidden = !p;
+    if (!p) { SearchOpts.put(headEl, ''); SearchOpts.put(listEl, ''); return; }
+    opts.render();
+    const results = update && Array.isArray(update.results) ? update.results : [];
+    const all = results.filter((r) => !r.excluded && r.total != null).sort(Finder.compare), ex = results.filter((r) => r.excluded).length;
     const pr = update && update.progress, running = pr && pr.total > pr.done + (pr.failed || 0);
+    const count = update ? (running ? `${pr.done} von ${pr.total}` : `${all.length} ${all.length === 1 ? 'Tour' : 'Touren'}`) : 'Wird gesucht …';
+    SearchOpts.put(headEl, `<button type="button" class="st-h" data-act="all" aria-label="${U.esc(p.label)}: alle Touren"><h2>${U.esc(p.label)}</h2>${Icons.ui('next', 18)}</button><span aria-live="polite">${U.esc(count)}</span>`);
     let h = '';
-    if (!hasSearch) {
-      h = `<div class="vhead"><h2>Touren</h2></div><div class="vgroup"><div class="vempty">${Icons.ui('mountain', 28)}<b>Wähle ein Ziel, um Touren zu finden</b><span>Ort, Gipfel oder Region – dazu Umkreis und Tag.</span><button type="button" class="vchip acc" data-act="origin">${Icons.ui('search', 14)}Ziel wählen</button></div></div>`;
-    } else {
-      const count = update ? `${all.length} ${all.length === 1 ? 'Tour' : 'Touren'}${running ? ` · ${pr.done}/${pr.total}` : ''}` : 'Wird gesucht …';
-      h = `<div class="vhead"><h2>${U.esc(day.head)}</h2><span aria-live="polite">${U.esc(count)}</span></div>`;
-      if (running) h += `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><i style="width:${Math.round((pr.done / pr.total) * 100)}%"></i></div>`;
-      if (all.length) {
-        h += `<div class="vgroup">${all.slice(0, SHOW).map(tourRow).join('')}${all.length > SHOW ? `<button type="button" class="vrow link" data-act="all"><span>Alle ${all.length} Touren</span>${Icons.ui('next', 16, 'chev')}</button>` : ''}</div>`;
-      } else if (update && !running) {
-        h += `<div class="vgroup"><div class="vempty"><b>Keine Touren gefunden</b><span>Lockere die Parameter oder wähle einen grösseren Umkreis.</span></div></div>`;
-      } else {
-        h += `<div class="vgroup"><div class="vnote">Touren werden gesucht und ausgewertet …</div></div>`;
-      }
-    }
-    listEl.innerHTML = h;
+    if (running) h += `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><i style="width:${Math.round((pr.done / pr.total) * 100)}%"></i></div>`;
+    if (all.length) {
+      h += `<div class="vgroup">${all.slice(0, SHOW).map(tourRow).join('')}<button type="button" class="vrow link" data-act="all"><span>${all.length > SHOW ? `Alle ${all.length} Touren` : 'Liste und Karte'}</span>${Icons.ui('next', 16, 'chev')}</button></div>`;
+    } else if (update && !running && ex) {
+      h += `<div class="vgroup"><div class="vempty"><b>${ex} ${ex === 1 ? 'Tour' : 'Touren'} ausserhalb deiner Grenzen</b><span>${U.esc(day.head)} passt keine Tour zu deinem Filter.</span><button type="button" class="vchip acc" data-act="all">Ansehen</button></div></div>`;
+    } else if (update && !running) {
+      h += '<div class="vgroup"><div class="vempty"><b>Keine Touren gefunden</b><span>Wähle einen grösseren Umkreis oder einen anderen Ort.</span></div></div>';
+    } else h += '<div class="vgroup"><div class="vnote">Touren werden gesucht und ausgewertet …</div></div>';
+    SearchOpts.put(listEl, h);
   }
-
-  /* ── Meine Touren, Werkzeuge ── */
-  function savedRoutes() {
-    const v = U.store.get('plan.saved', []);
-    return (Array.isArray(v) ? v : Object.values(v || {})).filter((r) => r && (r.name || r.line));
-  }
-  // «3 von 5 beurteilt» aus dem Einzelhang-Check (Beurteilungen bleiben bei der gespeicherten Tour)
-  function ckText(r) {
-    const p = r.ck ? Check.progress(r.ck) : null;
-    return p && p.done ? `${p.done}${p.total != null ? ` von ${p.total}` : ''} beurteilt` : '';
-  }
-  function renderSaved() {
-    const list = savedRoutes();
-    const rows = list.map((r, i) => {
-      const t = `<span class="vic">${Icons.ui('draw', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc([SOURCE[r.source] || '', Array.isArray(r.line) ? `${r.line.length} Punkte` : '', ckText(r)].filter(Boolean).join(' · '))}</span></span>`;
-      return `<button type="button" class="vrow tight" data-saved="${i}">${t}${Icons.ui('next', 16, 'chev')}</button>`;
-    }).join('');
-    return `<div class="vhead"><h2>Meine Touren</h2>${list.length ? `<span>${list.length}</span>` : ''}</div>
-      <div class="vgroup">${rows || '<div class="vnote">Noch keine gespeicherten Touren. Zeichne eine Route oder importiere eine GPX-Datei.</div>'}</div>`;
-  }
-  const toolRow = (act, icon, title, subtitle, accent) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic${accent ? ' acc' : ''}">${Icons.ui(icon, 16)}</span><span class="vtext"><b>${U.esc(title)}</b><span>${U.esc(subtitle)}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
+  const toolRow = (act, icon, title, subtitle) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic">${Icons.ui(icon, 16)}</span><span class="vtext"><b>${U.esc(title)}</b><span>${U.esc(subtitle)}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
 
   /* ── Aktionen ── */
   function importGpx(file) {
@@ -8109,52 +8139,23 @@ const ViewStart = (() => {
     rd.onerror = () => MapView.toast('Die Datei konnte nicht gelesen werden', { error: true });
     rd.readAsText(file);
   }
-
-  function cycleDay() {
-    const s = stored() || {}, next = (dayOf() + 1) % DAYS.length;
-    const ns = { ...s, day: next };
-    U.store.set(STORE, ns);
-    renderChips(); renderList();
-    if (ns.origin || ns.goal) U.bus.emit('search:set', payload(ns, next));
-  }
-  function cyclePref() {
-    if (typeof Filter === 'undefined') return;
-    const cur = Filter.get().pref, next = PREFS[(PREFS.indexOf(cur) + 1) % PREFS.length];
-    Filter.setPref(next);
-  }
-
   function onClick(e) {
-    const t = e.target.closest('[data-tour], [data-act], [data-saved]');
+    const t = e.target.closest('[data-tour], [data-act]');
     if (!t) return;
-    if (t.dataset.tour) {
-      Sheet.open('detail', { id: t.dataset.tour });
-      return;
-    }
-    if (t.dataset.saved != null) { const r = savedRoutes()[+t.dataset.saved]; if (!r) return;
-      if (Array.isArray(r.line) && r.line.length > 1) Sheet.open('detail', { line: r.line, name: r.name, source: r.source, savedId: r.id, note: r.note, url: r.url, diff: r.diff, ck: r.ck });
-      else Sheet.open('route', { saved: r.id ?? +t.dataset.saved });
-      return; }
+    if (t.dataset.tour) { Sheet.open('detail', { id: t.dataset.tour }); return; }
     switch (t.dataset.act) {
-      case 'origin': Sheet.open('wohin', { focus: false }); break;
       case 'search': Sheet.open('wohin', { focus: true }); break;
-      case 'day': cycleDay(); break;
-      case 'pref': cyclePref(); break;
-      case 'filter': Sheet.open('filter'); break;
       case 'all': Sheet.open('treffer'); break;
       case 'draw': Sheet.open('route', { mode: 'draw' }); break;
       case 'gpx': fileInput.value = ''; fileInput.click(); break;
-      case 'lage': Sheet.open('lage'); break;
-      case 'vorort': Sheet.open('vorort'); break;
-      case 'info': Sheet.open('info'); break;
+      default: Sheet.open(t.dataset.act);                       // meine, lage, vorort, info
     }
   }
 
   /* ── Suchgebiet auf der Karte ── */
   function drawArea() {
-    const s = stored() || {};
-    if (s.mode === 'goal' && s.goal) MapView.showSearch(s.goal, 0);
-    else if (s.origin) MapView.showSearch(s.origin, s.km || 0);
-    else MapView.showSearch(null);
+    const s = SearchOpts.stored(), p = SearchOpts.place(s);
+    MapView.showSearch(p, p && s.mode !== 'goal' ? s.km || 0 : 0);
   }
 
   /* ── Seite ── */
@@ -8163,202 +8164,146 @@ const ViewStart = (() => {
     el.innerHTML = `<div class="page-body"><div class="pg">
       <h1 class="sr-only">Skitourenplaner</h1>
       <button type="button" class="vsearch" data-act="search" aria-label="Suchen: Wohin? Ort, Gipfel, Region">${Icons.ui('search', 18)}<span>Wohin? Ort, Gipfel, Region</span></button>
-      <div class="vchips" role="group" aria-label="Suchoptionen"></div>
-      <div class="vlistbox pg"></div>
-      <div class="pg vsaved"></div>
-      <div class="pg"><div class="vhead"><h2>Werkzeuge</h2></div><div class="vgroup">${toolRow('draw', 'draw', 'Route zeichnen', 'Eigene Linie auf der Karte setzen')}${toolRow('gpx', 'import', 'GPX importieren', 'Route aus einer Datei laden')}</div></div>
-      <div class="pg"><div class="vhead"><h2>Mehr</h2></div><div class="vgroup">${toolRow('lage', 'layers', 'Lage und Bulletin', 'Gefahrenstufe und Lawinenprobleme am Punkt')}${toolRow('vorort', 'target', 'Vor Ort', 'Beurteilung im Gelände nach dem Merkblatt')}${toolRow('info', 'book', 'Wissen und Methode', 'So rechnet der Planer, Quellen')}</div></div>
+      <div class="qks"></div>
+      <div class="pg st-tours"><div class="vhead"></div><div class="pg st-list"></div></div>
+      <div class="vgroup st-more">${toolRow('lage', 'layers', 'Lage und Bulletin', 'Gefahrenstufe und Lawinenprobleme')}${toolRow('vorort', 'target', 'Vor Ort', 'Hang im Gelände beurteilen')}${toolRow('info', 'book', 'Wissen und Methode', 'So rechnet der Planer, Quellen')}</div>
     </div></div>`;
-    chipsEl = U.$('.vchips', el); listEl = U.$('.vlistbox', el);
+    headEl = U.$('.st-tours .vhead', el); listEl = U.$('.st-list', el); quickEl = U.$('.qks', el);
+    opts = SearchOpts.create();
+    headEl.after(opts.el);
     fileInput = U.h('<input type="file" accept=".gpx,application/gpx+xml,.xml" hidden>');
     fileInput.addEventListener('change', () => { if (fileInput.files && fileInput.files[0]) importGpx(fileInput.files[0]); });
     el.appendChild(fileInput);
     el.addEventListener('click', onClick);
-    U.bus.on('filter:changed', renderChips);
     U.bus.on('search:update', (u) => {
       update = u;
-      if (u.origin || u.goal) { const s = { mode: u.mode, origin: u.origin, goal: u.goal, km: u.km, day: u.day }; U.store.set(STORE, { ...(stored() || {}), ...s }); }
-      renderChips(); renderList();
-      const k = keyOf(active());
-      if (u.results && u.results.length && Sheet.current === 'start' && Sheet.detent === 'peek' && autoHalfKey !== k) { autoHalfKey = k; Sheet.setDetent('half'); }
+      renderList();
+      const k = keyOf(SearchOpts.stored());
+      if (Sheet.current !== 'start') return;
+      if (u.results && u.results.length && Sheet.detent === 'peek' && autoHalfKey !== k) { autoHalfKey = k; Sheet.setDetent('half'); }
       drawArea();
     });
-    renderChips(); renderList(); U.$('.vsaved', el).innerHTML = renderSaved();
-    drawArea();
   }
-  function show() {
-    renderChips(); renderList();
-    U.$('.vsaved', root).innerHTML = renderSaved();
-    drawArea();
-  }
+  function show() { renderQuick(); renderList(); drawArea(); }
   const detent = () => (update && update.results && update.results.some((r) => !r.excluded) ? 'half' : 'peek');
 
   return { mount, show, detent, hide() {}, grabber: true };
 })();
 
+/* ── «Meine Touren»: gespeicherte Touren und Routen ── */
+const ViewMeine = (() => {
+  const SOURCE = CFG.views.start.source;
+  let bodyEl;
+  // «3 von 5 beurteilt» aus dem Einzelhang-Check (Beurteilungen bleiben bei der gespeicherten Tour)
+  function ckText(r) {
+    const p = r.ck ? Check.progress(r.ck) : null;
+    return p && p.done ? `${p.done}${p.total != null ? ` von ${p.total}` : ''} beurteilt` : '';
+  }
+  const sub = (r) => [Number.isFinite(r.upM) ? `${U.fmt.num(r.upM)} Hm` : '', Number.isFinite(r.distM) ? U.fmt.km(r.distM) : '', SOURCE[r.source] || '', ckText(r)].filter(Boolean).join(' · ');
+  function show() {
+    const list = SavedTours.all();
+    bodyEl.innerHTML = list.length
+      ? `<div class="vgroup">${list.map((r, i) => `<button type="button" class="vrow tight" data-saved="${i}"><span class="vic">${Icons.ui(r.source === 'sac' ? 'peak' : 'route', 16)}</span><span class="vtext"><b>${U.esc(r.name || 'Route')}</b><span>${U.esc(sub(r))}</span></span>${Icons.ui('next', 16, 'chev')}</button>`).join('')}</div>`
+      : `<div class="vempty">${Icons.ui('save', 28)}<b>Noch keine Touren</b><span>Tippe bei einer Tour auf «Speichern» oder zeichne eine eigene Route.</span><button type="button" class="vchip acc" data-draw>${Icons.ui('draw', 14)}Route zeichnen</button></div>`;
+  }
+  function mount(el) {
+    bodyEl = Sheet.scaffold(el, { title: 'Meine Touren' }).body;
+    el.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-saved], [data-draw]');
+      if (!t) return;
+      if (t.dataset.saved != null) SavedTours.open(+t.dataset.saved); else Sheet.open('route', { mode: 'draw' });
+    });
+  }
+  return { mount, show, hide() {}, detent: 'half', grabber: true };
+})();
+
 /* ── 66-view-wohin.js ── */
 /* ══════════════════════════ 66 · Ansicht «Wohin?» (Sheet-Seite, voll) ══════════════════════════
-   Suchfeld mit «Fertig», Segment «Umkreis um Ort | Ziel direkt», Trefferliste (Mein Standort, Orte und Gipfel aus Places.search,
-   Bulletin-Regionen aus Places.regions), Umkreis-Regler mit Kreis auf der Karte, Tag, «N Touren anzeigen».
-   Auswahl → 'search:set' {origin|goal:{label, lat, lon, kind}, km, day (0 heute, 1 morgen, 2 übermorgen), mode:'radius'|'goal'} und U.store 'search'. */
+   Suchfeld mit «Abbrechen» und Liste (Mein Standort, zuletzt gesuchte Orte; beim Tippen Orte, Gipfel und Bulletin-Regionen).
+   Antippen sucht sofort: Gipfel und Pässe als Ziel, alles andere im Umkreis. Umkreis und Tag bleiben und lassen sich in den Treffern ändern (64). */
 const ViewWohin = (() => {
-  const VW = CFG.views.wohin;                              // kmMin/kmMax/kmStep, debounceMs, recentMax, minQ, maxPlaces, maxRegions, modes, days, kind
-  const KM_MIN = VW.kmMin, KM_MAX = VW.kmMax, KM_STEP = VW.kmStep;
-  const { debounceMs: DEBOUNCE_MS, recentMax: RECENT_MAX, minQ: MIN_Q, maxPlaces: MAX_PLACES, maxRegions: MAX_REGIONS, modes: MODES, days: DAYS, kind: KIND } = VW;
-  const SC_STORE = CFG.search.store;
+  const { debounceMs: DEBOUNCE_MS, recentMax: RECENT_MAX, minQ: MIN_Q, maxPlaces: MAX_PLACES, maxRegions: MAX_REGIONS, kind: KIND } = CFG.views.wohin;
+  const RECENT = CFG.search.store.recent;
 
-  let root, input, listEl, ctaEl, statusEl, kmWrap, kmVal, kmRange, modeSeg, daySeg;
-  let sel = null, mode = 'radius', km = 30, day = 1, q = '', items = [], seq = 0, timer = 0, listOpen = false, update = null;
+  let input, listEl, statusEl, items = [], seq = 0, timer = 0;
 
-  const stored = () => U.store.get(SC_STORE.req, null) || {};
-  const recents = () => U.store.get(SC_STORE.recent, []);
+  const recents = () => U.store.get(RECENT, []);
   const pt = (p) => ({ label: p.label, lat: p.lat, lon: p.lon, kind: p.kind || 'ort' });
   const same = (a, b) => a && b && Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
 
   /* ── Liste ── */
   function rowHtml(it, i) {
+    const row = (icon, title, sub) => `<button type="button" class="vrow tight" data-i="${i}">${icon}<span class="vtext"><b>${U.esc(title)}</b><span>${U.esc(sub)}</span></span></button>`;
     if (it.kind === 'region') {
       const lv = it.level || 0;
-      return `<button type="button" class="vrow tight" data-i="${i}"><span class="vic lvsq lv-${lv}" aria-hidden="true">${lv || '–'}</span><span class="vtext"><b>${U.esc(it.label)}</b><span>Region${lv ? ` · ${U.esc(Icons.levelName(lv))}` : ''}</span></span></button>`;
+      return row(`<span class="vic lvsq lv-${lv}" aria-hidden="true">${lv || '–'}</span>`, it.label, `Region${lv ? ` · ${Icons.levelName(lv)}` : ''}`);
     }
-    if (it.kind === 'standort') {
-      return `<button type="button" class="vrow tight" data-i="${i}"><span class="vic acc">${Icons.ui('navigate', 16)}</span><span class="vtext"><b>Mein Standort</b><span>${U.esc(it.sub || 'Aktueller Standort')}</span></span></button>`;
-    }
+    if (it.kind === 'standort') return row(`<span class="vic acc">${Icons.ui('navigate', 16)}</span>`, 'Mein Standort', 'Touren in deiner Nähe');
     const k = KIND[it.kind] || KIND.sonst, pl = Places.parseLabel(it.label);
-    const sub = [k[0], pl.where, it.ele ? `${it.ele} m` : ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="vrow tight" data-i="${i}"><span class="vic">${Icons.ui(k[1], 16)}</span><span class="vtext"><b>${U.esc(pl.name)}</b><span>${U.esc(sub)}</span></span></button>`;
+    return row(`<span class="vic">${Icons.ui(k[1], 16)}</span>`, pl.name, [k[0], pl.where, it.ele ? `${it.ele} m` : ''].filter(Boolean).join(' · '));
   }
-  function renderList(message) {
-    listEl.hidden = !listOpen;
-    if (!listOpen) return;
-    const rows = items.map(rowHtml).join('');
-    listEl.innerHTML = rows ? `<div class="vgroup">${rows}</div>` : `<div class="vgroup"><div class="vnote">${U.esc(message || 'Keine Treffer')}</div></div>`;
-    statusEl.textContent = items.length ? `${items.length} Treffer` : message || 'Keine Treffer';
-  }
-  function baseItems() {
-    return [{ kind: 'standort' }, ...recents().map((r) => ({ ...r }))];
+  function render(message = '') {
+    const rows = items.map(rowHtml), n = items.findIndex((x) => x.kind !== 'standort');
+    const recent = input.value.trim().length < MIN_Q && n > 0;
+    listEl.innerHTML = (recent ? `<div class="vgroup">${rows.slice(0, n).join('')}</div><span class="vlabel">Zuletzt gesucht</span><div class="vgroup">${rows.slice(n).join('')}</div>` : rows.length ? `<div class="vgroup">${rows.join('')}</div>` : '')
+      + (message ? `<div class="vnote">${U.esc(message)}</div>` : '');
+    statusEl.textContent = message || `${items.length} Vorschläge`;
   }
   async function run() {
-    const my = ++seq;
-    const text = q.trim();
-    if (text.length < MIN_Q) { items = baseItems(); renderList(); return; }
-    renderList('Suche …');
-    items = [];
+    const my = ++seq, text = input.value.trim();
+    if (text.length < MIN_Q) { items = [{ kind: 'standort' }, ...recents()]; render(); return; }
+    if (!items.some((x) => x.kind !== 'standort')) render('Suche …');
     try {
-      const [places, regions] = await Promise.all([
-        Places.search(text),
-        typeof Places.regions === 'function' ? Places.regions(text).catch(() => []) : [],
-      ]);
+      const [places, regions] = await Promise.all([Places.search(text), Places.regions(text).catch(() => [])]);
       if (my !== seq) return;
       const named = places.filter((p) => p.kind !== 'sonst');           // Gebäude, Bahnen, Gewässer u. Ä. sind keine Tourenziele
-      items = [{ kind: 'standort' }, ...(named.length ? named : places).slice(0, MAX_PLACES), ...regions.slice(0, MAX_REGIONS)];
-      renderList('Keine Treffer');
-    } catch (e) { if (my === seq) { items = []; renderList(e.message || 'Suche nicht verfügbar'); } }
+      items = [...(named.length ? named : places).slice(0, MAX_PLACES), ...regions.slice(0, MAX_REGIONS)];
+      render(items.length ? '' : 'Keine Treffer');
+    } catch (e) { if (my === seq) { items = []; render(e.message || 'Suche nicht verfügbar'); } }
   }
-  const schedule = () => { clearTimeout(timer); timer = setTimeout(run, DEBOUNCE_MS); };
 
-  /* ── Auswahl ── */
-  function setSel(p) {
-    sel = p;
-    input.value = p ? p.label : '';
-    q = input.value;
-    preview(true);
-    sync();
-  }
+  /* ── Auswahl: sofort suchen ── */
   function pick(it) {
-    if (it.kind !== 'standort' && it.kind !== 'region') it = { ...it, label: Places.parseLabel(it.label).name || it.label };
-    if (it.kind === 'standort') {
-      if (it.lat != null) { setSel(pt({ ...it, label: 'Mein Standort', kind: 'standort' })); close(); return; }
-      MapView.locate((p) => { setSel(pt({ label: 'Mein Standort', lat: p.lat, lon: p.lon, kind: 'standort' })); close(); });
-      return;
-    }
-    setSel(pt(it));
-    close();
+    if (it.kind === 'standort') { input.blur(); MapView.locate((p) => go({ label: 'Mein Standort', lat: p.lat, lon: p.lon, kind: 'standort' })); return; }
+    go(pt(it.kind === 'region' ? it : { ...it, label: Places.parseLabel(it.label).name || it.label }));
   }
-  function close() { listOpen = false; input.blur(); renderList(); }
-  function preview(fit) { if (sel) MapView.showSearch(sel, mode === 'radius' ? km : 0, { fit }); }
-
-  /* ── Zustand der Bedienelemente ── */
-  const count = () => (update && Array.isArray(update.results) ? update.results.filter((r) => !r.excluded).length : null);
-  const matches = () => { const s = stored(); const cur = mode === 'goal' ? s.goal : s.origin; return !!(update && s.mode === mode && same(cur, sel) && (mode === 'goal' || s.km === km) && s.day === day); };
-  function sync() {
-    kmWrap.hidden = mode !== 'radius';
-    kmVal.textContent = `${km} km`;
-    const n = matches() ? count() : null;
-    ctaEl.textContent = n != null ? `${n} ${n === 1 ? 'Tour' : 'Touren'} anzeigen` : 'Touren suchen';
-    ctaEl.setAttribute('aria-disabled', String(!sel));
-  }
-
-  function commit() {
-    if (!sel) { input.focus(); return; }
-    const s = { mode, km, day, ...(mode === 'goal' ? { goal: sel } : { origin: sel }) };
-    U.store.set(SC_STORE.req, s);
-    const rec = [sel, ...recents().filter((r) => !same(r, sel))].filter((r) => r.kind !== 'standort').slice(0, RECENT_MAX);
-    U.store.set(SC_STORE.recent, rec);
-    U.bus.emit('search:set', mode === 'goal' ? { goal: sel, km, day, mode } : { origin: sel, km, day, mode });
-    MapView.showSearch(sel, mode === 'radius' ? km : 0, { fit: true });
-    Sheet.open('treffer', {}, { replace: true });
+  function go(p) {
+    input.blur();
+    if (p.kind !== 'standort') U.store.set(RECENT, [p, ...recents().filter((r) => !same(r, p))].slice(0, RECENT_MAX));
+    const mode = SearchOpts.isPeak(p) ? 'goal' : 'radius';
+    SearchOpts.search(p, { mode });
+    const s = SearchOpts.stored();
+    MapView.showSearch(p, mode === 'radius' ? s.km : 0, { fit: true });
+    if (Sheet.previous === 'treffer') Sheet.back(); else Sheet.open('treffer', {}, { replace: true });
   }
 
   /* ── Seite ── */
   function mount(el) {
-    root = el;
     el.innerHTML = `<div class="page-body wh-body"><div class="pg pg-wohin">
       <div class="wh-top">
         <label class="vsearch">${Icons.ui('search', 18)}<input type="search" enterkeyhint="search" inputmode="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wohin? Ort, Gipfel, Region" aria-label="Wohin? Ort, Gipfel, Region"></label>
-        <button type="button" class="vbare wh-done">Fertig</button>
+        <button type="button" class="vbare wh-cancel">Abbrechen</button>
       </div>
-      <div class="wh-mode"></div>
-      <div class="vlist" hidden></div>
-      <div class="wh-radius"><div class="rh"><label>Umkreis</label><b class="wh-km" aria-live="polite"></b></div><div class="wh-range"></div><div class="rm"><span>${KM_MIN} km</span><span>${KM_MAX} km</span></div></div>
-      <div class="wh-day"><span class="vlabel">Tag</span><div class="wh-dayseg"></div></div>
-      <button type="button" class="vcta wh-cta" aria-disabled="true">Touren suchen</button>
+      <div class="vlist pg"></div>
       <div class="sr-only" role="status" aria-live="polite"></div>
     </div></div>`;
-    input = U.$('input', el); listEl = U.$('.vlist', el); ctaEl = U.$('.wh-cta', el); statusEl = U.$('[role="status"]', el);
-    kmWrap = U.$('.wh-radius', el); kmVal = U.$('.wh-km', el);
-
-    modeSeg = Controls.segment({ label: 'Suchart', options: MODES, value: mode, cols: true, onChange: (v) => { mode = v; preview(false); sync(); } });
-    U.$('.wh-mode', el).appendChild(modeSeg.el);
-    kmRange = Controls.range({ min: KM_MIN, max: KM_MAX, step: KM_STEP, value: km, label: 'Umkreis in Kilometern', onInput: (v) => { km = v; kmVal.textContent = `${km} km`; preview(false); }, onChange: () => sync() });
-    U.$('.wh-range', el).appendChild(kmRange.el);
-    kmRange.input.id = Controls.id('km'); U.$('label', kmWrap).htmlFor = kmRange.input.id;
-    daySeg = Controls.segment({ label: 'Tag', options: DAYS, value: day, cols: true, onChange: (v) => { day = v; sync(); } });
-    U.$('.wh-dayseg', el).appendChild(daySeg.el);
-
-    input.addEventListener('input', () => { q = input.value; if (sel && q !== sel.label) sel = null; listOpen = true; sync(); schedule(); });
-    input.addEventListener('focus', () => { listOpen = true; if (!q.trim() || (sel && q === sel.label)) { items = baseItems(); } input.select(); renderList(); if (q.trim().length >= MIN_Q && !(sel && q === sel.label)) schedule(); });
+    input = U.$('input', el); listEl = U.$('.vlist', el); statusEl = U.$('[role="status"]', el);
+    input.addEventListener('input', () => { clearTimeout(timer); seq++; if (input.value.trim().length < MIN_Q) run(); else timer = setTimeout(run, DEBOUNCE_MS); });
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); if (items.length && listOpen) pick(items[0]); else close(); }
-      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const first = items.find((x) => x.kind !== 'standort');
+      if (first && input.value.trim().length >= MIN_Q) pick(first); else input.blur();
     });
     listEl.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b && items[+b.dataset.i]) pick(items[+b.dataset.i]); });
-    U.$('.wh-done', el).addEventListener('click', () => { if (sel) commit(); else if (!Sheet.back()) input.focus(); });
-    ctaEl.addEventListener('click', commit);
-    U.bus.on('search:update', (u) => { update = u; sync(); });
+    U.$('.wh-cancel', el).addEventListener('click', () => { input.blur(); Sheet.back(); });
   }
-
   function show(params = {}) {
-    const s = stored();
-    mode = s.mode === 'goal' ? 'goal' : 'radius';
-    km = Number.isFinite(s.km) ? U.clamp(s.km, KM_MIN, KM_MAX) : CFG.finder.kmDefault;
-    day = Number.isInteger(s.day) ? s.day : 1;
-    sel = (mode === 'goal' ? s.goal : s.origin) || s.origin || s.goal || null;
-    q = sel ? sel.label : '';
-    input.value = q;
-    modeSeg.set(mode); kmRange.set(km); daySeg.set(day);
-    listOpen = false; items = baseItems(); renderList();
-    sync();
-    // Fokus nur nach einer Nutzergeste (Tippen auf das Suchfeld der Startseite übergibt focus: true)
-    if (params.focus) input.focus({ preventScroll: true });
+    input.value = '';
+    run();
+    if (params.focus) input.focus({ preventScroll: true });              // nur nach einer Nutzergeste (iOS öffnet die Tastatur sonst nicht)
   }
-  function hide() {
-    clearTimeout(timer); seq++;
-    input.blur();
-    // Vorschau zurücknehmen: das gespeicherte Suchgebiet gilt wieder
-    const s = stored();
-    if (s.mode === 'goal' && s.goal) MapView.showSearch(s.goal, 0); else if (s.origin) MapView.showSearch(s.origin, s.km || 0); else MapView.showSearch(null);
-  }
+  function hide() { clearTimeout(timer); seq++; input.blur(); }
 
   return { mount, show, hide, detent: 'full' };
 })();
@@ -8612,19 +8557,19 @@ const ViewFilter = (() => {
 /* ══════════════════════════ 68 · Ansicht «Treffer» (Sheet-Seite, Detent half → full) ══════════════════════════
    Ergebnisliste der Tourensuche. Daten: U.bus 'search:update' (Zustand von Search.state(): req, home, status, errors, progress,
    results[], excluded, candidates, travelMode, regions[]).
-   Sheet: Zusammenfassungsleiste (Ort · km · Tag → wohin, Filter N → filter), Kopf «N Touren» mit Sortierung (Pull-down-Menü),
+   Sheet: Ort (→ wohin) und Filter, Suchoptionen Umkreis · Tag · Schnee (64), «N Touren» mit Sortierung (Auswahlmenü des Handys),
    Fortschrittsbalken, Karten je Tour, Abschnitt «N ausgeschlossen» (zugeklappt), Hinweise (alles ausgeschlossen, Fehler).
    Karte: Regionsflächen (Gefahrenstufenfarbe), Tour-Marker mit Risikoindex R (Ampelfarbe; ausgeschlossene grau und klein), Suchgebiet.
    Karte der Liste: Kachel = Risikoindex mit Ampel, daneben Bedingungen 0–100 (zwei getrennte Werte); Sortierung «Empfehlung» = Finder.compare.
    Marker antippen: Liste scrollt zur Karte der Tour und hebt sie hervor; zweites Antippen öffnet das Detail. Konstanten: CFG.views.treffer. */
 const ViewTreffer = (() => {
-  const TC = CFG.views.treffer, DAYS = CFG.views.start.days, MODE = CFG.views.start.modeLabel;
+  const TC = CFG.views.treffer, MODE = CFG.views.start.modeLabel;
   const esc = U.esc;
   const PIN = 'tr-pin-', HL = 'tr-hl';
 
-  let root, topEl, listEl, sumEl, headEl, barEl, menuEl;
-  let st = null, sortKey = U.store.get(TC.store, TC.sorts[0].k), openEx = false, selId = null, visible = false, menuOpen = false;
-  let lastHtml = '', lastTop = '', pins = new Map(), regionsSig = '', bulletin = null, fitKey = '', snowCache = new Map();
+  let root, listEl, sumEl, countEl, sortEl, barEl, opts;
+  let st = null, sortKey = U.store.get(TC.store, TC.sorts[0].k), openEx = false, selId = null, visible = false;
+  let lastHtml = '', pins = new Map(), regionsSig = '', bulletin = null, fitKey = '', snowCache = new Map();
   if (!TC.sorts.some((s) => s.k === sortKey)) sortKey = TC.sorts[0].k;
 
   const reqKey = () => (st && st.req ? JSON.stringify([st.req.mode, st.req.origin, st.req.goal, st.req.km, st.req.day]) : '');
@@ -8649,38 +8594,33 @@ const ViewTreffer = (() => {
   };
   const sortList = (list) => [...list].sort((a, b) => SORTERS[sortKey](a, b) || Finder.compare(a, b) || a.name.localeCompare(b.name, 'de'));
 
-  /* ── Karten ── */
-  function tags(e) {
-    const t = [];
-    if (e.cond) t.push(`<span class="tr-snow t-${esc(e.cond.type)}" aria-label="${esc(e.cond.label)}, Bedingungen ${Math.round(e.total)} von 100">${esc(e.cond.label)}<b>${Math.round(e.total)}</b></span>`);
-    if (sortKey === 'snow' && snowOf(e) != null) t.push(`<span class="tr-tag">${U.fmt.num(snowOf(e))} cm / ${TC.snowDays} T</span>`);
-    const asp = aspectText(e.aspect);
-    if (asp) t.push(`<span class="tr-tag">${esc(asp)}</span>`);
-    if (Number.isFinite(e.travelMin)) t.push(`<span class="tr-tag">${Icons.ui(e.travelMode === 'pt' ? 'pt' : 'car', 13)}${esc(MODE[e.travelMode === 'pt' ? 'pt' : 'car'])} ${esc(U.fmt.dur(e.travelMin))}</span>`);
-    if (Number.isFinite(e.ascM)) t.push(`<span class="tr-tag">${U.fmt.num(e.ascM)} Hm</span>`);
-    if (Number.isFinite(e.upMin)) t.push(`<span class="tr-tag">${esc(U.fmt.dur(e.upMin))}</span>`);
-    return t.join('');
-  }
-  // Anteil rotes Gelände als Marke (nur wenn vorhanden)
-  function riskTag(e) {
+  /* ── Karten: Name, Route, eine Zeile Fakten; links Risiko, rechts Bedingungen ── */
+  function facts(e) {
     const red = e.share ? Math.round(e.share[2] * 100) : 0;
-    return red >= 1 ? `<span class="tr-tag" title="Anteil der Strecke im roten Gelände"><i class="tr-rdot r2"></i>${red} % rot</span>` : '';
+    return [
+      e.level ? `Stufe ${e.level}` : '',
+      sortKey === 'snow' && snowOf(e) != null ? `${U.fmt.num(snowOf(e))} cm neu` : '',
+      aspectText(e.aspect),
+      Number.isFinite(e.ascM) ? `${U.fmt.num(e.ascM)} Hm` : '',
+      Number.isFinite(e.upMin) ? `${U.fmt.dur(e.upMin)} Aufstieg` : '',
+      Number.isFinite(e.travelMin) ? `${MODE[e.travelMode === 'pt' ? 'pt' : 'car']} ${U.fmt.dur(e.travelMin)}` : '',
+      red >= 1 ? `${red} % rot` : '',
+    ].filter(Boolean).map((t) => esc(t.replace(/ /g, '\u00a0'))).join(' · ');   // Umbruch nur zwischen den Angaben
   }
   function card(e) {
-    // zweite Zeile: Route (Ausgangsort, «Von Klosters Dorf über Schlappin») vor Region und Schwierigkeit – gleichnamige Touren bleiben so unterscheidbar
-    const sub = [e.routeName, e.region, e.diff].filter(Boolean).join(' · ');
+    // zweite Zeile: Route («Von Klosters Dorf über Schlappin»), sonst Region – gleichnamige Touren bleiben so unterscheidbar
+    const sub = [e.routeName || e.region, e.diff].filter(Boolean).join(' · ');
     const why = e.reasons && e.reasons.length ? `<span class="tr-why">${Icons.ui('warn', 14)}<span>${esc(e.reasons[0])}${e.reasons.length > 1 ? ` <em>+${e.reasons.length - 1}</em>` : ''}</span></span>` : '';
-    const lv = e.level ? `<span class="tr-lv lv-${e.level}" role="img" aria-label="Gefahrenstufe ${e.level}">${e.level}</span>` : '';
     return `<button type="button" class="tr-card${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}">
       <span class="tr-row">${Blocks.riskTile(e.R, e.cls)}
-        <span class="tr-main"><b>${esc(e.name)}</b>${sub ? `<span class="tr-sub">${esc(sub)}</span>` : ''}</span>${lv}</span>
-      <span class="tr-tags">${tags(e)}${riskTag(e)}</span>${why}</button>`;
+        <span class="tr-main"><b>${esc(e.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${Blocks.condNum(e.total, e.cond && (CFG.cond.short[e.cond.type] || e.cond.label))}</span>
+      <span class="tr-facts">${facts(e)}</span>${why}</button>`;
   }
   function exRow(e) {
     return `<button type="button" class="tr-ex${e.id === selId ? ' hl' : ''}" data-id="${esc(e.id)}">${Blocks.riskTile(e.R, e.cls, 'ex')}
       <span class="tr-main"><b>${esc(e.name)}</b><span class="tr-bad">${esc((e.reasons && e.reasons[0]) || 'Ausserhalb der Grenzen')}</span></span>${Icons.ui('next', 16, 'chev')}</button>`;
   }
-  const skeleton = () => `<div class="tr-card sk" aria-hidden="true"><span class="tr-row"><span class="rk skel"></span><span class="tr-main"><i class="skel"></i><i class="skel s"></i></span></span><span class="tr-tags"><i class="skel t"></i><i class="skel t"></i><i class="skel t"></i></span></div>`;
+  const skeleton = () => `<div class="tr-card sk" aria-hidden="true"><span class="tr-row"><span class="rk skel"></span><span class="tr-main"><i class="skel"></i><i class="skel s"></i></span></span><span class="tr-facts"><i class="skel"></i></span></div>`;
 
   /* ── Hinweise ── */
   function notes(done, fresh) {
@@ -8695,35 +8635,17 @@ const ViewTreffer = (() => {
     return out.join('');
   }
 
-  /* ── Kopf ── */
-  function whereText() {
-    const r = st && st.req;
-    if (!r) return 'Wohin? Ort, Gipfel, Region';
-    const day = (DAYS[r.day] || DAYS[1]).chip;
-    return r.mode === 'goal' && r.goal ? `${r.goal.label} · ${day}` : `${(r.origin && r.origin.label) || 'Ausgangsort'} · ${r.km} km · ${day}`;
-  }
+  /* ── Kopf: Ort und Filter, Suchoptionen (64), Anzahl mit Sortierung, Fortschritt ── */
   function renderTop(count) {
-    const n = Filter.activeCount(), sortLabel = TC.sorts.find((s) => s.k === sortKey).label;
-    const running = isRunning(), pr = st.progress;
-    const html = `<div class="tr-sum"><button type="button" class="tr-where" data-act="wohin" aria-label="Suche ändern: ${esc(whereText())}">${Icons.ui('navigate', 14)}<span>${esc(whereText())}</span></button>
-      <button type="button" class="tr-filt${n ? ' on' : ''}" data-act="filter" aria-label="${n ? `Filter, ${n} aktiv` : 'Filter'}">${Icons.ui('filter', 18)}${n ? `<b>${n}</b>` : ''}</button></div>
-      <div class="tr-head"><h2 aria-live="polite">${count} ${count === 1 ? 'Tour' : 'Touren'}</h2>
-        <button type="button" class="tr-sort" data-act="sort" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="Sortierung: ${esc(sortLabel)}">${esc(sortLabel)}${Icons.ui('down', 14)}</button></div>
-      ${running ? `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done + pr.failed}"><i style="width:${pr.total ? Math.round(((pr.done + pr.failed) / pr.total) * 100) : 4}%"></i></div>` : ''}`;
-    if (html !== lastTop) { topEl.innerHTML = html; lastTop = html; menuEl = null; if (menuOpen) buildMenu(); }
-  }
-  function buildMenu() {
-    if (menuEl) menuEl.remove();
-    menuEl = U.h(`<div class="tr-menu" role="menu" aria-label="Sortierung">${TC.sorts.map((s) => `<button type="button" role="menuitemradio" aria-checked="${s.k === sortKey}" data-sort="${s.k}"><span>${esc(s.label)}</span>${Icons.ui('check', 18)}</button>`).join('')}</div>`);
-    topEl.appendChild(menuEl);
-    const b = U.$('.tr-sort', topEl);
-    if (b) menuEl.style.top = `${b.offsetTop + b.offsetHeight + 2}px`;
-  }
-  function setMenu(on) {
-    menuOpen = on;
-    const b = U.$('.tr-sort', topEl);
-    if (b) b.setAttribute('aria-expanded', String(on));
-    if (on) buildMenu(); else if (menuEl) { menuEl.remove(); menuEl = null; }
+    const n = Filter.activeCount(), running = isRunning(), pr = st.progress, pl = SearchOpts.place(), put = SearchOpts.put;
+    const label = pl ? pl.label : 'Wohin? Ort, Gipfel, Region';
+    put(sumEl, `<button type="button" class="sh-back tr-back" data-act="back" aria-label="Zurück">${Icons.ui('back', 20)}</button>
+      <button type="button" class="tr-where" data-act="wohin" aria-label="Suche ändern: ${esc(label)}">${Icons.ui('search', 16)}<span>${esc(label)}</span></button>
+      <button type="button" class="tr-filt${n ? ' on' : ''}" data-act="filter" aria-label="${n ? `Filter, ${n} aktiv` : 'Filter'}">${Icons.ui('filter', 18)}${n ? `<b>${n}</b>` : ''}</button>`);
+    opts.el.hidden = !pl; opts.render();
+    put(countEl, running && !count ? 'Suche …' : `${count} ${count === 1 ? 'Tour' : 'Touren'}`);
+    put(sortEl, `<span>${esc(TC.sorts.find((s) => s.k === sortKey).label)}</span>${Icons.ui('down', 14)}<select aria-label="Sortierung">${TC.sorts.map((s) => `<option value="${s.k}"${s.k === sortKey ? ' selected' : ''}>${esc(s.label)}</option>`).join('')}</select>`);
+    put(barEl, running ? `<div class="vbar" role="progressbar" aria-label="Touren werden ausgewertet" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done + pr.failed}"><i style="width:${pr.total ? Math.round(((pr.done + pr.failed) / pr.total) * 100) : 4}%"></i></div>` : '');
   }
 
   /* ── Liste ── */
@@ -8836,15 +8758,13 @@ const ViewTreffer = (() => {
   const reqKeyOf = (u) => (u && u.req ? JSON.stringify([u.req.mode, u.req.origin, u.req.goal, u.req.km, u.req.day]) : '');
 
   function onClick(e) {
-    const t = e.target.closest('[data-act], [data-id], [data-sort]');
-    if (menuOpen && !(t && t.dataset.sort)) { if (!t || t.dataset.act !== 'sort') setMenu(false); }
+    const t = e.target.closest('[data-act], [data-id]');
     if (!t) return;
-    if (t.dataset.sort) { sortKey = t.dataset.sort; U.store.set(TC.store, sortKey); setMenu(false); lastTop = ''; render(); return; }
     if (t.dataset.id) { open(t.dataset.id); return; }
     switch (t.dataset.act) {
-      case 'wohin': Sheet.open('wohin', { focus: false }); break;
+      case 'wohin': Sheet.open('wohin', { focus: true }); break;
       case 'filter': Sheet.open('filter'); break;
-      case 'sort': setMenu(!menuOpen); break;
+      case 'back': Sheet.back(); break;
       case 'ex': openEx = !openEx; render(); break;
       case 'retry': Search.retry(); break;
     }
@@ -8852,22 +8772,22 @@ const ViewTreffer = (() => {
 
   function mount(el) {
     root = el;
-    el.innerHTML = '<div class="tr-top sh-head"></div><div class="page-body tr-list"></div>';
-    topEl = U.$('.tr-top', el); listEl = U.$('.tr-list', el);
+    el.innerHTML = '<div class="tr-top sh-head"><div class="tr-sum"></div><div class="tr-head"><h2 aria-live="polite"></h2><label class="tr-sort"></label></div><div class="tr-prog"></div></div><div class="page-body tr-list"></div>';
+    sumEl = U.$('.tr-sum', el); countEl = U.$('h2', el); sortEl = U.$('.tr-sort', el); barEl = U.$('.tr-prog', el); listEl = U.$('.tr-list', el);
+    opts = SearchOpts.create();
+    sumEl.after(opts.el);
+    sortEl.addEventListener('change', (e) => { sortKey = e.target.value; U.store.set(TC.store, sortKey); e.target.blur(); render(); });
     el.addEventListener('click', onClick);
-    document.addEventListener('pointerdown', (e) => { if (menuOpen && !e.target.closest('.tr-menu, .tr-sort')) setMenu(false); });
-    el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { e.stopPropagation(); setMenu(false); U.$('.tr-sort', topEl).focus(); } });
     U.bus.on('search:update', onUpdate);
-    U.bus.on('filter:changed', () => { if (visible) { lastTop = ''; render(); } });
+    U.bus.on('filter:changed', () => { if (visible) render(); });
     st = Search.state();
   }
   function show() {
     visible = true;
     st = Search.state(); snowCache = new Map();
-    setMenu(false);
     render(); drawMap();
   }
-  function hide() { visible = false; setMenu(false); clearMap(); }
+  function hide() { visible = false; clearMap(); }
 
   return { mount, show, hide, detent: 'half', grabber: true };
 })();
@@ -8887,7 +8807,7 @@ const ViewDetail = (() => {
   const SAVED = 'plan.saved', PREFS = 'plan.prefs';
   const DASH = '–';
 
-  let root, headEl, bodyEl, prof = null;
+  let root, headEl, bodyEl, barEl, prof = null;
   let D = null, seq = 0, loadKey = '', visible = false, selRow = -1, schedSeq = 0, ctxCache = null, prefs = null;
 
   const q = (k) => U.$(`[data-s="${k}"]`, bodyEl);
@@ -8922,7 +8842,13 @@ const ViewDetail = (() => {
     const tile = (l, v) => `<span class="dt-tile"><span>${esc(l)}</span><b>${v}</b></span>`;
     return `<div class="dt-stats">${tile('Aufstieg', `${U.fmt.num(t.upM)}<small>Hm</small>`)}${tile('Zeit', esc(U.fmt.dur(t.upMin)))}${tile('Länge', esc(U.fmt.km(t.distM)))}${tile('Steilste', dash(steep, (v) => U.fmt.deg(v)))}</div>`;
   }
-  const actionsHtml = () => `<div class="dt-actions"><button type="button" class="dt-btn pri" data-act="route">${Icons.ui('route', 16)}Route optimieren</button>${Timeline.button3d('dt-btn soft sq')}<button type="button" class="dt-btn soft" data-act="vorort">Vor Ort prüfen</button></div>`;
+  /* Aktionsleiste unten (Sheet.bar): bei jeder Sheet-Höhe erreichbar */
+  function renderBar() {
+    const off = !D || !D.a || D.loading ? ' disabled' : '', on = !off && isSaved();
+    const b = (act, icon, label, cls = '') => `<button type="button" class="abtn${cls}" data-act="${act}"${off}>${Icons.ui(icon, 22)}<span>${label}</span></button>`;
+    barEl.innerHTML = b('route', 'route', 'Route') + Timeline.button3d('abtn') + b('save', 'save', on ? 'Gespeichert' : 'Speichern', on ? ' on' : '') + b('share', 'share', 'Teilen');
+    const b3 = U.$('[data-act="3d"]', barEl); if (b3) b3.disabled = !!off;
+  }
 
   /* ── Bewertung: Risikoindex (Ampel) und Bedingungen, getrennt ── */
   function riskHtml() {
@@ -9136,11 +9062,10 @@ const ViewDetail = (() => {
   const saved = () => { const v = U.store.get(SAVED, []); return Array.isArray(v) ? v : []; };
   const isSaved = () => !!D.meta.savedId && saved().some((x) => x.id === D.meta.savedId);
   function actionRows() {
-    const row = (act, icon, title, sub) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic${act === 'save' && isSaved() ? ' acc' : ''}">${icon}</span><span class="vtext"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${Icons.ui('next', 16, 'chev')}</button>`;
-    return `<div class="vhead"><h2>Aktionen</h2></div><div class="vgroup">
-      ${row('save', Icons.ui('save', 16), isSaved() ? 'Gespeichert' : 'Tour speichern', isSaved() ? 'Antippen entfernt sie aus «Meine Touren»' : 'In «Meine Touren» ablegen')}
+    const row = (act, icon, title, sub) => `<button type="button" class="vrow tight" data-act="${act}"><span class="vic">${icon}</span><span class="vtext"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${Icons.ui('next', 16, 'chev')}</button>`;
+    return `<div class="vhead"><h2>Mehr</h2></div><div class="vgroup">
+      ${row('vorort', Icons.ui('target', 16), 'Vor Ort prüfen', 'Steilsten Hang im Gelände beurteilen')}
       ${row('gpx', Icons.ui('import', 16), 'GPX exportieren', 'Track für Uhr oder Navigations-App')}
-      ${row('share', Icons.ui('share', 16), 'Teilen', 'Kennzahlen als Text senden')}
       ${D.meta.url ? `<a class="vrow tight" href="${esc(D.meta.url)}" target="_blank" rel="noopener"><span class="vic">${Icons.ui('link', 16)}</span><span class="vtext"><b>SAC-Beschreibung</b><span>Im Browser öffnen</span></span>${Icons.ui('next', 16, 'chev')}</a>` : ''}</div>
       <p class="dt-fine dt-disc">Planungshilfe. Sie ersetzt weder Ausbildung noch die Beurteilung vor Ort.</p>`;
   }
@@ -9155,7 +9080,7 @@ const ViewDetail = (() => {
       U.store.set(SAVED, [entry, ...list.filter((x) => x.id !== entry.id)].slice(0, DC.maxSaved));
       toast('Tour gespeichert');
     }
-    setS('actions', actionRows());
+    renderBar();
   }
   const exportGpx = () => CheckUI.exportGpx(ckSpec(), D.meta.name, D.a.samples);   // mit den Ergebnissen des Einzelhang-Checks als Wegpunkte
   async function share() {
@@ -9200,7 +9125,7 @@ const ViewDetail = (() => {
   }
 
   /* ── Aufbau ── */
-  const SECTIONS = ['stats', 'risk', 'actions-top', 'profile', 'plan', 'ck', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
+  const SECTIONS = ['stats', 'risk', 'profile', 'plan', 'ck', 'bulletin', 'cond', 'check', 'sched', 'stations', 'webcams', 'accidents', 'actions'];
   function skeletonBody() {
     return `<div class="dt-skel"><div class="dt-stats">${'<span class="dt-tile skel"></span>'.repeat(4)}</div><div class="skel" style="height:44px;border-radius:12px"></div><div class="skel" style="height:190px;border-radius:14px"></div><div class="skel" style="height:120px;border-radius:14px"></div></div>`;
   }
@@ -9208,13 +9133,14 @@ const ViewDetail = (() => {
     bodyEl.innerHTML = SECTIONS.map((k) => `<div data-s="${k}"></div>`).join('') ;
     D.ck = D.meta.ck || Check.tourKey({ id: D.meta.id, source: D.meta.source, line: D.a.line });   // Schlüssel der Beurteilungen
     buildPlan();
-    setS('stats', statsHtml()); setS('risk', riskHtml()); setS('actions-top', actionsHtml());
+    setS('stats', statsHtml()); setS('risk', riskHtml());
     setS('profile', profileHtml()); renderProfile();
     setS('plan', planFrame()); mountPlan(); renderCk();
     setS('bulletin', bulletinHtml());
     setS('cond', condHtml()); setS('check', checkHtml());
     setS('sched', schedFrame()); renderSchedule();
     setS('actions', actionRows());
+    renderBar();
     fillLater();
   }
   function failure(msg, params) {
@@ -9226,6 +9152,7 @@ const ViewDetail = (() => {
   const keyOf = (p) => (p.id ? `id:${p.id}` : `line:${(p.line || []).length}:${p.name}:${p.line && p.line[0] ? p.line[0].lat : ''}`);
   async function load(params) {
     const my = ++seq, key = keyOf(params);
+    D = null; renderBar();
     selRow = -1; prof = null; MapView.clear(M.focus); MapView.closePopup();
     CheckUI.Track.end();                                                   // Unterwegs gilt für eine Tour: eine andere Tour beendet es
     prefs = readPrefs();
@@ -9293,6 +9220,8 @@ const ViewDetail = (() => {
     el.innerHTML = '<div class="dt-head sh-head"></div><div class="page-body dt-body"></div>';
     headEl = U.$('.dt-head', el); bodyEl = U.$('.dt-body', el);
     el.addEventListener('click', onClick);
+    barEl = Sheet.bar('detail', 'Tour');
+    barEl.addEventListener('click', onClick);
     CheckUI.bind(el, ckSpec, { onTrack: renderCk });
     U.bus.on('check:track', () => { if (visible && D && D.tl) renderCk(); });
     // Filter geändert: Bewertung und Prüfung neu (die Suche rechnet ihre Liste selbst neu)
@@ -9322,12 +9251,12 @@ const ViewDetail = (() => {
    · show({id})      SAC-Route aus Search.result(id): Start = erster Punkt, Ziel = Gipfel (höchster Punkt); rechnet sofort Router.route.
    · show({mode:'draw'})   freier Planer: Start und Ziel auf der Karte antippen (oder Suche / Standort), dann optimieren.
    · show({mode:'import'}) Linie aus 'route:import' {name, line} (GPX der Startseite); show({saved}) gespeicherte Tour (U.store 'plan.saved').
-   Wegpunkte: «Wegpunkt setzen», nächster Kartenklick fügt ihn in den nächstliegenden Abschnitt ein; ziehbar, lange drücken/Rechtsklick
+   Aktionsleiste (Sheet.bar): Rückgängig (hist), Wegpunkt, 3D, Fertig. «Wegpunkt»: der nächste Kartenklick fügt ihn in den nächstliegenden Abschnitt ein; ziehbar, lange drücken/Rechtsklick
    (oder «Entfernen» in der Liste) löscht. Je Abschnitt (zwei aufeinanderfolgende Punkte) wird das Router-Ergebnis gemerkt; nach einer
    Änderung werden nur die betroffenen Abschnitte neu gerechnet (gedrosselt). Beide Linien werden mit Tour.analyze ausgewertet.
    Router.route liefert {line (Spur mit Spitzkehren), base (Linie ohne Spuranlage), turns:[{lat, lon, i}]}: die optimierte Linie ist die Spur, die Spitzkehren
    erscheinen als kleine Punkte (MapView.tour, ab CFG.timeline.turnZoom) und als Zeile «Spitzkehren» der Tabelle; Schalter «Spur mit Spitzkehren» (U.store
-   CFG.route.trackStore) → aus: Router.route(…, {track: false}). «Übernehmen» übergibt die Spur → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
+   CFG.route.trackStore) → aus: Router.route(…, {track: false}). «Fertig» übergibt die Spur → U.bus 'plan:open' {line, name}. Farben: styles-route.css (Karte: Klassen .rt-*); keine Farben im JS.
    Die gewählte Linie ist nach Zone gefärbt (MapView.tour) mit nummerierten Schlüsselstellen; die andere Linie liegt grau gestrichelt darunter.
    Unter dem Profil steht der Fahrplan der gewählten Linie (Timeline; bei der SAC-Linie mit «Alternative» der optimierten Route); «3D» → View3D.
    Konstanten: CFG.route, CFG.timeline; Wörter: CFG.labels. */
@@ -9340,7 +9269,7 @@ const ViewRoute = (() => {
   const MINUS = '−';
   const IDS = { start: 'rt-start', goal: 'rt-goal', via: 'rt-wp', tour: 'rt-tour', focus: 'rt-focus', hover: 'rt-hover' };
 
-  let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, actEl, moreEl, floatEl, seg, btnWp, btnOk;
+  let trackEl, btnTrack, warnEl, root, titleEl, subEl, paneEl, whyEl, moreEl, floatEl, seg, barEl, btnUndo, btnWp, btnOk;
   let mode = 'tour', key = '', session = 0, keepDraw = false;
   let refLabel = 'SAC', name = '', goalName = '';
   let refKey = null;                                // Schlüssel der Beurteilungen der Vergleichslinie (SAC-Tour bzw. gespeicherte Tour)
@@ -9357,6 +9286,7 @@ const ViewRoute = (() => {
   let seq = 0, ctrl = null, timer = 0, fitted = false;
   let lineGroup = null, drawn = [];                // Linien auf der Karte; ids der Marker
   let pendingImport = null, findSeq = 0, findTimer = 0;
+  let hist = [];                                    // Rückgängig: Stände von Start, Ziel und Wegpunkten
   let tl = null, prof = null, selRow = -1;           // Fahrplan der gewählten Linie, Profil, gewählte Zeile
 
   // GPX der Startseite kommt vor dem Öffnen der Seite (mount läuft erst beim Öffnen): schon beim Laden zuhören
@@ -9417,6 +9347,12 @@ const ViewRoute = (() => {
       h += `<span class="l" role="rowheader">${r.label}</span><span class="c" role="cell">${r.val(O)}${d ? `<em class="d ${d[0] < 0 ? 'better' : 'worse'}">${d[1]}</em>` : ''}</span>${S ? `<span class="c" role="cell">${r.val(S)}</span>` : ''}`;
     }
     return h + '</div>';
+  }
+
+  // Kennzahlen der gewählten Linie: schon im kleinen Sheet lesbar
+  function statsHtml() {
+    const m = metrics(shown() || opt.an), tile = (l, v) => `<span class="dt-tile"><span>${l}</span><b>${v}</b></span>`;
+    return `<div class="dt-stats">${tile('Aufstieg', `${U.fmt.num(m.upM)}<small>Hm</small>`)}${tile('Zeit', U.esc(U.fmt.dur(m.upMin)))}${tile('Länge', U.esc(U.fmt.km(m.distM)))}${tile('Risiko', m.cls == null ? '–' : `<i class="rdot r${m.cls}"></i> ${Risk.rText(m.r)}`)}</div>`;
   }
 
   /* Rot, das der Router nicht umgehen konnte (Router.route → forced, reason start|ziel|punkt|keine|umweg) */
@@ -9506,8 +9442,20 @@ const ViewRoute = (() => {
   }
   const dotHtml = (cls) => `<div class="rt-mk ${cls}"><i></i></div>`;
   const topHtml = '<div class="rt-mk rt-top"><svg viewBox="0 0 22 19" width="22" height="19" aria-hidden="true"><path d="M11 2 2 17h18z"/></svg></div>';
+  /* ── Rückgängig ── */
+  function remember() {
+    hist.push({ start: startPt && pt(startPt), goal: goalPt && pt(goalPt), vias: vias.map(pt), goalName, editIdx });
+    if (hist.length > RC.undoMax) hist.shift();
+  }
+  function undo() {
+    const h = hist.pop();
+    if (!h) return;
+    startPt = h.start; goalPt = h.goal; vias = h.vias; goalName = h.goalName; editIdx = h.editIdx; armed = false;
+    drawMarkers(); syncClick(); markDirty(0);
+  }
   function removeVia(v) {
     if (!vias.includes(v)) return;
+    remember();
     vias = vias.filter((x) => x !== v);
     drawMarkers(); markDirty();
   }
@@ -9525,7 +9473,7 @@ const ViewRoute = (() => {
   function drawMarkers() {
     clearMarkers();
     if (!active) return;
-    const size = [HIT_PX, HIT_PX], move = (p) => (c, final) => { if (final) { p.lat = c.lat; p.lon = c.lon; markDirty(); } };
+    const size = [HIT_PX, HIT_PX], move = (p) => (c, final) => { if (final) { remember(); p.lat = c.lat; p.lon = c.lon; markDirty(); } };
     if (startPt) { MapView.marker(IDS.start, startPt, dotHtml('rt-start'), { size, draggable: true, onMove: move(startPt) }).setZIndexOffset(Z_TOP); drawn.push(IDS.start); }
     if (goalPt) { MapView.marker(IDS.goal, goalPt, topHtml, { size, draggable: true, onMove: move(goalPt) }).setZIndexOffset(Z_TOP); drawn.push(IDS.goal); }
     vias.forEach((v, i) => {
@@ -9566,10 +9514,12 @@ const ViewRoute = (() => {
       const l = cache.get(segKey(pts[i], pts[i + 1])) || [pts[i], pts[i + 1]];
       for (const c of l) { const d = Math.hypot((c.lat - p.lat) * ky, (c.lon - p.lon) * kx); if (d < bd) { bd = d; best = i; } }
     }
+    remember();
     vias.splice(best, 0, p);
     drawMarkers(); markDirty();
   }
   function setPoint(p, label) {
+    remember();
     if (editIdx === 1) { goalPt = p; if (label) goalName = placeName(label); if (!startPt) editIdx = 0; }
     else { startPt = p; if (!goalPt) editIdx = 1; }
     drawMarkers(); syncClick();
@@ -9622,6 +9572,7 @@ const ViewRoute = (() => {
       if (my !== seq) return;
       [errKind, errMsg] = classify(e); errTitle = 'Keine Route';
       state = errKind === 'cancel' ? 'cancelled' : 'error'; opt = null;
+      if (Sheet.detent === 'peek') Sheet.setDetent('half');              // Meldung ganz zeigen
     }
     if (my === seq) { ctrl = null; render(); if (!fitted && state === 'ready') fitAll(); }
   }
@@ -9634,13 +9585,12 @@ const ViewRoute = (() => {
   const progText = () => `${prog.m > 1 ? `Abschnitt ${prog.k} von ${prog.m} · ` : ''}${Math.round(prog.f * 100)} %`;
 
   /* ── Darstellung ── */
-  const rowsPts = () => [['Start', startPt, 0], ['Ziel', goalPt, 1]].map(([t, p, i]) =>
-    `<button type="button" class="vrow tight rt-pt${editIdx === i && !(startPt && goalPt) ? ' on' : ''}" data-act="edit" data-i="${i}"><span class="vic${i ? '' : ' acc'}">${Icons.ui(i ? 'peak' : 'pin', 16)}</span><span class="vtext"><b>${t}</b><span>${p ? (i ? U.esc(goalName || 'Punkt auf der Karte') : 'Punkt auf der Karte') : 'Auf der Karte antippen'}</span></span></button>`).join('');
+  // Start und Ziel wählen: Aufforderung (im kleinen Sheet sichtbar) mit Standort und Suche; darunter das Suchfeld
   function setupHtml() {
     const lab = editIdx === 0 ? 'Start' : 'Ziel';
-    return `<div class="vgroup rt-pts">${rowsPts()}</div>
-      <div class="rt-find"><label class="vsearch">${Icons.ui('search', 18)}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${lab} suchen" aria-label="${lab} suchen"></label>
-        <button type="button" class="rt-loc" data-act="locate" aria-label="Mein Standort als ${lab}">${Icons.ui('navigate', 18)}</button></div>
+    return `<div class="rt-ask"><span class="vic acc">${Icons.ui(editIdx ? 'peak' : 'pin', 16)}</span><span class="vtext"><b>${lab} auf der Karte antippen</b><span>${editIdx ? 'Danach wird die Route berechnet' : 'Oder Standort bzw. Ort wählen'}</span></span>
+        <button type="button" class="rt-loc" data-act="locate" aria-label="Mein Standort als ${lab}">${Icons.ui('navigate', 18)}</button><button type="button" class="rt-loc" data-act="find" aria-label="${lab} suchen">${Icons.ui('search', 18)}</button></div>
+      <div class="rt-find"><label class="vsearch">${Icons.ui('search', 18)}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${lab} suchen" aria-label="${lab} suchen"></label></div>
       <div class="vgroup rt-res" hidden></div>`;
   }
   const busyHtml = (title) => `<div class="rt-busy" role="status"><div class="rt-bh"><b>${title}</b><span class="rt-prog">${progText()}</span></div>
@@ -9651,7 +9601,7 @@ const ViewRoute = (() => {
     if (state === 'idle' && mode === 'draw') { paneEl.innerHTML = setupHtml(); return; }
     if (state === 'loading') { paneEl.innerHTML = `<div class="rt-busy" role="status"><div class="rt-bh"><b>Route wird ausgewertet …</b></div><div class="rt-bar"><i class="ind"></i></div></div>`; return; }
     if (state === 'busy') { paneEl.innerHTML = busyHtml('Route wird berechnet …'); return; }
-    if (state === 'ready') { paneEl.innerHTML = tableHtml(); return; }
+    if (state === 'ready') { paneEl.innerHTML = statsHtml(); return; }
     if (state === 'cancelled') { paneEl.innerHTML = `${Blocks.callout('info', 'Berechnung abgebrochen', '<p>Die optimierte Route wurde nicht fertig berechnet.</p>')}<button type="button" class="vbare rt-retry" data-act="retry">Neu berechnen</button>`; return; }
     if (state === 'error') { paneEl.innerHTML = `${Blocks.callout('err', errTitle, `<p>${U.esc(errMsg)}</p>`)}${planned() && !/Zwischenpunkt|Wegpunkt setzen/.test(errMsg) ? '<button type="button" class="vbare rt-retry" data-act="retry">Erneut versuchen</button>' : ''}`; return; }
     paneEl.innerHTML = '';
@@ -9668,7 +9618,8 @@ const ViewRoute = (() => {
   }
   function syncArm() {
     btnWp.setAttribute('aria-pressed', String(armed));
-    btnWp.textContent = armed ? 'Auf Karte tippen …' : 'Wegpunkt setzen';
+    U.$('span', btnWp).textContent = armed ? 'Antippen …' : 'Wegpunkt';
+    btnUndo.disabled = !hist.length;
     btnWp.disabled = !planned();
   }
   function renderMore() {
@@ -9680,6 +9631,7 @@ const ViewRoute = (() => {
     const viaRows = vias.map((v, i) => `<div class="vrow tight"><span class="vic"><span class="rt-wpn">${i + 1}</span></span><span class="vtext"><b>Wegpunkt ${i + 1}</b><span>${U.fmt.num(v.lat, 4)}, ${U.fmt.num(v.lon, 4)}</span></span><button type="button" class="vbare" data-act="rmvia" data-i="${i}" aria-label="Wegpunkt ${i + 1} entfernen">Entfernen</button></div>`).join('');
     const t0 = tl.items[0].t;
     moreEl.innerHTML = `
+      <h3 class="vlabel">${ref ? 'Vergleich' : 'Details'}</h3>${tableHtml()}
       <h3 class="vlabel">Höhenprofil · ${isRef ? U.esc(refLabel) : 'Optimiert'}</h3><div class="rt-card"><div class="rt-prof"></div></div>
       <h3 class="vlabel">Fahrplan · Start ${U.fmt.time(t0)}</h3><div class="rt-card rt-plan">${Timeline.html(tl, selRow)}</div>
       <div class="rt-ck"></div>
@@ -9721,7 +9673,7 @@ const ViewRoute = (() => {
     root.dataset.state = state;
     plan(); renderPane(); renderWhy(); renderMore();
     btnOk.disabled = state !== 'ready';
-    const b3 = U.$('[data-act="3d"]', root); if (b3) b3.disabled = state !== 'ready';
+    const b3 = U.$('[data-act="3d"]', barEl); if (b3) b3.disabled = state !== 'ready';
     syncArm(); syncTrack();
     floatEl.hidden = !(active && ref);
     seg.set(view);
@@ -9732,7 +9684,7 @@ const ViewRoute = (() => {
   function reset() {
     abortRun(); seq++; clearTimeout(timer);
     cache.clear(); cacheT.clear(); cacheF.clear();
-    refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
+    hist = []; refKey = null; ref = opt = null; startPt = goalPt = null; vias = []; editIdx = 0; armed = false;
     state = 'idle'; errMsg = ''; view = 'opt'; fitted = false; goalName = ''; name = ''; refLabel = 'SAC'; tl = prof = null; selRow = -1;
     clearMap();
   }
@@ -9834,6 +9786,7 @@ const ViewRoute = (() => {
   }
   function pickPlace(p) {
     setPoint({ lat: p.lat, lon: p.lon }, p.label);
+    if (Sheet.detent === 'full' && !Sheet.wide) Sheet.setDetent('peek');
     if (!planned()) MapView.flyTo(p.lat, p.lon, FLY_ZOOM);
   }
 
@@ -9848,16 +9801,17 @@ const ViewRoute = (() => {
   }
   function onClick(e) {
     const t = e.target.closest('[data-act], [data-fp]');
-    if (!t || !root.contains(t)) return;
+    if (!t) return;
     if (t.dataset.fp != null) { selectRow(+t.dataset.fp); return; }
     const i = +t.dataset.i;
     switch (t.dataset.act) {
       case 'track': track = !track; U.store.set(RC.trackStore, track); syncTrack(); if (planned()) markDirty(0); break;
-      case 'wp': armed = !armed; syncArm(); syncClick(); break;
+      case 'undo': undo(); break;
+      case 'wp': armed = !armed; syncArm(); syncClick(); if (armed && Sheet.detent === 'full' && !Sheet.wide) Sheet.setDetent('peek'); break;
+      case 'find': Sheet.setDetent('full'); { const f = q('.rt-find input'); if (f) f.focus({ preventScroll: true }); } break;
       case 'ok': adoptRoute(); break;
       case 'cancel': clearTimeout(timer); abortRun(); seq++; state = 'cancelled'; opt = null; render(); break;
       case 'retry': markDirty(0); break;
-      case 'edit': editIdx = i; if (!(startPt && goalPt)) paneEl.innerHTML = setupHtml(); break;
       case 'locate': MapView.locate((p) => setPoint(pt(p))); break;
       case 'pick': { const box = q('.rt-res'); if (box && box._list && box._list[i]) pickPlace(box._list[i]); break; }
       case 'rmvia': removeVia(vias[i]); break;
@@ -9873,13 +9827,16 @@ const ViewRoute = (() => {
     titleEl.innerHTML = 'Route planen<small class="rt-sub" hidden></small>';
     subEl = U.$('.rt-sub', titleEl);
     sc.body.classList.add('rt-body');
-    sc.body.innerHTML = `<div class="rt-pane"></div><div class="vgroup rt-track" hidden><div class="vrow tight"><span class="vtext"><b>Spur mit Spitzkehren</b><span>Steile Hänge in Kehren statt gerade</span></span><button type="button" class="vswitch" role="switch" aria-checked="true" aria-label="Spur mit Spitzkehren" data-act="track"><i></i></button></div></div><p class="rt-why" hidden></p>
-      <div class="rt-actions"><button type="button" class="rt-btn soft" data-act="wp" aria-pressed="false">Wegpunkt setzen</button>${Timeline.button3d('rt-btn soft sq')}<button type="button" class="rt-btn pri" data-act="ok" disabled>Übernehmen</button></div>
-      <p class="rt-warnp" role="note" hidden></p><div class="rt-more" hidden></div>`;
-    paneEl = U.$('.rt-pane', sc.body); whyEl = U.$('.rt-why', sc.body); actEl = U.$('.rt-actions', sc.body); moreEl = U.$('.rt-more', sc.body); warnEl = U.$('.rt-warnp', sc.body);
+    sc.body.innerHTML = `<div class="rt-pane"></div><p class="rt-why" hidden></p><p class="rt-warnp" role="note" hidden></p>
+      <div class="vgroup rt-track" hidden><div class="vrow tight"><span class="vtext"><b>Spur mit Spitzkehren</b><span>Steile Hänge in Kehren statt gerade</span></span><button type="button" class="vswitch" role="switch" aria-checked="true" aria-label="Spur mit Spitzkehren" data-act="track"><i></i></button></div></div><div class="rt-more" hidden></div>`;
+    paneEl = U.$('.rt-pane', sc.body); whyEl = U.$('.rt-why', sc.body); moreEl = U.$('.rt-more', sc.body); warnEl = U.$('.rt-warnp', sc.body);
     trackEl = U.$('.rt-track', sc.body); btnTrack = U.$('[data-act="track"]', sc.body);
-    btnWp = U.$('[data-act="wp"]', sc.body); btnOk = U.$('[data-act="ok"]', sc.body);
+    barEl = Sheet.bar('route', 'Route bearbeiten');
+    const b = (act, icon, label, cls = '') => `<button type="button" class="abtn${cls}" data-act="${act}">${Icons.ui(icon, 22)}<span>${label}</span></button>`;
+    barEl.innerHTML = b('undo', 'undo', 'Rückgängig') + b('wp', 'pin', 'Wegpunkt') + Timeline.button3d('abtn') + b('ok', 'check', 'Fertig', ' pri');
+    btnUndo = U.$('[data-act="undo"]', barEl); btnWp = U.$('[data-act="wp"]', barEl); btnOk = U.$('[data-act="ok"]', barEl);
     el.addEventListener('click', onClick);
+    barEl.addEventListener('click', onClick);
     CheckUI.bind(el, ckSpec);
     U.bus.on('check:changed', () => { if (active && tl) { renderMore(); drawLines(); } });
     el.addEventListener('input', (e) => { if (e.target.matches('.rt-find input')) { clearTimeout(findTimer); const v = e.target.value; findTimer = setTimeout(() => find(v), FIND_DELAY_MS); } });
@@ -9890,7 +9847,7 @@ const ViewRoute = (() => {
     (U.$('.float-tl') || U.$('.stage') || document.body).appendChild(floatEl);
   }
 
-  return { mount, show, hide, detent: 'half' };
+  return { mount, show, hide, detent: (p) => (p && p.mode === 'draw' ? 'peek' : 'half') };
 })();
 
 /* ── 72-view-3d.js ── */
@@ -10730,7 +10687,7 @@ const ViewCheck = (() => {
 /* ══════════════════════════ 90 · Start ══════════════════════════ */
 (() => {
   const root = document.documentElement;
-  // Eingebettet (z. B. in Obudir): Die umgebende App zeigt schon eine Kopfzeile, daher ohne eigene Wortmarke
+  // Eingebettet (z. B. in Obudir): Die umgebende App blendet ihre Kopfzeile aus, sobald der Planer bereit ist ('skitouren:ready')
   const embedded = window.self !== window.top;
   if (embedded) root.classList.add('embedded');
 
@@ -10748,9 +10705,9 @@ const ViewCheck = (() => {
   if (darkMq.addEventListener) darkMq.addEventListener('change', applyTheme);
   try { if (embedded) new MutationObserver(applyTheme).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch { /* anderer Ursprung: nur Gerätethema */ }
 
-  /* ── Eingebettet: unterer Sicherheitsrand (Home-Leiste) von der App übernehmen; env() ist im iframe nicht überall belegt ── */
-  const hostSafeB = () => { try { return parseFloat(window.parent.document.documentElement.style.getPropertyValue('--sab-px')) || 0; } catch { return 0; } };
-  const syncSafe = () => root.style.setProperty('--host-sab', hostSafeB() + 'px');
+  /* ── Eingebettet: Sicherheitsränder (Statusleiste, Home-Leiste) von der App übernehmen; env() ist im iframe nicht überall belegt ── */
+  const hostPx = (name) => { try { return parseFloat(window.parent.document.documentElement.style.getPropertyValue(name)) || 0; } catch { return 0; } };
+  const syncSafe = () => { root.style.setProperty('--host-sab', hostPx('--sab-px') + 'px'); root.style.setProperty('--host-sat', hostPx('--sat-px') + 'px'); };
   if (embedded) { syncSafe(); window.addEventListener('resize', syncSafe); window.addEventListener('orientationchange', syncSafe); }
 
   // Farben aus CFG als CSS-Variablen (Gefahrenstufen, Risikozonen): styles.css enthält sie nicht doppelt
@@ -10766,6 +10723,7 @@ const ViewCheck = (() => {
 
   /* ── Seiten des Sheets ── */
   Sheet.register('start', ViewStart);
+  Sheet.register('meine', ViewMeine);
   Sheet.register('wohin', ViewWohin);
   Sheet.register('filter', ViewFilter);
   Sheet.register('treffer', ViewTreffer);
@@ -10789,6 +10747,14 @@ const ViewCheck = (() => {
   const lastPoint = U.store.get('point', null);
   if (lastPoint && Number.isFinite(lastPoint.lat)) U.bus.emit('point', lastPoint);
 
+  /* ── Runder Zurück-Knopf auf der Karte: ein Schritt zurück; auf der Startseite zurück in die App ── */
+  const btnBack = U.$('#btn-back');
+  U.bus.on('sheet:page', (name) => { btnBack.hidden = !embedded && name === 'start'; });
+  btnBack.addEventListener('click', () => {
+    if (root.classList.contains('fullmap')) U.$('#btn-full').click();
+    else if (!Sheet.back() && embedded) window.parent.postMessage({ type: 'skitouren:back' }, '*');
+  });
+
   U.$('#bulletin-chip').addEventListener('click', () => Sheet.open('lage'));
   // #hash der Startadresse (auch alte Reiternamen) → Seite
   const TAB = { lage: 'lage', vorort: 'vorort', wissen: 'info', info: 'info', touren: 'treffer', planen: 'route', start: 'start' };
@@ -10800,6 +10766,7 @@ const ViewCheck = (() => {
   const first = Sheet.has(TAB[hash] || hash) ? TAB[hash] || hash : 'start';
   Sheet.open(first, {}, { replace: true });
   document.title = 'Skitourenplaner';
+  if (embedded) window.parent.postMessage({ type: 'skitouren:ready' }, '*');
 
   // Hintergrund: Messstationen und Wetterverlauf laden (Panels und Ebene nutzen den Cache); danach startet die Suche
   // den zuletzt gespeicherten Auftrag (Search.init), mit dem Kontext der Verhältnisse

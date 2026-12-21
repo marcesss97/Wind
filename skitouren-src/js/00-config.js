@@ -277,7 +277,7 @@ const CFG = (() => {
       solveDelayMs: 350,                 // Änderungen (Wegpunkt setzen/ziehen/entfernen) zusammenfassen, dann rechnen
       pressMs: 600, pressSlopPx: 8,      // langes Drücken auf einen Wegpunkt: Dauer, erlaubte Bewegung
       zTop: 1500,                        // Start/Ziel/Wegpunkte über den Schlüsselstellen
-      hitPx: 44,                         // Berührfläche der Karten-Marker
+      undoMax: 30, hitPx: 44,                         // Berührfläche der Karten-Marker
       fitMaxZoom: 15, flyZoom: 15,
       lineW: { opt: 4.5, sac: 3.5, prov: 2.5 }, casingExtra: 4,   // Linienstärken (px), Farben in CSS
       maxFind: 5, findDelayMs: 250, findMin: 2,                    // Ortssuche: Treffer, Verzögerung, Mindestlänge
@@ -299,7 +299,7 @@ const CFG = (() => {
 
     /* Sheet (Modul Sheet): Masse und Verhalten des Bottom-Sheets; Seitenpanel ab wideMin */
     sheet: {
-      peekH: 188, halfRatio: 0.5, halfMinExtra: 72, topGap: 12, wideMin: 900, wideW: 400, wideGap: 12,
+      peekH: 188, peekBody: 134, halfRatio: 0.5, halfMinExtra: 72, topGap: 12, wideMin: 900, wideW: 400, wideGap: 12,
       dur: 320, ease: 'cubic-bezier(.2,.8,.2,1)',
       dragStart: 6,         // px, ab denen eine Bewegung als Ziehen gilt
       flick: 0.5,           // px/ms: ab dieser Geschwindigkeit rastet das Sheet in Wischrichtung ein
@@ -327,12 +327,12 @@ const CFG = (() => {
         source: { draw: 'Gezeichnet', gpx: 'GPX-Import', sac: 'SAC-Route' },
         modeLabel: { car: 'Auto', pt: 'ÖV' },
       },
+      opts: {                                                       // Suchoptionen (64): Umkreis-Stufen, Orte mit «Nur dieses Ziel», Kurzwort der Schneewahl
+        km: [10, 20, 30, 50, 80, 120], goalKinds: ['gipfel', 'pass'], pref: { egal: 'Schnee', pulver: 'Pulver', firn: 'Firn' },
+      },
       wohin: {
-        kmMin: 5, kmMax: 150, kmStep: 5,                            // Umkreis-Regler
-        debounceMs: 250, recentMax: 4, minQ: 2, maxPlaces: 4, maxRegions: 2,
-        modes: [{ v: 'radius', label: 'Umkreis um Ort' }, { v: 'goal', label: 'Ziel direkt' }],
-        days: [{ v: 0, label: 'Heute' }, { v: 1, label: 'Morgen' }, { v: 2, label: 'Übermorgen' }],
-        kind: { gipfel: ['Gipfel', 'peak'], ort: ['Ort', 'place'], pass: ['Pass', 'peak'], sonst: ['Ziel', 'pin'], region: ['Region', null], standort: ['Standort', 'navigate'] },
+        debounceMs: 250, recentMax: 6, minQ: 2, maxPlaces: 4, maxRegions: 2,
+        kind: { gipfel: ['Gipfel', 'peak'], ort: ['Ort', 'pin'], pass: ['Pass', 'peak'], sonst: ['Ziel', 'pin'], region: ['Region', null], standort: ['Standort', 'navigate'] },
       },
       filter: {
         range: { asc: [0, 2500, 50], upTime: [60, 480, 15], travel: [15, 300, 15], newSnow: [0, 60, 5], tSnow: [-20, 0, 1], tAfter: [-10, 10, 1], wind: [10, 100, 5] },   // [min, max, Schritt]

@@ -7,6 +7,7 @@ const Sheet = (() => {
   const ORDER = SH.detents;
 
   const pages = new Map();         // name → {def, el}
+  const bars = new Map();          // name → feste Aktionsleiste der Seite
   let stack = [];                  // [{name, params, detent}]
   let app, sheet, stackEl, grab;
   let detent = 'peek', offset = 0, fullH = 0, viewH = 0, kb = 0, safeB = 0, wide = false, lock = null;
@@ -17,7 +18,9 @@ const Sheet = (() => {
   const dur = () => (reduce.matches ? 0 : SH.dur);
 
   /* ── Masse ── */
-  const visible = (d) => (d === 'full' ? fullH : d === 'half' ? Math.min(fullH, Math.max(Math.round(viewH * SH.halfRatio), SH.peekH + safeB + SH.halfMinExtra)) : Math.min(fullH, SH.peekH + safeB));
+  // kleines Sheet: mit Aktionsleiste (samt Home-Leiste) höher, damit Kopf und erste Zeile darüber frei bleiben
+  const peekNow = () => { const b = bars.get(sheet.dataset.page); return Math.max(SH.peekH + safeB, b ? SH.peekBody + b.offsetHeight : 0); };
+  const visible = (d) => (d === 'full' ? fullH : d === 'half' ? Math.min(fullH, Math.max(Math.round(viewH * SH.halfRatio), SH.peekH + safeB + SH.halfMinExtra)) : Math.min(fullH, peekNow()));
   const offsetOf = (d) => fullH - visible(d);
   const allowed = () => (lock ? [lock] : ORDER);
 
@@ -29,6 +32,7 @@ const Sheet = (() => {
     kb = embedded ? hostKb() : raw > SH.kbMin ? raw : 0;
     viewH = innerHeight - kb;
     const cs = getComputedStyle(app);
+    document.documentElement.classList.toggle('kb-open', kb > 0);
     safeB = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;   // Home-Leiste (env(safe-area-inset-bottom), siehe CSS)
     const safeT = parseFloat(cs.paddingTop) || 0;
     fullH = Math.round(viewH - SH.topGap - safeT);
@@ -106,6 +110,14 @@ const Sheet = (() => {
     b.onfinish = () => { anims = anims.filter((x) => x !== a && x !== b); a.cancel(); b.cancel(); done(); };
   }
 
+  /* Feste Aktionsleiste einer Seite: liegt am unteren Rand über dem Sheet und bleibt bei jeder Höhe sichtbar. → Element für die Knöpfe (.abtn) */
+  function bar(name, label) {
+    const el = U.h(`<div class="abar" role="toolbar" aria-label="${U.esc(label)}" hidden></div>`);
+    app.appendChild(el);
+    bars.set(name, el);
+    return el;
+  }
+
   function topPage() { const t = stack[stack.length - 1]; return t ? pages.get(t.name) : null; }
   function syncChrome(name) {
     const def = pages.get(name).def;
@@ -113,6 +125,8 @@ const Sheet = (() => {
     sheet.classList.toggle('no-grab', def.grabber === false);
     sheet.classList.toggle('grouped', !!def.grouped);
     sheet.dataset.page = name;
+    bars.forEach((b, k) => { b.hidden = k !== name; });
+    document.documentElement.classList.toggle('has-bar', bars.has(name));
     U.bus.emit('sheet:page', name);
   }
 
@@ -309,5 +323,5 @@ const Sheet = (() => {
     place(offsetOf(detent), false);
   }
 
-  return { init, register, has, open, back, setDetent, scaffold, get current() { return current(); }, get previous() { return stack.length > 1 ? stack[stack.length - 2].name : null; }, get detent() { return detent; }, get inset() { return inset; }, get wide() { return wide; } };
+  return { init, register, has, open, back, setDetent, scaffold, bar, get current() { return current(); }, get previous() { return stack.length > 1 ? stack[stack.length - 2].name : null; }, get detent() { return detent; }, get inset() { return inset; }, get wide() { return wide; } };
 })();

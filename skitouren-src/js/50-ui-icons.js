@@ -130,6 +130,7 @@ const Icons = (() => {
     place: ['<path d="M3 20h18L12 5z"/>', 2],
     peak: ['<path d="M2 20l7-12 4 6 3-4 6 10z"/>', 0, true],
     pin: ['<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 2],
+    undo: ['<path d="M8 4L3.5 8.5 8 13M4 8.5h10a6 6 0 0 1 0 12h-4"/>', 2],
     check: ['<path d="M5 12.5l4.5 4.5L19 7"/>', 2.4],
     expand: ['<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', 2],
     collapse: ['<path d="M9 4v5H4M15 4v5h5M20 15h-5v5M9 20v-5H4"/>', 2],

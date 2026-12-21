@@ -18,12 +18,11 @@
 .page-body.rt-body { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .rt-pane { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .rt-pane:empty { display: none; }
-.rt-why { order: 1; margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.rt-why { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
 .rt-why[hidden] { display: none; }
-.rt-warnp { order: 3; margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--warning); }
+.rt-warnp { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--warning); }
 .rt-warnp[hidden] { display: none; }
-.rt-actions { order: 2; flex: none; display: flex; gap: 8px; }
-.rt-more { order: 3; display: flex; flex-direction: column; gap: 10px; }
+.rt-more { display: flex; flex-direction: column; gap: 10px; }
 .rt-more[hidden] { display: none; }
 .rt-more .vlabel { margin: 6px 0 -4px; padding: 0 4px; }
 .rt-more .vnote { padding: 0 4px; }
@@ -44,22 +43,11 @@
 .rt-tbl .d.better { color: var(--success); }
 .rt-tbl .d.worse { color: var(--warning); }
 @media (min-height: 800px) and (max-width: 899px) { .rt-tbl > * { padding-top: 5px; padding-bottom: 5px; } .rt-tbl > .h { padding-top: 8px; padding-bottom: 8px; } }
-@media (max-height: 839px) and (max-width: 899px) { .rt-why { order: 3; margin-top: 18px; } .rt-warnp { order: 3; } .rt-more { order: 4; } }
 
 /* Schalter «Spur mit Spitzkehren» */
 .rt-track { flex: none; }
 .rt-track[hidden] { display: none; }
 .rt-track .vrow { cursor: pointer; }
-
-/* Knöpfe (Entwurf: 44 px, Radius 12, weich + Primär) */
-.rt-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; font: 600 15px/20px var(--font); white-space: nowrap; }
-.rt-btn.soft { background: var(--acc-soft); color: var(--rt-soft-ink); }
-.rt-btn.soft[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
-.rt-btn.sq { flex: none; width: 64px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.rt-btn.pri { background: var(--acc); color: var(--on-acc); }
-.rt-btn:active:not(:disabled) { opacity: .8; }
-.rt-btn:disabled { opacity: .45; }
-.rt-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* Rechnen: Fortschritt */
 .rt-busy { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 6px; border-radius: 12px; background: var(--group); }
@@ -78,7 +66,10 @@
 .rt-pane .callout.info { background: var(--group); }
 
 /* Zeichnen: Start und Ziel */
-.rt-pt.on { background: var(--acc-soft); }
+.rt-ask { display: flex; align-items: center; gap: 8px; }
+.rt-ask .vtext { margin-left: 4px; }
+.rt-ask .vtext b { font-size: 15px; line-height: 20px; }
+.rt-pane .rdot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; }
 .rt-find { display: flex; gap: 8px; align-items: center; }
 .rt-find .vsearch { flex: 1; }
 .rt-loc { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--acc-soft); color: var(--rt-soft-ink); display: flex; align-items: center; justify-content: center; }

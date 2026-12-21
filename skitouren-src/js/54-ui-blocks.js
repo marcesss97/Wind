@@ -26,7 +26,7 @@ const Blocks = (() => {
   const riskTile = (R, cls, extra = '') => (CFG.risk[cls]
     ? `<span class="rk r${cls}${extra ? ' ' + extra : ''}" role="img" aria-label="Risiko ${Risk.rText(R)}, ${esc(CFG.risk[cls].name)}">${Risk.rText(R)}</span>`
     : `<span class="rk${extra ? ' ' + extra : ''}" role="img" aria-label="Risiko unbekannt">–</span>`);
-  const condNum = (total) => `<span class="cn" role="img" aria-label="Bedingungen ${Math.round(total)} von 100"><b>${Math.round(total)}</b><small>Bedingungen</small></span>`;
+  const condNum = (total, word = 'Bedingungen') => `<span class="cn" role="img" aria-label="Bedingungen ${Math.round(total)} von 100"><b>${Math.round(total)}</b><small>${esc(word || 'Bedingungen')}</small></span>`;
 
   // Kennzahl: Beschriftung (escaped) und Wert (html bzw. bei meta escaped)
   const stat = (label, valueHtml) => `<div class="meta-item"><div class="l">${esc(label)}</div><div class="v">${valueHtml}</div></div>`;

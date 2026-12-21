@@ -25,10 +25,11 @@
     <div id="map" class="map"></div>
 
     <div class="float-tl">
+      <div class="ft-row"><button id="btn-back" class="btn-back" type="button" aria-label="Zurück"><span data-ui="back" data-size="22"></span></button>
       <button id="bulletin-chip" class="chip-bulletin lv-0" type="button" hidden aria-label="Lawinenbulletin, Lage öffnen">
         <span class="cb-lv" aria-hidden="true">–</span>
         <span class="cb-text"><b class="cb-name"></b><span class="cb-sub"></span></span>
-      </button>
+      </button></div>
       <div id="winter" class="winter-card" hidden>
         <div class="legend-head">
           <div class="legend-text">
@@ -70,12 +71,11 @@
     </div>
   </section>
 
-  <div id="attrib" class="attrib"></div>
-
   <div class="sheet" id="sheet" role="region" aria-label="Tourenplaner">
     <button class="sh-grab" id="sheet-grab" type="button" aria-label="Ansicht vergrössern"><span class="grabber"></span></button>
     <div class="sh-stack" id="sheet-stack"></div>
   </div>
+  <div id="attrib" class="attrib"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </div>
 <script type="module">
