@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Obudir">
 <meta name="theme-color" content="#08111d">
 <meta name="format-detection" content="telephone=no">
-<meta name="windsack-version" content="16.35 · 21.12.2026">
+<meta name="windsack-version" content="16.36 · 21.12.2026">
 <script>/* Darstellung vor dem ersten Bild setzen: wie das iPhone (Standard, wie die MeteoSchweiz-App), hell oder dunkel */
 (function () { try { var p = JSON.parse(localStorage.getItem('windsack.theme2') || '"auto"');
   var d = p === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : p !== 'light';
@@ -2279,6 +2279,33 @@ details .as-desc { margin-top: 6px; }
 .mm-leg i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: var(--ink); flex: none; }
 .mm-leg i.bd { height: 10px; border-radius: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--mm-acc) 40%, transparent), color-mix(in srgb, var(--mm-acc) 12%, transparent)); background-color: var(--c-wetter-a); }
 .mm-leg i.ln { height: 3px; background: linear-gradient(90deg, var(--mm-c1), var(--mm-c2), var(--mm-c3), var(--mm-c4), var(--mm-c5), var(--mm-c7), var(--mm-c8)); }
+.mm-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 14px; background: var(--surface-2); margin-bottom: 10px; }
+.mm-mode button { font: inherit; border: 0; background: none; color: var(--ink-2); border-radius: 11px; padding: 7px 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.mm-mode button b { font-size: 14px; color: var(--ink); }
+.mm-mode button small { font-size: 11px; color: var(--muted); }
+.mm-mode button[aria-checked="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.mm-chart .mm-nt { fill: var(--ink); opacity: 0.035; }
+.mm-chart .mm-past { fill: var(--ink); opacity: 0.045; }
+.mm-chart .mm-now { stroke: var(--ink); stroke-width: 1.2; opacity: 0.55; }
+.mm-chart text.mm-nowl { font-size: 10px; font-weight: 650; fill: var(--ink-2); }
+.mm-chart .mm-b80 { fill: var(--mm-acc); fill-opacity: 0.16; }
+.mm-chart .mm-b50 { fill: var(--mm-acc); fill-opacity: 0.38; }
+.mm-chart .mm-obs { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-dasharray: 1 4.5; stroke-linecap: round; }
+.mm-chart .mm-odot { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; }
+.mm-leg i.b50 { height: 10px; background: color-mix(in srgb, var(--mm-acc) 45%, transparent); }
+.mm-leg i.b80 { height: 10px; background: color-mix(in srgb, var(--mm-acc) 18%, transparent); }
+.mm-leg i.ob { height: 3px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px); }
+.mm-eq { display: grid; gap: 3px; }
+.mm-eq span { display: flex; align-items: center; gap: 6px; }
+.mm-eq i { width: 14px; height: 9px; border-radius: 2px; flex: none; }
+.mm-eq i.b50 { background: color-mix(in srgb, var(--mm-acc) 45%, transparent); }
+.mm-eq i.b80 { background: color-mix(in srgb, var(--mm-acc) 18%, transparent); }
+.mm-ob em { font-style: normal; font-weight: 700; color: var(--ink); }
+.mm-sk { white-space: nowrap; flex: none; font-style: normal; font-size: 10.5px; font-weight: 600; margin-left: auto; padding: 1px 6px; border-radius: 99px; background: var(--surface); color: var(--muted); }
+.mm-sk.top { background: var(--good); color: #fff; }
+.mm-prob { margin: 6px 0 2px; }
+.mm-tbl td.pr { background: color-mix(in srgb, var(--mm-acc) var(--a), transparent); font-weight: 600; }
+.mm-sw.dt { background: repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 5px); }
 .mm-agree { margin-top: 2px; }
 .mm-agree b { color: var(--ink); font-weight: 650; }
 .mm-agree .k0, .mm-agree .k1, .mm-agree .k2 { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 4px 0 2px; vertical-align: 0; }
@@ -10063,7 +10090,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 /* ── 00-config.js ── */
   /* ═════════════════════════ Config ═════════════════════════ */
   // Version: steht im Kopf (meta windsack-version) – daran erkennt die App eine neue Fassung auf dem Server
-  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.35 · 21.12.2026';
+  const APP_VERSION = (document.querySelector('meta[name="windsack-version"]') || {}).content || '16.36 · 21.12.2026';
   // Zugangsschutz (Passwort, verschlüsselte Auslieferung): beim Bauen geschaltet (build/zugang.json)
   const ZUGANG_ON = '0' === '1';
   const GEO = 'https://data.geo.admin.ch/';
@@ -12969,19 +12996,38 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     ['ecmwf_aifs025_single', 'AIFS', 'ECMWF · KI-Modell · 25 km', 7, 1, 'Weltweit, künstliche Intelligenz · 15 Tage'],
     ['gfs_seamless', 'GFS', 'NOAA · 13–25 km', 8, 0, 'Weltweit (USA) · 16 Tage'],
     ['gem_seamless', 'GEM', 'Kanada · 15–25 km', 8, 1, 'Weltweit (Kanada) · 10 Tage'],
+    ['icon_global', 'ICON', 'DWD · 13 km', 2, 2, 'Weltweit · 7 Tage'],
+    ['dmi_harmonie_arome_europe', 'HARMONIE-DK', 'DMI · 2 km', 5, 1, 'Europa · 2½ Tage'],
+    ['jma_seamless', 'JMA', 'Japan · 20–55 km', 6, 1, 'Weltweit (Japan) · 7 Tage, ohne Böen'],
   ];
+  // Ensembles (Open-Meteo Ensemble-API): je Dienst viele leicht veränderte Läufe. [Name, Endung in der Antwort, Kurzname, Herkunft]
+  const MM_ENS = [
+    ['meteoswiss_icon_ch1_ensemble', 'meteoswiss_icon_ch1_ensemble', 'ICON-CH1-EPS', 'MeteoSchweiz · 1 km · 1½ Tage'],
+    ['meteoswiss_icon_ch2_ensemble', 'meteoswiss_icon_ch2_ensemble', 'ICON-CH2-EPS', 'MeteoSchweiz · 2 km · 5 Tage'],
+    ['ecmwf_ifs025', 'ecmwf_ifs025_ensemble', 'ECMWF-ENS', 'ECMWF · 25 km'],
+    ['gfs025', 'ncep_gefs025', 'GEFS', 'NOAA · 25 km'],
+  ];
+  // Schwellen für Wahrscheinlichkeiten je Tag: [Text, Tageswert je Lauf (min/max/sum/mean), Vergleich, Wert]
+  const MM_PROB = {
+    t: [['Frost (unter 0 °C)', 'min', '<', 0], ['über 25 °C', 'max', '>', 25]],
+    p: [['Niederschlag ab 1 mm', 'sum', '>', 1], ['ab 10 mm', 'sum', '>', 10], ['ab 30 mm', 'sum', '>', 30]],
+    w: [['Wind ab 20 km/h', 'max', '>', 20], ['ab 40 km/h', 'max', '>', 40]],
+    g: [['Böen ab 50 km/h', 'max', '>', 50], ['ab 80 km/h', 'max', '>', 80], ['ab 100 km/h', 'max', '>', 100]],
+    c: [['meist sonnig (unter 30 %)', 'mean', '<', 30], ['bedeckt (über 80 %)', 'mean', '>', 80]],
+  };
   const MM_VARS = {
-    t: { k: 'temperature_2m', label: 'Temperatur', unit: '°C', dec: 1, band: [2, 5], day: 'max', dayL: 'Höchstwert je Tag', tdec: 0 },
+    t: { past: 1, obs: 'tt', k: 'temperature_2m', label: 'Temperatur', unit: '°C', dec: 1, band: [2, 5], day: 'max', dayL: 'Höchstwert je Tag', tdec: 0 },
     p: { k: 'precipitation', label: 'Niederschlag', unit: 'mm', dec: 1, cum: true, band: [3, 10], day: 'sum', dayL: 'Summe je Tag', tdec: 1 },
-    w: { k: 'wind_speed_10m', label: 'Wind', unit: 'km/h', dec: 0, min0: true, band: [8, 20], day: 'max', dayL: 'stärkster Stundenwert je Tag', tdec: 0 },
-    g: { k: 'wind_gusts_10m', label: 'Böen', unit: 'km/h', dec: 0, min0: true, band: [12, 30], day: 'max', dayL: 'stärkste Böe je Tag', tdec: 0 },
+    w: { past: 1, obs: 'ff', k: 'wind_speed_10m', label: 'Wind', unit: 'km/h', dec: 0, min0: true, band: [8, 20], day: 'max', dayL: 'stärkster Stundenwert je Tag', tdec: 0 },
+    g: { past: 1, obs: 'fx', k: 'wind_gusts_10m', label: 'Böen', unit: 'km/h', dec: 0, min0: true, band: [12, 30], day: 'max', dayL: 'stärkste Böe je Tag', tdec: 0 },
     c: { k: 'cloud_cover', label: 'Bewölkung', unit: '%', dec: 0, min0: true, max: 100, smooth: 3, band: [25, 50], day: 'mean', dayL: 'Mittel je Tag', tdec: 0 },
   };
-  const MM = { cache: new Map(), bad: new Set(), sel: Object.assign({ v: 't', m: '' }, store.get('mmSel', {}) || {}), seq: 0, days: null };
+  const MM = { cache: new Map(), ens: new Map(), obs: new Map(), bad: new Set(), sel: Object.assign({ v: 't', m: '', e: 0 }, store.get('mmSel', {}) || {}), seq: 0, days: null };
   const mmMeta = (id) => MM_MODELS.find((m) => m[0] === id) || [id, id, '', 1, 0, ''];
   const mmName = (id) => mmMeta(id)[1];
   // Farbmuster eines Modells (Linie, gestrichelt beim zweiten Modell eines Dienstes)
-  const mmSw = (id) => { const m = mmMeta(id); return `<i class="mm-sw${m[4] ? ' ds' : ''}" style="--c:var(--mm-c${m[3]})" aria-hidden="true"></i>`; };
+  const mmSw = (id) => { const m = mmMeta(id); return `<i class="mm-sw${m[4] === 2 ? ' dt' : m[4] ? ' ds' : ''}" style="--c:var(--mm-c${m[3]})" aria-hidden="true"></i>`; };
+  const mmDash = (m, sel) => (m[4] === 2 ? ' stroke-dasharray="1.5 3.5"' : m[4] ? (sel ? ' stroke-dasharray="7 4"' : ' stroke-dasharray="5 3"') : '');
 
   async function mmLoad(t) {
     const useAlt = !t.ext && t.alt != null;
@@ -12992,7 +13038,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     // Kennt Open-Meteo ein Modell nicht (mehr), nennt die Antwort es: ohne dieses nochmals versuchen
     for (let k = 0; k < 4 && !j; k++) {
       const url = `${OM}?latitude=${t.lat.toFixed(4)}&longitude=${t.lon.toFixed(4)}${useAlt ? '&elevation=' + Math.round(t.alt) : ''}`
-        + `&hourly=${Object.values(MM_VARS).map((v) => v.k).join(',')}&models=${ids.join(',')}&wind_speed_unit=kmh&timeformat=unixtime&forecast_days=7`;
+        + `&hourly=${Object.values(MM_VARS).map((v) => v.k).join(',')}&models=${ids.join(',')}&wind_speed_unit=kmh&timeformat=unixtime&forecast_days=7&past_days=1`;
       try { j = await getJSON(url, 30000); } catch (e) {
         let bad = null;
         if (e.status === 400) { try { const m = /value[^a-z0-9_]*([a-z0-9_]+)/i.exec(JSON.parse(e.body).reason || ''); bad = m && ids.includes(m[1]) ? m[1] : null; } catch { bad = null; } }
@@ -13007,7 +13053,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       const s = {};
       for (const [vk, v] of Object.entries(MM_VARS)) {
         const a = h[`${v.k}_${id}`] || (ids.length === 1 ? h[v.k] : null);
-        if (Array.isArray(a) && a.some((x) => x != null)) s[vk] = a.map((x) => (x == null || !Number.isFinite(x) ? null : x));
+        if (Array.isArray(a) && a.some((x) => x != null)) { s[vk] = a.map((x) => (x == null || !Number.isFinite(x) ? null : x)); if (vk === 'g') s[vk] = mmGustFix(s[vk]); }
       }
       if (Object.keys(s).length) series[id] = s;
     }
@@ -13019,7 +13065,7 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
 
   // Werte einer Grösse ab der laufenden Stunde: je Modell eine Reihe (Niederschlag als Summe, Bewölkung geglättet)
   function mmRows(D, vk) {
-    const v = MM_VARS[vk], t0 = Math.floor(Date.now() / 36e5) * 36e5;
+    const v = MM_VARS[vk], t0 = Math.floor(Date.now() / 36e5) * 36e5 - (v.past ? 24 * 36e5 : 0);
     const i0 = Math.max(0, D.times.findIndex((x) => x >= t0)), T = D.times.slice(i0);
     const rows = [];
     for (const [id, s] of Object.entries(D.series)) {
@@ -13044,10 +13090,170 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     return { T, rows, med, lo, hi, n };
   }
 
+  // Ensembles laden: alle Läufe je Grösse, mit Gewicht 1 / Anzahl Läufe des Dienstes (jeder Dienst zählt gleich viel)
+  async function mmEnsLoad(t) {
+    const useAlt = !t.ext && t.alt != null;
+    const key = `${t.lat.toFixed(3)},${t.lon.toFixed(3)},${useAlt ? Math.round(t.alt) : ''}`;
+    const hit = MM.ens.get(key);
+    if (hit && Date.now() - hit.at < 60 * 60e3) return hit;
+    const url = `${OM_ENS}?latitude=${t.lat.toFixed(4)}&longitude=${t.lon.toFixed(4)}${useAlt ? '&elevation=' + Math.round(t.alt) : ''}`
+      + `&hourly=${Object.values(MM_VARS).map((v) => v.k).join(',')}&models=${MM_ENS.map((m) => m[0]).join(',')}&wind_speed_unit=kmh&timeformat=unixtime&forecast_days=7&past_days=1`;
+    const j = await getJSON(url, 45000);
+    const h = (j && j.hourly) || {}, times = (h.time || []).map((x) => x * 1000);
+    if (!times.length) throw new Error('Keine Zeitschritte');
+    const mem = {}, models = [];
+    for (const [, suf, name, desc] of MM_ENS) {
+      let n = 0;
+      for (const [vk, v] of Object.entries(MM_VARS)) {
+        const keys = Object.keys(h).filter((k) => k === `${v.k}_${suf}` || (k.startsWith(`${v.k}_member`) && k.endsWith(`_${suf}`)));
+        const runs = keys.map((k) => { const a = h[k].map((x) => (x == null || !Number.isFinite(x) ? null : x)); return vk === 'g' ? mmGustFix(a) : a; }).filter((a) => a.some((x) => x != null));
+        if (!runs.length) continue;
+        n = Math.max(n, runs.length);
+        (mem[vk] || (mem[vk] = [])).push(...runs.map((vals) => ({ m: name, w: 1 / runs.length, vals })));
+      }
+      if (n) models.push({ name, desc, n });
+    }
+    if (!models.length) throw new Error('Keine Ensemble-Läufe');
+    const out = { at: Date.now(), times, mem, models };
+    MM.ens.set(key, out);
+    return out;
+  }
+  // gewichtetes Quantil (xs: [Wert, Gewicht], sortiert)
+  function mmQ(xs, q) {
+    const tot = xs.reduce((a, x) => a + x[1], 0);
+    let acc = 0;
+    for (const x of xs) { acc += x[1]; if (acc >= q * tot - 1e-9) return x[0]; }
+    return xs.length ? xs[xs.length - 1][0] : null;
+  }
+  // Fächer ab Startzeit (wie mmRows): Median, 50 %- und 80 %-Bereich; Niederschlag als Summe ab jetzt je Lauf
+  function mmEnsRows(E, vk) {
+    const v = MM_VARS[vk], t0 = Math.floor(Date.now() / 36e5) * 36e5 - (v.past ? 24 * 36e5 : 0);
+    const i0 = Math.max(0, E.times.findIndex((x) => x >= t0)), T = E.times.slice(i0);
+    const runs = (E.mem[vk] || []).map((r) => {
+      let vals = r.vals.slice(i0);
+      if (v.smooth) vals = vals.map((x, i) => { if (x == null) return null; let sum = 0, n = 0; for (let k = i - 1; k <= i + 1; k++) if (vals[k] != null) { sum += vals[k]; n++; } return sum / n; });
+      if (v.cum) { let acc = 0, end = false; vals = vals.map((x) => { if (end || x == null) { end = true; return null; } acc += x; return acc; }); }
+      return { m: r.m, w: r.w, vals };
+    });
+    const q = { 10: [], 25: [], 50: [], 75: [], 90: [] }, n = [];
+    for (let i = 0; i < T.length; i++) {
+      // je Dienst gleiches Gewicht unter den Diensten, die zu dieser Zeit rechnen
+      const by = new Map();
+      for (const r of runs) if (r.vals[i] != null) by.set(r.m, (by.get(r.m) || 0) + 1);
+      const xs = runs.filter((r) => r.vals[i] != null).map((r) => [r.vals[i], 1 / by.get(r.m)]).sort((a, b) => a[0] - b[0]);
+      n.push(by.size);
+      for (const k of Object.keys(q)) q[k].push(xs.length >= 5 ? mmQ(xs, k / 100) : null);
+    }
+    return { T, q, n, runs };
+  }
+  // Wahrscheinlichkeit je Tag (ab heute): Anteil der Läufe (gewichtet je Dienst) über bzw. unter der Schwelle
+  function mmProb(E, vk) {
+    const rules = MM_PROB[vk] || [], v = MM_VARS[vk], t0 = Math.floor(Date.now() / 36e5) * 36e5;
+    const keys = [], idx = new Map();
+    E.times.forEach((t, i) => {
+      if (t <= t0) return;
+      const k = ymdLocal(t - 1);
+      if (!idx.has(k)) { idx.set(k, []); keys.push(k); }
+      idx.get(k).push(i);
+    });
+    const ks = keys.slice(0, 7), runs = E.mem[vk] || [];
+    const rows = rules.map(([txt, agg, op, thr]) => ({ txt, p: ks.map((k) => {
+      const ii = idx.get(k), by = new Map(), hits = new Map();
+      for (const r of runs) {
+        const xs = ii.map((i) => r.vals[i]).filter((x) => x != null);
+        if (xs.length < Math.ceil(ii.length * 0.75)) continue;
+        const d = agg === 'sum' ? xs.reduce((a, b) => a + b, 0) : agg === 'mean' ? xs.reduce((a, b) => a + b, 0) / xs.length : agg === 'min' ? Math.min(...xs) : Math.max(...xs);
+        by.set(r.m, (by.get(r.m) || 0) + 1);
+        if (op === '<' ? d < thr : d > thr) hits.set(r.m, (hits.get(r.m) || 0) + 1);
+      }
+      if (!by.size) return null;
+      let p = 0;
+      for (const [m, c] of by) p += (hits.get(m) || 0) / c;
+      return p / by.size;
+    }) }));
+    return { ks, rows, unit: v.unit };
+  }
+  function mmProbHtml(E, vk) {
+    const P = mmProb(E, vk);
+    if (!P.rows.length || !P.ks.length) return '';
+    const today = ymdLocal(Date.now());
+    const head = P.ks.map((k) => `<th>${k === today ? 'heute' : esc(wd(localMidnight(k) + 12 * 36e5))}</th>`).join('');
+    const cell = (p) => (p == null ? '<td class="na">–</td>' : `<td class="pr" style="--a:${Math.round(4 + 70 * p)}%">${p < 0.05 ? '<5' : p > 0.95 ? '>95' : Math.round(p * 20) * 5}</td>`);
+    return `<div class="mm-prob"><div class="mm-head"><b>Wahrscheinlichkeit je Tag</b><small>% der Ensemble-Läufe</small></div><div class="mm-tw"><table class="mm-tbl">
+      <thead><tr><th></th>${head}</tr></thead><tbody>${P.rows.map((r) => `<tr><th scope="row"><span>${esc(r.txt)}</span></th>${r.p.map(cell).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  }
+
+  // Messwerte der nächsten SwissMetNet-Station (letzte 26 h, api.existenz.ch) als Stundenwerte:
+  // Temperatur zur vollen Stunde, Wind als Stundenmittel, Böe als Stundenmaximum (wie die Modelle)
+  function mmStation(t) {
+    const list = (S.live && S.live.stations) || [];
+    let best = null, bd = Infinity;
+    for (const st of list) {
+      if (!st || !/^[A-Z0-9]{3}$/.test(String(st.id)) || !Number.isFinite(st.lat)) continue;
+      const d = distKm(t.lat, t.lon, st.lat, st.lon);
+      if (d > 20) continue;
+      const dz = t.alt != null && st.alt != null ? Math.abs(t.alt - st.alt) : 0;
+      if (dz > 350) continue;
+      const sc = d + dz / 50;
+      if (sc < bd) { bd = sc; best = { ...st, d, dz }; }
+    }
+    return best;
+  }
+  async function mmObsLoad(t) {
+    const st = mmStation(t);
+    if (!st) return null;
+    const hit = MM.obs.get(st.id);
+    if (hit && Date.now() - hit.at < 15 * 60e3) return hit;
+    const url = `${EX}daterange?locations=${st.id}&parameters=tt,ff,fx&startdate=${encodeURIComponent('-26 hours')}&enddate=now&${EXAPP}`;
+    const j = await getJSON(url, 25000);
+    const hr = new Map();
+    for (const r of (j && j.payload) || []) {
+      const ts = num(r.timestamp) ? r.timestamp * 1000 : null, val = num(r.val);
+      if (!ts || val == null) continue;
+      const H = Math.ceil(ts / 36e5) * 36e5;   // 10-min-Wert gehört zur Stunde, die er abschliesst
+      const o = hr.get(H) || { tt: null, ff: [], fx: null };
+      if (r.par === 'tt' && ts === H) o.tt = val;
+      if (r.par === 'ff') o.ff.push(val);
+      if (r.par === 'fx') o.fx = Math.max(o.fx ?? -1, val);
+      hr.set(H, o);
+    }
+    const vals = { tt: new Map(), ff: new Map(), fx: new Map() };
+    for (const [H, o] of hr) {
+      if (o.tt != null) vals.tt.set(H, o.tt);
+      if (o.ff.length >= 4) vals.ff.set(H, o.ff.reduce((a, b) => a + b, 0) / o.ff.length);
+      if (o.fx != null && o.fx >= 0) vals.fx.set(H, o.fx);
+    }
+    const out = { at: Date.now(), st, vals };
+    MM.obs.set(st.id, out);
+    return out;
+  }
+  // Treffsicherheit der letzten 24 h: mittlere Abweichung je Modell zu den Messwerten
+  function mmSkill(D, O, vk) {
+    const v = MM_VARS[vk];
+    if (!O || !v.obs) return [];
+    const ob = O.vals[v.obs], now = Date.now(), out = [];
+    for (const [id, s] of Object.entries(D.series)) {
+      const a = s[vk];
+      if (!a) continue;
+      let sum = 0, n = 0;
+      D.times.forEach((t, i) => { if (t <= now && t > now - 24 * 36e5 && a[i] != null && ob.has(t)) { sum += Math.abs(a[i] - ob.get(t)); n++; } });
+      if (n >= 6) out.push({ id, e: sum / n, n });
+    }
+    return out.sort((a, b) => a.e - b.e);
+  }
+  function mmSkillTxt(sk, O, vk) {
+    if (!sk.length) return '';
+    const v = MM_VARS[vk], f = (e) => `± ${mmFmt(e, { dec: v.dec || (e < 10 ? 1 : 0) })} ${v.unit}`;
+    const top = sk.slice(0, 3).map((x) => `<b>${esc(mmName(x.id))}</b> ${f(x.e)}`).join(', ');
+    const last = sk[sk.length - 1];
+    return `Letzte 24 h an der Station <b>${esc(O.st.name)}</b> (${Math.round(O.st.d)} km${O.st.alt != null ? ', ' + Math.round(O.st.alt) + ' m' : ''}): am nächsten ${top}${sk.length > 3 ? ` · am weitesten <b>${esc(mmName(last.id))}</b> ${f(last.e)}` : ''}.`;
+  }
+
   // Einigkeit je Tag: mittlere Spannweite (Niederschlag: Spannweite der Tagessummen)
   function mmAgree(D, R, vk) {
-    const v = MM_VARS[vk], days = new Map();
+    const v = MM_VARS[vk], days = new Map(), now = Date.now() - 36e5;
     R.T.forEach((t, i) => {
+      if (t < now) return;
       const d = SH_PW_FMT.format(t);
       if (!days.has(d)) days.set(d, { t, sp: [], first: i, last: i });
       const o = days.get(d); o.last = i;
@@ -13101,19 +13307,29 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     return d;
   }
 
+  // Böen zur Startstunde eines Laufs fehlen bei manchen Modellen (Wert 0 zwischen echten Werten): als Lücke behandeln
+  const mmGustFix = (a) => a.map((x, i) => (x === 0 && ((a[i - 1] || 0) > 2 || (a[i + 1] || 0) > 2) ? null : x));
   const mmFmt = (x, v) => (x == null ? '–' : (v.dec ? x.toFixed(v.dec) : String(Math.round(x))).replace('-', '−'));
   let mmUid = 0;
-  function mmChart(host, read, D, vk, sel) {
-    const v = MM_VARS[vk], R = mmRows(D, vk);
-    const W = Math.max(280, host.clientWidth || 330), H = 232, m = { l: 34, r: 10, t: 24, b: 8 };
-    // bis zum letzten Zeitschritt mit Median (mindestens drei Modelle)
-    let iEnd = R.T.length - 1;
-    while (iEnd > 0 && R.med[iEnd] == null) iEnd--;
-    if (iEnd < 2) { host.innerHTML = '<div class="msg">Zu wenige Modelle mit Werten für diese Grösse.</div>'; read.hidden = true; return null; }
+  // ctx: { D: Modelle, E: Ensemble (Modus «Ensemble»), O: Messwerte }
+  function mmChart(host, read, ctx, vk, sel, ens) {
+    const v = MM_VARS[vk], D = ctx.D, E = ens ? ctx.E : null, O = ctx.O;
+    const R = mmRows(D, vk), Q = E ? mmEnsRows(E, vk) : null;
+    const W = Math.max(280, host.clientWidth || 330), H = 250, m = { l: 34, r: 10, t: 24, b: 8 };
+    // Zeitachse: Modelle bzw. Fächer, bis zum letzten Zeitschritt mit Median
+    const TT = Q ? Q.T : R.T, MED = Q ? Q.q[50] : R.med;
+    let iEnd = TT.length - 1;
+    while (iEnd > 0 && MED[iEnd] == null) iEnd--;
+    if (iEnd < 2) { host.innerHTML = `<div class="msg">${Q ? 'Zu wenige Ensemble-Läufe' : 'Zu wenige Modelle'} mit Werten für diese Grösse.</div>`; read.hidden = true; return null; }
     read.hidden = false;
-    const x0 = R.T[0], x1 = R.T[iEnd];
+    const x0 = TT[0], x1 = TT[iEnd], now = Date.now();
+    const ob = O && v.obs ? O.vals[v.obs] : null;
+    const obsPts = ob ? TT.slice(0, iEnd + 1).map((t) => (ob.has(t) ? ob.get(t) : null)) : null;
     let yMin = Infinity, yMax = -Infinity;
-    for (const r of R.rows) for (let i = 0; i <= iEnd; i++) { const x = r.vals[i]; if (x != null) { if (x < yMin) yMin = x; if (x > yMax) yMax = x; } }
+    const grow = (x) => { if (x != null) { if (x < yMin) yMin = x; if (x > yMax) yMax = x; } };
+    if (Q) for (let i = 0; i <= iEnd; i++) { grow(Q.q[10][i]); grow(Q.q[90][i]); }
+    else for (const r of R.rows) for (let i = 0; i <= iEnd; i++) grow(r.vals[i]);
+    if (obsPts) obsPts.forEach(grow);
     if (v.min0 || v.cum) yMin = 0;
     if (v.max) yMax = Math.min(yMax, v.max);
     if (v.cum && yMax < 5) yMax = 5;
@@ -13121,67 +13337,97 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     yMin = Math.floor(yMin / step) * step; yMax = Math.ceil(yMax / step) * step;
     if (yMax === yMin) yMax = yMin + step;
     const X = (t) => m.l + ((t - x0) / (x1 - x0)) * (W - m.l - m.r), Y = (x) => m.t + ((yMax - clamp(x, yMin, yMax)) / (yMax - yMin)) * (H - m.t - m.b);
-    const pts = (vals) => { const P = []; for (let i = 0; i <= iEnd; i++) P.push(vals[i] == null ? null : [X(R.T[i]), Y(vals[i])]); return P; };
+    const pts = (vals) => { const P = []; for (let i = 0; i <= iEnd; i++) P.push(vals[i] == null ? null : [X(TT[i]), Y(vals[i])]); return P; };
+    const band = (lo, hi) => {
+      const up = [], dn = [];
+      for (let i = 0; i <= iEnd; i++) if (hi[i] != null && lo[i] != null) { up.push([X(TT[i]), Y(hi[i])]); dn.unshift([X(TT[i]), Y(lo[i])]); }
+      return up.length > 1 ? `${mmPath(up)}${mmPath(dn).replace(/^M/, 'L')}Z` : '';
+    };
     const uid = 'mmg' + ++mmUid, rowOf = new Map(R.rows.map((r) => [r.id, r]));
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(v.label)}: ${R.rows.length} Wettermodelle im Vergleich">`
+    // Zeilen der Modelle auf die Zeitachse legen (Fächer und Modelle haben dieselben vollen Stunden)
+    const align = (row) => { const mp = new Map(R.T.map((t, i) => [t, row.vals[i]])); return TT.map((t) => (mp.has(t) ? mp.get(t) : null)); };
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(v.label)}: ${Q ? 'Ensemble' : R.rows.length + ' Wettermodelle'} im Vergleich">`
       + `<defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--mm-acc);stop-opacity:0.38"/><stop offset="1" style="stop-color:var(--mm-acc);stop-opacity:0.1"/></linearGradient></defs>`;
-    // Tage: abwechselnd leicht hinterlegt, Namen oben
     const days = [];
     for (let t = Math.ceil(x0 / 36e5) * 36e5; t <= x1; t += 36e5) if (localHour(t) === 0) days.push(t);
     const bounds = [x0, ...days, x1];
-    for (let i = 0; i < bounds.length - 1; i++) if (i % 2 === 1) s += `<rect class="mm-zb" x="${X(bounds[i]).toFixed(1)}" y="${m.t - 4}" width="${(X(bounds[i + 1]) - X(bounds[i])).toFixed(1)}" height="${H - m.b - m.t + 4}"/>`;
-    // Raster: Werte links
+    // Nacht leicht abgedunkelt (20–6 Uhr)
+    let nS = null;
+    for (let i = 0; i <= iEnd; i++) {
+      const hh = localHour(TT[i]), night = hh >= 20 || hh < 6;
+      if (night && nS == null) nS = TT[i];
+      if ((!night || i === iEnd) && nS != null) { s += `<rect class="mm-nt" x="${X(nS).toFixed(1)}" y="${m.t - 4}" width="${(X(TT[i]) - X(nS)).toFixed(1)}" height="${H - m.b - m.t + 4}"/>`; nS = null; }
+    }
+    // Vergangenheit grau hinterlegt, «jetzt» markiert
+    if (x0 < now - 36e5) s += `<rect class="mm-past" x="${m.l}" y="${m.t - 4}" width="${(X(Math.min(now, x1)) - m.l).toFixed(1)}" height="${H - m.b - m.t + 4}"/>`;
     for (let y = yMin; y <= yMax + 1e-9; y += step) s += `<line class="mm-grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}"/><text x="${m.l - 5}" y="${(Y(y) + 3.5).toFixed(1)}" text-anchor="end">${mmFmt(y, { dec: step < 1 ? 1 : 0 })}</text>`;
     if (vk === 't' && yMin < 0 && yMax > 0) s += `<line class="mm-zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}"/>`;
     for (const t of days) s += `<line class="mm-day" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${m.t - 4}" y2="${H - m.b}"/>`;
     for (let i = 0; i < bounds.length - 1; i++) if (X(bounds[i + 1]) - X(bounds[i]) >= 24) s += `<text class="mm-dl" x="${X((bounds[i] + bounds[i + 1]) / 2).toFixed(1)}" y="12" text-anchor="middle">${esc(wd((bounds[i] + bounds[i + 1]) / 2))}</text>`;
-    // Spannweite als Fläche mit Verlauf in der Farbe der Grösse
-    const up = [], dn = [];
-    for (let i = 0; i <= iEnd; i++) if (R.hi[i] != null) { up.push([X(R.T[i]), Y(R.hi[i])]); dn.unshift([X(R.T[i]), Y(R.lo[i])]); }
-    if (up.length > 1) s += `<path d="${mmPath(up)}${mmPath(dn).replace(/^M/, 'L')}Z" style="fill:url(#${uid})"/>`;
-    // jedes Modell eine Linie in der Farbe seines Dienstes; ist eines gewählt, treten die anderen zurück
-    for (const r of R.rows) {
-      if (r.id === sel) continue;
-      const mt = mmMeta(r.id);
-      s += `<path class="mm-l${sel && rowOf.has(sel) ? ' dim' : ''}" style="stroke:var(--mm-c${mt[3]})"${mt[4] ? ' stroke-dasharray="5 3"' : ''} d="${mmPath(pts(r.vals))}"/>`;
+    if (Q) {
+      s += `<path class="mm-b80" d="${band(Q.q[10], Q.q[90])}"/><path class="mm-b50" d="${band(Q.q[25], Q.q[75])}"/>`;
+      const sr0 = rowOf.get(sel);
+      if (sr0) { const mt = mmMeta(sr0.id); s += `<path class="mm-l" style="stroke:var(--mm-c${mt[3]})"${mmDash(mt)} d="${mmPath(pts(align(sr0)))}"/>`; }
+    } else {
+      const bd = band(R.lo, R.hi);
+      if (bd) s += `<path d="${bd}" style="fill:url(#${uid})"/>`;
+      for (const r of R.rows) {
+        if (r.id === sel) continue;
+        const mt = mmMeta(r.id);
+        s += `<path class="mm-l${sel && rowOf.has(sel) ? ' dim' : ''}" style="stroke:var(--mm-c${mt[3]})"${mmDash(mt)} d="${mmPath(pts(r.vals))}"/>`;
+      }
     }
-    const medD = mmPath(pts(R.med));
+    const medD = mmPath(pts(MED));
     s += `<path class="mm-halo" d="${medD}"/><path class="mm-med" d="${medD}"/>`;
     const sr = rowOf.get(sel);
-    if (sr) {
+    if (sr && !Q) {
       const mt = mmMeta(sr.id), d = mmPath(pts(sr.vals));
-      s += `<path class="mm-halo" d="${d}"/><path class="mm-sel" style="stroke:var(--mm-c${mt[3]})"${mt[4] ? ' stroke-dasharray="7 4"' : ''} d="${d}"/>`;
+      s += `<path class="mm-halo" d="${d}"/><path class="mm-sel" style="stroke:var(--mm-c${mt[3]})"${mmDash(mt, 1)} d="${d}"/>`;
     }
-    // Zeiger: Linie, je Modell ein Punkt, der Median
-    s += `<line class="mm-cur" x1="0" x2="0" y1="${m.t - 4}" y2="${H - m.b}" visibility="hidden"/><g class="mm-pds">${R.rows.map((r) => `<circle class="mm-pd" r="${r.id === sel ? 4.5 : 3}" style="fill:var(--mm-c${mmMeta(r.id)[3]})" visibility="hidden"/>`).join('')}</g><circle class="mm-dot" r="4" visibility="hidden"/>`;
+    // Messwerte: schwarze Punkte-Linie
+    if (obsPts && obsPts.some((x) => x != null)) {
+      const d = mmPath(pts(obsPts));
+      s += `<path class="mm-halo" d="${d}"/><path class="mm-obs" d="${d}"/>`;
+    }
+    if (x0 < now && now < x1) s += `<line class="mm-now" x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${m.t - 4}" y2="${H - m.b}"/><text class="mm-nowl" x="${(X(now) + 3).toFixed(1)}" y="${m.t + 6}">jetzt</text>`;
+    const dotRows = Q ? [] : R.rows;
+    s += `<line class="mm-cur" x1="0" x2="0" y1="${m.t - 4}" y2="${H - m.b}" visibility="hidden"/><g class="mm-pds">${dotRows.map((r) => `<circle class="mm-pd" r="${r.id === sel ? 4.5 : 3}" style="fill:var(--mm-c${mmMeta(r.id)[3]})" visibility="hidden"/>`).join('')}</g><circle class="mm-dot" r="4.5" visibility="hidden"/><circle class="mm-odot" r="4" visibility="hidden"/>`;
     s += `<rect class="mm-hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/></svg>`;
     host.innerHTML = s;
-    const hint = `<span>Tippe auf die Grafik oder ziehe darüber: Werte aller ${R.rows.length} Modelle zur gewählten Zeit.</span>`;
+    const hint = `<span>Tippe auf die Grafik oder ziehe darüber: ${Q ? 'Bereich der Ensemble-Läufe' : `Werte aller ${R.rows.length} Modelle`}${obsPts ? ' und Messwert' : ''} zur gewählten Zeit.</span>`;
     read.innerHTML = hint;
-    // Werte zur Zeit unter dem Finger: unter der Grafik, je Modell mit Farbe, nach Wert geordnet
-    const svg = host.querySelector('svg'), cur = svg.querySelector('.mm-cur'), dot = svg.querySelector('.mm-dot'), pds = [...svg.querySelectorAll('.mm-pd')];
+    const svg = host.querySelector('svg'), cur = svg.querySelector('.mm-cur'), dot = svg.querySelector('.mm-dot'), odot = svg.querySelector('.mm-odot'), pds = [...svg.querySelectorAll('.mm-pd')];
+    const rIdx = new Map(R.T.map((t, i) => [t, i]));
     let last = -1;
     const at = (ev) => {
       const r = svg.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width) * W;
       const t = x0 + ((x - m.l) / (W - m.l - m.r)) * (x1 - x0);
       let i = 0;
-      for (let k = 0; k <= iEnd; k++) if (Math.abs(R.T[k] - t) < Math.abs(R.T[i] - t)) i = k;
+      for (let k = 0; k <= iEnd; k++) if (Math.abs(TT[k] - t) < Math.abs(TT[i] - t)) i = k;
       if (i === last) return;
       last = i;
-      const xi = X(R.T[i]).toFixed(1);
+      const xi = X(TT[i]).toFixed(1), ri = rIdx.has(TT[i]) ? rIdx.get(TT[i]) : -1;
       cur.setAttribute('x1', xi); cur.setAttribute('x2', xi); cur.setAttribute('visibility', 'visible');
-      if (R.med[i] != null) { dot.setAttribute('cx', xi); dot.setAttribute('cy', Y(R.med[i]).toFixed(1)); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
-      R.rows.forEach((row, k) => {
-        const val = row.vals[i];
+      if (MED[i] != null) { dot.setAttribute('cx', xi); dot.setAttribute('cy', Y(MED[i]).toFixed(1)); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
+      const ov = obsPts ? obsPts[i] : null;
+      if (ov != null) { odot.setAttribute('cx', xi); odot.setAttribute('cy', Y(ov).toFixed(1)); odot.setAttribute('visibility', 'visible'); } else odot.setAttribute('visibility', 'hidden');
+      dotRows.forEach((row, k) => {
+        const val = ri >= 0 ? row.vals[ri] : null;
         if (val == null || (sr && row !== sr && pds.length > 6)) { pds[k].setAttribute('visibility', 'hidden'); return; }
         pds[k].setAttribute('cx', xi); pds[k].setAttribute('cy', Y(val).toFixed(1)); pds[k].setAttribute('visibility', 'visible');
       });
-      const vals = R.rows.map((row) => ({ id: row.id, x: row.vals[i] })).filter((p) => p.x != null).sort((a, b) => b.x - a.x);
-      read.innerHTML = `<div class="mm-rh"><b>${esc(wd(R.T[i]))} ${hm(R.T[i])}${v.cum ? ' · Summe ab jetzt' : ''}</b>`
-        + `<span>Median <em>${mmFmt(R.med[i], v)} ${v.unit}</em>${R.hi[i] != null ? ` · Spannweite ${mmFmt(R.lo[i], v)} bis ${mmFmt(R.hi[i], v)}` : ''}</span></div>`
-        + `<div class="mm-rg">${vals.map((p) => `<span class="${p.id === sel ? 'on' : ''}">${mmSw(p.id)}<b>${esc(mmName(p.id))}</b><em>${mmFmt(p.x, v)}</em></span>`).join('')}</div>`;
+      const obsTxt = ov != null ? ` · <span class="mm-ob">gemessen <em>${mmFmt(ov, v)} ${v.unit}</em></span>` : '';
+      const headTxt = `<b>${esc(wd(TT[i]))} ${hm(TT[i])}${v.cum ? ' · Summe ab jetzt' : ''}${TT[i] < now - 36e5 ? ' · vergangen' : ''}</b>`;
+      if (Q) {
+        read.innerHTML = `<div class="mm-rh">${headTxt}<span>Median <em>${mmFmt(Q.q[50][i], v)} ${v.unit}</em>${obsTxt}</span></div>`
+          + `<div class="mm-eq"><span><i class="b50"></i>Jeder zweite Lauf: <b>${mmFmt(Q.q[25][i], v)} bis ${mmFmt(Q.q[75][i], v)} ${v.unit}</b></span><span><i class="b80"></i>8 von 10 Läufen: <b>${mmFmt(Q.q[10][i], v)} bis ${mmFmt(Q.q[90][i], v)} ${v.unit}</b></span><span>${Q.n[i]} ${Q.n[i] === 1 ? 'Dienst' : 'Dienste'} rechnen hier mit</span></div>`;
+        return;
+      }
+      const vals = ri < 0 ? [] : R.rows.map((row) => ({ id: row.id, x: row.vals[ri] })).filter((q) => q.x != null).sort((a, b) => b.x - a.x);
+      read.innerHTML = `<div class="mm-rh">${headTxt}<span>Median <em>${mmFmt(MED[i], v)} ${v.unit}</em>${ri >= 0 && R.hi[ri] != null ? ` · Spannweite ${mmFmt(R.lo[ri], v)} bis ${mmFmt(R.hi[ri], v)}` : ''}${obsTxt}</span></div>`
+        + `<div class="mm-rg">${vals.map((q) => `<span class="${q.id === sel ? 'on' : ''}">${mmSw(q.id)}<b>${esc(mmName(q.id))}</b><em>${mmFmt(q.x, v)}</em></span>`).join('')}</div>`;
     };
-    const off = () => { last = -1; read.innerHTML = hint; cur.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); pds.forEach((p) => p.setAttribute('visibility', 'hidden')); };
+    const off = () => { last = -1; read.innerHTML = hint; [cur, dot, odot, ...pds].forEach((q) => q.setAttribute('visibility', 'hidden')); };
     const hit = svg.querySelector('.mm-hit');
     hit.addEventListener('pointerdown', at);
     hit.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' || ev.buttons) at(ev); });
@@ -13230,32 +13476,40 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
       <div class="mm-tw"><table class="mm-tbl"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div></details>`;
   }
 
-  function mmRender(card, D, opts = {}) {
-    const sel = MM.sel;
+  function mmRender(card, ctx, opts = {}) {
+    const sel = MM.sel, D = ctx.D;
     if (!MM_VARS[sel.v]) sel.v = 't';
-    const v = MM_VARS[sel.v];
+    const v = MM_VARS[sel.v], ens = !!sel.e;
     card.dataset.mmv = sel.v;
     const have = MM_MODELS.filter((mm) => D.series[mm[0]]);
+    const sk = mmSkill(D, ctx.O, sel.v), skBy = new Map(sk.map((x, i) => [x.id, { ...x, rank: i }]));
     const segs = Object.entries(MM_VARS).map(([k, x]) => `<button class="mm-v" role="radio" data-mmv="${k}" aria-checked="${k === sel.v}" style="--c:var(--mm-${k})"><i></i>${x.label}</button>`).join('');
     const daysOpen = MM.days ?? !!opts.days;
-    card.innerHTML = `<div class="mm-segs" role="radiogroup" aria-label="Grösse">${segs}</div>
-      <div class="mm-head"><b>${esc(v.label)}${v.cum ? ' – Summe ab jetzt' : ''}</b><small>${v.unit}${v.smooth ? ' · über 3 Stunden geglättet' : ''}</small></div>
-      <div class="chart mm-chart"></div>
-      <div class="mm-read" aria-live="polite"></div>
-      <div class="mm-leg"><span><i class="med"></i>Median</span><span><i class="bd"></i>Spannweite</span><span><i class="ln"></i>Modelle (Farbe = Wetterdienst)</span>${sel.m && D.series[sel.m] ? `<span>${mmSw(sel.m)}${esc(mmName(sel.m))}</span>` : ''}</div>
+    const eStat = ens && !ctx.E ? (ctx.eErr ? `<div class="msg err">Ensembles nicht verfügbar: ${esc(errText(ctx.eErr))}</div><button class="btn" data-mmens-retry>Nochmals versuchen</button>` : '<div class="msg">Lade die Ensemble-Läufe …</div>') : '';
+    const obsNote = v.obs ? (ctx.O ? `<span><i class="ob"></i>Messung ${esc(ctx.O.st.name)}</span>` : ctx.oWait ? '<span>Messwerte werden geladen …</span>' : '') : '';
+    card.innerHTML = `<div class="mm-mode" role="radiogroup" aria-label="Ansicht">
+        <button role="radio" data-mme="0" aria-checked="${!ens}"><b>Modelle</b><small>${have.length} Einzelläufe</small></button>
+        <button role="radio" data-mme="1" aria-checked="${ens}"><b>Ensemble</b><small>${ctx.E ? ctx.E.models.reduce((a, x) => a + x.n, 0) + ' Läufe · Wahrscheinlichkeit' : 'Spannweite und Wahrscheinlichkeit'}</small></button></div>
+      <div class="mm-segs" role="radiogroup" aria-label="Grösse">${segs}</div>
+      <div class="mm-head"><b>${esc(v.label)}${v.cum ? ' – Summe ab jetzt' : ''}</b><small>${v.unit}${v.smooth ? ' · über 3 Stunden geglättet' : ''}${v.past ? ' · mit letzten 24 h' : ''}</small></div>
+      ${eStat || '<div class="chart mm-chart"></div><div class="mm-read" aria-live="polite"></div>'}
+      <div class="mm-leg">${ens ? '<span><i class="med"></i>Median</span><span><i class="b50"></i>jeder 2. Lauf</span><span><i class="b80"></i>8 von 10 Läufen</span>' : `<span><i class="med"></i>Median</span><span><i class="bd"></i>Spannweite</span><span><i class="ln"></i>Modelle (Farbe = Wetterdienst)</span>`}${sel.m && D.series[sel.m] ? `<span>${mmSw(sel.m)}${esc(mmName(sel.m))}</span>` : ''}${obsNote}</div>
       <p class="note mm-agree"></p>
+      ${ens && ctx.E ? mmProbHtml(ctx.E, sel.v) + `<p class="note">Ensembles: ${ctx.E.models.map((x) => `<b>${esc(x.name)}</b> ${x.n} Läufe`).join(' · ')} (${esc(ctx.E.models.map((x) => x.desc.split(' · ')[0]).filter((x, i, a) => a.indexOf(x) === i).join(', '))}). Jeder Dienst zählt gleich viel. Je weiter der Fächer, desto unsicherer die Prognose.</p>` : ''}
       <div class="mm-models" role="group" aria-label="Modell hervorheben">${have.map(([id, n, d, c]) => {
-        const a = D.series[id][sel.v];
+        const a = D.series[id][sel.v], k = skBy.get(id);
         let last = null;
         if (a) for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) { last = D.times[i]; break; }
-        return `<button class="mm-m" data-mmm="${id}" aria-pressed="${id === sel.m}" style="--c:var(--mm-c${c})"${a ? '' : ' disabled'}><b>${mmSw(id)}${esc(n)}</b><small>${esc(d)}${a && last ? ' · bis ' + esc(wd(last)) : a ? '' : ' · ohne diese Grösse'}</small></button>`;
+        const badge = k ? `<i class="mm-sk${k.rank < 3 ? ' top' : ''}" title="mittlere Abweichung zur Messung, letzte 24 h">± ${mmFmt(k.e, { dec: k.e < 10 ? 1 : 0 })}</i>` : '';
+        return `<button class="mm-m" data-mmm="${id}" aria-pressed="${id === sel.m}" style="--c:var(--mm-c${c})"${a ? '' : ' disabled'}><b>${mmSw(id)}${esc(n)}${badge}</b><small>${esc(d)}${a && last ? ' · bis ' + esc(wd(last)) : a ? '' : ' · ohne diese Grösse'}</small></button>`;
       }).join('')}</div>
-      ${mmDaysHtml(D, sel.v, daysOpen)}
-      <p class="note">Jede farbige Linie ist ein Wettermodell (gestrichelt: zweites Modell desselben Dienstes), die kräftige der Median aller Modelle, die Fläche die Spannweite. Liegen die Linien eng beieinander, ist die Prognose sicherer. Tippe auf ein Modell, um es hervorzuheben. Modelle mit kurzer Reichweite enden früher. Daten: Open-Meteo${D.elev != null ? ` · für ${Math.round(D.elev)} m` : ''}.</p>
+      ${ens ? '' : mmDaysHtml(D, sel.v, daysOpen)}
+      <p class="note">${ens ? 'Ein Ensemble rechnet dasselbe Modell viele Male mit leicht veränderten Startwerten. Die dunkle Fläche zeigt, wo jeder zweite Lauf liegt, die helle, wo 8 von 10 Läufen liegen.' : 'Jede farbige Linie ist ein Wettermodell (gestrichelt bzw. gepunktet: weitere Modelle desselben Dienstes), die kräftige der Median aller Modelle, die Fläche die Spannweite. Liegen die Linien eng beieinander, ist die Prognose sicherer.'}${v.obs ? ' Die schwarze Linie zeigt die Messung der nächsten MeteoSchweiz-Station; «±» bei den Modellen ist ihre mittlere Abweichung dazu in den letzten 24 Stunden.' : ''} Quelle: Open-Meteo, MeteoSchweiz.</p>
       ${opts.link ? `<button class="btn mm-big" data-nav="${esc(opts.link)}">${IC.chart}Wettermodelle auf eigener Seite</button>` : ''}`;
-    const R = mmChart(card.querySelector('.mm-chart'), card.querySelector('.mm-read'), D, sel.v, sel.m);
+    const ch = card.querySelector('.mm-chart');
+    const R = ch ? mmChart(ch, card.querySelector('.mm-read'), ctx, sel.v, sel.m, ens && !!ctx.E) : null;
     const ag = card.querySelector('.mm-agree');
-    ag.innerHTML = R ? mmAgreeTxt(mmAgree(D, R, sel.v)) : '';
+    ag.innerHTML = [R && !ens ? mmAgreeTxt(mmAgree(D, R, sel.v)) : '', mmSkillTxt(sk, ctx.O, sel.v)].filter(Boolean).join('<br>');
     ag.hidden = !ag.innerHTML;
     const det = card.querySelector('.mm-days');
     if (det) det.addEventListener('toggle', () => { MM.days = det.open; });
@@ -13267,21 +13521,37 @@ const CH_BORDER = [[4643219,607456,866,1105,305,79,356,-202,292,-579,315,-418,40
     if (!card || !t || !Number.isFinite(t.lat)) return;
     const seq = ++MM.seq;
     card.innerHTML = '<div class="msg">Modelle werden geladen, sobald du hierher scrollst …</div>';
-    let D = null;
+    const ctx = { D: null, E: null, O: null, eErr: null, oWait: false, eLoading: false };
+    const live = () => seq === MM.seq && card.isConnected;
+    const draw = () => { if (live() && ctx.D) mmRender(card, ctx, opts); };
+    const loadEns = () => {
+      if (ctx.E || ctx.eLoading) return;
+      ctx.eLoading = true; ctx.eErr = null;
+      mmEnsLoad(t).then((e) => { ctx.E = e; }).catch((e) => { ctx.eErr = e; }).finally(() => { ctx.eLoading = false; draw(); });
+    };
     const go = () => {
       card.innerHTML = '<div class="msg">Lade alle Wettermodelle …</div>';
-      mmLoad(t).then((d) => { if (seq !== MM.seq || !card.isConnected) return; D = d; mmRender(card, D, opts); })
-        .catch((e) => { if (seq === MM.seq && card.isConnected) card.innerHTML = `<div class="msg err">Modelle nicht verfügbar: ${esc(errText(e))}</div><button class="btn" data-mmretry>Nochmals versuchen</button>`; });
+      mmLoad(t).then((d) => {
+        if (!live()) return;
+        ctx.D = d;
+        if (MM.sel.e) loadEns();
+        ctx.oWait = true;
+        const obs = () => mmObsLoad(t).then((o) => { ctx.O = o; }).catch(() => { ctx.O = null; }).finally(() => { ctx.oWait = false; draw(); });
+        if (S.live && S.live.stations) obs(); else refreshLive().catch(() => {}).finally(obs);
+        draw();
+      }).catch((e) => { if (live()) card.innerHTML = `<div class="msg err">Modelle nicht verfügbar: ${esc(errText(e))}</div><button class="btn" data-mmretry>Nochmals versuchen</button>`; });
     };
     card.addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-mmv], [data-mmm], [data-mmretry]');
+      const b = ev.target.closest('[data-mmv], [data-mmm], [data-mmretry], [data-mme], [data-mmens-retry]');
       if (!b) return;
       if (b.hasAttribute('data-mmretry')) { go(); return; }
-      if (!D) return;
+      if (!ctx.D) return;
+      if (b.hasAttribute('data-mmens-retry')) { loadEns(); draw(); return; }
       if (b.dataset.mmv) MM.sel.v = b.dataset.mmv;
       if (b.dataset.mmm) MM.sel.m = MM.sel.m === b.dataset.mmm ? '' : b.dataset.mmm;
+      if (b.dataset.mme) { MM.sel.e = +b.dataset.mme; if (MM.sel.e) loadEns(); }
       store.set('mmSel', MM.sel);
-      mmRender(card, D, opts);
+      draw();
     });
     if (opts.now || !('IntersectionObserver' in window)) { go(); return; }
     const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '200px' });
