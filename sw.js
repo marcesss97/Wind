@@ -1,8 +1,36 @@
-/* Obudir – Hintergrunddienst nur für Mitteilungen.
-   Kein Offline-Zwischenspeicher: die App lädt immer frisch vom Server. Gehört neben index.html. */
+/* Obudir – Hintergrunddienst für Mitteilungen und Offline-Karten. Gehört neben index.html.
+   App-Seiten: immer zuerst frisch vom Server, nur ohne Netz aus dem Zwischenspeicher.
+   Kartenkacheln: zuerst aus den offline gespeicherten Ausschnitten (Cache «obudir-tiles-1», gefüllt von der App), sonst Netz. */
 'use strict';
-self.addEventListener('install', () => self.skipWaiting());
+// App-Seiten gleich beim Einrichten ablegen, damit die App auch ohne Netz startet
+self.addEventListener('install', (e) => e.waitUntil(caches.open('obudir-app-1')
+  .then((c) => Promise.all(['./', './index.html', './skitouren.html'].map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
+  .then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+const TILES = 'obudir-tiles-1', APP = 'obudir-app-1';
+self.addEventListener('fetch', (e) => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  let u;
+  try { u = new URL(r.url); } catch (x) { return; }
+  if (r.mode === 'navigate' && u.origin === self.location.origin) {
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(r);
+        if (res.ok) { const c = await caches.open(APP); c.put(u.pathname, res.clone()).catch(() => {}); }
+        return res;
+      } catch (x) {
+        const c = await caches.open(APP), scope = new URL(self.registration.scope).pathname;
+        return (await c.match(u.pathname)) || (await c.match(scope)) || (await c.match(scope + 'index.html')) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (u.origin !== self.location.origin && r.destination === 'image') {
+    e.respondWith(caches.open(TILES).then((c) => c.match(r.url)).then((hit) => hit || fetch(r)).catch(() => fetch(r)));
+  }
+});
 
 // Mitteilung der GitHub-Aktion anzeigen: { title, body, tag, url, ts }
 self.addEventListener('push', (e) => {

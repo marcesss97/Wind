@@ -33,13 +33,16 @@ const CFG = (() => {
       { id: 'foto', name: 'Luftbild', url: wmts('ch.swisstopo.swissimage', 'jpeg') },
     ],
     overlays: [
-      { id: 'slope', name: 'Hangneigung über 30°', url: wmts('ch.swisstopo.hangneigung-ueber_30', 'png'), opacity: 0.55, on: true, minZoom: 12 },
-      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true, minZoom: 11 },
-      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1, minZoom: 11 },
-      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true, minZoom: 11 },
-      { id: 'ath', name: 'Lawinengelände ATH (SLF)', url: slfTiles('ch.slf.terrainclassification-hom'), opacity: 0.7, minZoom: 11 },
-      { id: 'cat', name: 'Lawinengelände CAT (SLF)', url: slfTiles('ch.slf.terrainclassification-hybr'), opacity: 0.7, minZoom: 11 },
-      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6, minZoom: 11 },
+      // Kartenebenen sind bei jeder Zoomstufe sichtbar. maxN: feinste Kachelstufe, die der Dienst liefert (darüber vergrössert
+      // Leaflet die letzten Kacheln); minN: gröbste Stufe (darunter verkleinert). Stand 12.2026 mit Probeabrufen bestätigt:
+      // swisstopo Hangneigung, Skitouren, Schneeschuh 17 · Wildruhezonen, Wildschutzgebiete 18 · SLF ATH/CAT 7–16.
+      { id: 'slope', name: 'Hangneigung über 30°', url: wmts('ch.swisstopo.hangneigung-ueber_30', 'png'), opacity: 0.55, on: true, maxN: 17 },
+      { id: 'ski', name: 'Skirouten (SAC/swisstopo)', url: wmts('ch.swisstopo-karto.skitouren', 'png'), opacity: 1, on: true, maxN: 17 },
+      { id: 'shoe', name: 'Schneeschuhrouten', url: wmts('ch.swisstopo-karto.schneeschuhrouten', 'png'), opacity: 1, maxN: 17 },
+      { id: 'wrz', name: 'Wildruhezonen', url: wmts('ch.bafu.wrz-wildruhezonen_portal', 'png'), opacity: 0.7, on: true, maxN: 18 },
+      { id: 'ath', name: 'Lawinengelände ATH (SLF)', url: slfTiles('ch.slf.terrainclassification-hom'), opacity: 0.7, minN: 7, maxN: 16 },
+      { id: 'cat', name: 'Lawinengelände CAT (SLF)', url: slfTiles('ch.slf.terrainclassification-hybr'), opacity: 0.7, minN: 7, maxN: 16 },
+      { id: 'jbg', name: 'Wildschutzgebiete', url: wmts('ch.bafu.wrz-jagdbanngebiete_select', 'png'), opacity: 0.6, maxN: 18 },
     ],
     attribution: 'Karten © swisstopo · Bulletin, Messwerte © SLF (CC BY 4.0) · Wetter Open-Meteo/MeteoSchweiz · Höhenmodell Mapzen Terrarium · Lawinen-Icons © EAWS',
     view: { lat: 46.75, lon: 9.0, zoom: 8 },
@@ -384,21 +387,53 @@ const CFG = (() => {
       none: '#777777',
     },
     /* Einzelhang-Check (Check 48, CheckUI 57, ViewCheck 73): Beurteilung der Schlüsselstellen nach Merkblatt «Achtung Lawinen!» (Einzelhang, RiskCheck).
-       Der Vorschlag ist eine Planungshilfe und ersetzt die Beurteilung vor Ort nicht. Ausgangslage = Ampel der Stelle (GRM: 0 grün, 1 orange, 2 rot; ohne Daten defensiv 1);
-       dazu Punkte je Angabe (pts) und aus den Daten (facts). Summe < limit.measures: begehbar · < limit.no: mit Massnahmen · sonst verzichten / umgehen.
-       Die Gründe (why) geben das Merkblatt sinngemäss wieder; die Massnahmen (measures) verweisen auf Merkblatt.measures (Quelle: Liste + Index), Texte nicht doppelt. */
+       Der Vorschlag ist eine Planungshilfe und ersetzt die Beurteilung vor Ort nicht. RiskCheck wie im Merkblatt: zwei Achsen statt einer Summe.
+       Gefahr (Wahrscheinlichkeit einer Auslösung, rc.g): Ausgangslage = Ampel der Stelle (GRM 0 tief, 1 mittel, 2 hoch; ohne Daten 1), verschoben durch
+       Alarmzeichen, frischen Triebschnee, Spuren, Sicht und den Analyser der Lawinenprobleme (g, gUp, gDown, analyser).
+       Konsequenzen (rc.k): das ungünstigste Kriterium entscheidet (kc: Hanggrösse, Geländefalle, Hangform, Gruppe).
+       Ergebnis = Feld der Matrix rc.m[k][g]. Die Gründe (why) geben das Merkblatt sinngemäss wieder; die Massnahmen verweisen auf Merkblatt.measures. */
     check: {
       store: 'check', maxTours: 80,                    // U.store: {tours: {tourKey: {name, at, items: {«d0-d1»: Eintrag}}}}
       nearM: 150,                                      // Unterwegs: Hinweis, wenn die Schlüsselstelle näher liegt
       matchM: 80,                                      // eine gespeicherte Beurteilung gehört zur Stelle, wenn deren Mitte so nah liegt (Linie neu ausgerichtet/gerundet)
       gps: { maxAgeMs: 5000, timeoutMs: 20000 },       // Unterwegs: watchPosition
       profilePadM: 100,                                // Hangprofil der Stelle: so viel Strecke davor und danach
-      limit: { measures: 1, no: 2 },
-      base: { unknown: 1, veryHigh: 2 },               // Ausgangspunkte ohne Zone (kein Bulletin) bzw. Gefahrenstufe 5
+      // RiskCheck: Achsen und Matrix [Konsequenzen][Gefahr] (Merkblatt «RiskCheck Schlüsselstelle mit Daumen»)
+      rc: {
+        g: ['tief', 'mittel', 'hoch'], k: ['klein', 'mittel', 'gross'],
+        m: [['go', 'go', 'measures'], ['go', 'measures', 'no'], ['measures', 'no', 'no']],
+        kOpen: 1,                                      // Hanggrösse noch offen: als mittel angenommen
+      },
+      base: { unknown: 1, veryHigh: 2 },               // Gefahr ohne Zone (kein Bulletin) bzw. bei Gefahrenstufe 5
+      // Hinweise aus den Daten (verschieben nichts, sie stecken schon in Bulletin und GRM; der Analyser fragt sie gezielt ab)
       facts: {
-        high: { level: 4, pts: 1, why: 'Gefahrenstufe gross: Wintersport auf mässig steiles Gelände beschränken (Merkblatt Gefahrenstufen)' },
-        weak: { type: 'persistent_weak_layers', pts: 0.5, why: 'Altschnee im Kernbereich: von aussen schwer erkennbar, Lawinen können gefährlich gross werden (Merkblatt Lawinenprobleme)' },
-        newSnow: { cm: 20, pts: 0.5, why: 'Neuschnee 3 Tage ab 20 cm: kritische Neuschneemenge je nach Bedingungen (Merkblatt Lawinenprobleme)' },
+        weak: { type: 'persistent_weak_layers', why: 'Altschnee im Kernbereich: von aussen schwer erkennbar, Lawinen können gefährlich gross werden (Merkblatt Lawinenprobleme)' },
+        newSnow: { cm: 20, why: 'Neuschnee 3 Tage ab 20 cm: kritische Neuschneemenge je nach Bedingungen (Merkblatt Lawinenprobleme)' },
+      },
+      /* Analyser für Lawinenprobleme (Merkblatt): je Problem drei Fragen, Antwort 0 nein … 3 ja (ungünstig). Ein Problem ist nur kritisch, wenn alle
+         drei Bedingungen zutreffen: Wert je Problem = kleinste Antwort; massgebend ist das ungünstigste Problem. 0 → Gefahr −1, 3 → Gefahr +1. */
+      analyser: {
+        scale: ['nein', 'eher nein', 'eher ja', 'ja'],
+        new_snow: [
+          { q: 'Schwachschicht: Lässt sich ein Bruch initiieren?', h: 'Altschneeoberfläche hart und unregelmässig (nein) bis locker und regelmässig (ja); Brüche im unteren Teil des Neuschnees wahrscheinlich?' },
+          { q: 'Schneebrett: Unterstützt es die Bruchausbreitung?', h: 'Neuschnee unter 10 cm (nein) bis über 40 cm (ja); unten dichter als oben (nein) bis oben dichter (ja); Wind, Temperatur' },
+          { q: 'Ist die Schneedecke im Hang überall ähnlich?', h: 'Alte Spuren, Windeinfluss: unregelmässig (nein) bis regelmässig (ja)' },
+        ],
+        wind_slab: [
+          { q: 'Schwachschicht: Lässt sich ein Bruch initiieren?', h: 'Schnee unter dem Triebschnee hart (nein) bis weich (ja); Triebschnee über 2 Tage alt und warm (nein) bis unter 24 h und kalt (ja); zäh (nein) bis sehr auslösefreudig (ja)' },
+          { q: 'Schneebrett: Unterstützt es die Bruchausbreitung?', h: 'Triebschnee 5–10 cm (nein) bis über 40 cm (ja)' },
+          { q: 'Ist die Schneedecke im Hang überall ähnlich?', h: 'Triebschnee nur fleckig (nein) bis flächig verbreitet (ja)' },
+        ],
+        persistent_weak_layers: [
+          { q: 'Schwachschicht: Lässt sich ein Bruch initiieren?', h: 'Relativ fest, warm, über 2 Monate alt (nein) bis locker, kalt, unter 2 Wochen (ja); tiefer als 1 m (nein) bis höchstens 0,5 m (ja); Schnee darüber hart (nein) bis weich (ja)' },
+          { q: 'Schneebrett: Unterstützt es die Bruchausbreitung?', h: 'Locker (nein) bis gebunden und verformbar (ja); unter 10 cm (nein) bis über 50 cm (ja); unten dichter (nein) bis oben dichter (ja)' },
+          { q: 'Ist die Schneedecke im Hang überall ähnlich?', h: 'Schneedeckenaufbau stellenweise (nein) bis flächig verbreitet (ja)' },
+        ],
+        wet_snow: [
+          { q: 'Dringt Wasser das erste Mal markant in die Schneedecke ein?', h: 'Nein bis ja' },
+          { q: 'Wie tief dringt das Wasser ein?', h: 'Oberflächlich (nein) bis zu Schichtgrenzen (ja)' },
+          { q: 'Deutliche Schichtübergänge oder alte Schwachschichten?', h: 'Nein bis ja; bei Lockerschnee: Einsinktiefe ohne Ski gering (nein) bis gross (ja)' },
+        ],
       },
       modes: [{ v: 'plan', label: 'Planung' }, { v: 'site', label: 'Vor Ort' }],
       results: [
@@ -410,26 +445,26 @@ const CFG = (() => {
       // sum: [Kurztext bei Nein, bei Ja] für die Zusammenfassung der eingeklappten Gruppe, site: nur vor Ort beobachtbar (in der Planung nicht als «offen» gezählt), when: nur wenn die genannte Frage mit «ja» beantwortet ist, inverse: Punkte bei «nein»
       groups: [
         { id: 'alarm', title: 'Alarmzeichen', lead: 'Merkblatt: Wichtige Beobachtungen', items: [
-          { k: 'alarm', type: 'alarm', label: 'Beobachtet', pts: { slab: 2, whumpf: 1, cracks: 1 }, why: 'Alarmzeichen: Die GRM reicht nicht mehr aus, defensiv entscheiden; bei Unsicherheit Verzicht (Merkblatt Beobachtungen)' },
+          { k: 'alarm', type: 'alarm', label: 'Beobachtet', g: { slab: 'max', whumpf: 1, cracks: 1 }, why: 'Alarmzeichen: Die GRM reicht nicht mehr aus, defensiv entscheiden; bei Unsicherheit Verzicht (Merkblatt Beobachtungen)' },
         ] },
         { id: 'hang', title: 'Hang', lead: 'Form, Grösse, Triebschnee', items: [
           { k: 'form', type: 'seg', label: 'Hangform', cols: 2, why: 'Rücken sind meist günstiger als Mulden; in Rinnen und Gräben droht tiefe Verschüttung (Merkblatt Gelände)',
-            opts: [{ v: 'konvex', label: 'Konvex', sub: 'Rücken' }, { v: 'eben', label: 'Eben', sub: 'gleichförmig' }, { v: 'konkav', label: 'Konkav', sub: 'Mulde', pts: 0.5 }, { v: 'rinne', label: 'Rinne', sub: 'Graben', pts: 1 }] },
+            opts: [{ v: 'konvex', label: 'Konvex', sub: 'Rücken' }, { v: 'eben', label: 'Eben', sub: 'gleichförmig' }, { v: 'konkav', label: 'Konkav', sub: 'Mulde', kc: 1 }, { v: 'rinne', label: 'Rinne', sub: 'Graben', kc: 2 }] },
           { k: 'size', type: 'seg', label: 'Hanggrösse über mir', why: 'Wie gross ist der Hang über mir? (unter 20 m oder über 100 m, Merkblatt RiskCheck)',
-            opts: [{ v: 'klein', label: '< 20 m' }, { v: 'mittel', label: '20–100 m', pts: 0.5 }, { v: 'gross', label: '> 100 m', pts: 1 }] },
-          { k: 'drift', type: 'yn', sum: ['Kein Triebschnee', 'Triebschnee'], label: 'Frischer Triebschnee', why: 'Frischen Triebschnee meiden; oft ab 30° kritisch (Merkblatt Lawinenprobleme)', pts: 1 },
+            opts: [{ v: 'klein', label: '< 20 m', kc: 0 }, { v: 'mittel', label: '20–100 m', kc: 1 }, { v: 'gross', label: '> 100 m', kc: 2 }] },
+          { k: 'drift', type: 'yn', sum: ['Kein Triebschnee', 'Triebschnee'], label: 'Frischer Triebschnee', why: 'Frischer Triebschnee ist typisch für eine hohe Auslösewahrscheinlichkeit; oft ab 30° kritisch (Merkblatt Lawinenprobleme)', gUp: 1 },
         ] },
         { id: 'trap', title: 'Geländefallen', lead: 'Absturz, Verschüttungstiefe', items: [
-          { k: 'trap', type: 'yn', sum: ['Keine Falle', 'Geländefalle'], label: 'Geländefalle oder Absturzgefahr', why: 'Absturzgefahr, Bäume, Felsen, Gräben vergrössern die Folgen (Merkblatt RiskCheck: Was ist unter mir?)', pts: 1 },
+          { k: 'trap', type: 'yn', sum: ['Keine Falle', 'Geländefalle'], label: 'Geländefalle oder Absturzgefahr', why: 'Absturzgefahr, Bäume, Felsen, Gräben vergrössern die Folgen (Merkblatt RiskCheck: Was ist unter mir?)', kc: 2 },
           { k: 'trapKind', type: 'multi', label: 'Art', when: 'trap', opts: [{ v: 'absturz', label: 'Absturz' }, { v: 'baeume', label: 'Bäume, Felsblöcke' }, { v: 'graben', label: 'Loch, Bachgraben' }, { v: 'eis', label: 'Gletscher, Wechte' }] },
         ] },
         { id: 'cond', title: 'Verhältnisse vor Ort', lead: 'Spuren, Sicht', items: [
-          { k: 'tracks', type: 'seg', site: true, label: 'Spuren im Hang', note: 'Vorhandene Spuren lassen einen Hang stabil erscheinen (Wahrnehmungsfalle): kein Beweis.', opts: [{ v: 'keine', label: 'Keine' }, { v: 'einzelne', label: 'Einzelne' }, { v: 'viele', label: 'Viele' }] },
-          { k: 'vis', type: 'seg', site: true, label: 'Sicht', why: 'Schlechte Sicht (Nebel) erschwert die Beurteilung stark (Merkblatt Beobachtungen)', opts: [{ v: 'gut', label: 'Gut' }, { v: 'mittel', label: 'Eingeschränkt', pts: 0.5 }, { v: 'schlecht', label: 'Schlecht', pts: 1 }] },
+          { k: 'tracks', type: 'seg', site: true, label: 'Spuren im Hang', note: 'Vorhandene Spuren lassen einen Hang stabil erscheinen (Wahrnehmungsfalle): kein Beweis.', why: 'Viele Spuren oder häufig befahren: Auslösewahrscheinlichkeit tiefer, ausser bei Alarmzeichen oder frischem Triebschnee (Merkblatt RiskCheck)', opts: [{ v: 'keine', label: 'Keine' }, { v: 'einzelne', label: 'Einzelne' }, { v: 'viele', label: 'Viele', gDown: 1 }] },
+          { k: 'vis', type: 'seg', site: true, label: 'Sicht', why: 'Schlechte Sicht (Nebel) erschwert die Beurteilung stark (Merkblatt Beobachtungen)', opts: [{ v: 'gut', label: 'Gut' }, { v: 'mittel', label: 'Eingeschränkt' }, { v: 'schlecht', label: 'Schlecht', gUp: 1 }] },
         ] },
         { id: 'party', title: 'Gruppe und Verhalten', lead: 'Grösse, Ausrüstung', items: [
-          { k: 'party', type: 'seg', label: 'Gruppengrösse', why: 'Grosse Gruppe ist eine Wahrnehmungsfalle; möglichst nur eine Person im gefährdeten Bereich (Merkblatt Faktor Mensch)', opts: [{ v: 's', label: '1–3' }, { v: 'm', label: '4–6' }, { v: 'l', label: '7 und mehr', pts: 0.5 }] },
-          { k: 'gear', type: 'yn', sum: ['Ausrüstung unvollständig', 'Ausrüstung kontrolliert'], label: 'LVS, Sonde, Schaufel kontrolliert', ok: 'ja', why: 'LVS (auf Senden, kontrolliert), Sonde und Schaufel gehören zu jeder Tour (Merkblatt Verhalten)', pts: 2, labels: ['Nein', 'Ja'], inverse: true },
+          { k: 'party', type: 'seg', label: 'Gruppengrösse', why: 'Grosse Gruppe ist eine Wahrnehmungsfalle; möglichst nur eine Person im gefährdeten Bereich (Merkblatt Faktor Mensch)', opts: [{ v: 's', label: '1–3' }, { v: 'm', label: '4–6' }, { v: 'l', label: '7 und mehr', kc: 1 }] },
+          { k: 'gear', type: 'yn', sum: ['Ausrüstung unvollständig', 'Ausrüstung kontrolliert'], label: 'LVS, Sonde, Schaufel kontrolliert', ok: 'ja', why: 'LVS (auf Senden, kontrolliert), Sonde und Schaufel gehören zu jeder Tour (Merkblatt Verhalten)', hard: 'no', labels: ['Nein', 'Ja'], inverse: true },
         ] },
       ],
       // Massnahmen aus Merkblatt.measures: src = Liste, i = Index (Text wörtlich aus dem Merkblatt); text ohne src: Anweisung des Tools

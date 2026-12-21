@@ -1,4 +1,4 @@
-// Obudir-Relais (früher Windsack-Relais) · Cloudflare Worker (kostenlos) · Version 2
+// Obudir-Relais (früher Windsack-Relais) · Cloudflare Worker (kostenlos) · Version 3
 //
 // 1) /adsb – Live-Flugdaten (ADS-B) bei adsb.fi, adsb.lol oder airplanes.live für die App (diese Netze erlauben keinen
 //    Abruf direkt aus einer Web-App). Speichert nichts, hält Antworten 5 Sekunden zwischen.
@@ -8,6 +8,10 @@
 //      DELETE /push?h=<hash>                 nur von der App-Adresse; Gerät abmelden
 //      GET    /push/list       Authorization: Bearer <PUSH_TOKEN>  → {codes:[…]}   (GitHub-Aktion)
 //      POST   /push/gone       Authorization: Bearer <PUSH_TOKEN>  {hashes:[…]}   abgelaufene Abos entfernen
+// 3) /windy – Windy-Webcams für alle Nutzer mit einem zentralen Schlüssel (Secret WINDY_KEY), nur für die App-Adresse:
+//      GET /windy/list?part=1|2  Webcams der Schweiz nach Kantonen in zwei Teilen (je 6 Stunden zwischengespeichert)
+//      GET /windy/img?id=<id>    aktuelles Vorschaubild (Link 10 Minuten gültig, 5 Minuten zwischengespeichert)
+//    Ohne WINDY_KEY: {off:true}.
 //
 // Einrichten (einmalig): siehe ANLEITUNG.txt, Abschnitt «Mitteilungen automatisch anmelden».
 
@@ -97,13 +101,70 @@ async function push(req, env, url) {
   return antwort(req, { error: 'Methode nicht erlaubt' }, 405);
 }
 
+/* ───── Windy-Webcams über einen zentralen Schlüssel ───── */
+const WINDY = 'https://api.windy.com/webcams/api/v3/webcams';
+const WINDY_TEILE = {
+  1: ['BE', 'GR', 'AG', 'AI', 'AR', 'BL', 'BS', 'FR', 'GE', 'GL', 'JU', 'LU', 'NE'],
+  2: ['VS', 'NW', 'OW', 'SG', 'SH', 'SO', 'SZ', 'TG', 'TI', 'UR', 'VD', 'ZG', 'ZH'],
+};
+async function zwischen(key, ttl, holen) {
+  const cache = caches.default, k = new Request('https://obudir-relais.cache/' + key);
+  const alt = await cache.match(k);
+  if (alt) return alt.json();
+  const daten = await holen();
+  await cache.put(k, new Response(JSON.stringify(daten), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttl}` } }));
+  return daten;
+}
+async function windy(req, env, url) {
+  if (!vonApp(req)) return antwort(req, { error: 'Nur für die App' }, 403);
+  if (!env.WINDY_KEY) return antwort(req, { off: true });
+  const h = { 'x-windy-api-key': env.WINDY_KEY };
+  try {
+    if (url.pathname === '/windy/list') {
+      // Windy liefert pro Abfrage höchstens rund 1000 Treffer → nach Kantonen in zwei Teilen (je ~22 Abrufe, unter der
+      // Grenze von 50 Abrufen pro Aufruf). Ohne part: ganze Schweiz in einem Zug (ältere App-Versionen).
+      const part = url.searchParams.get('part');
+      const filt = WINDY_TEILE[part] ? WINDY_TEILE[part].map((k) => 'regions=CH.' + k) : ['countries=CH'];
+      const cams = await zwischen('windy-list-v2-' + (WINDY_TEILE[part] ? part : 'ch'), 6 * 3600, async () => {
+        const out = [];
+        for (const f of filt) for (let off = 0; off < 1000; off += 50) {
+          const r = await fetch(`${WINDY}?${f}&limit=50&offset=${off}&include=location,urls`, { headers: h });
+          if (!r.ok) { if (!out.length) throw new Error(`Windy ${r.status}`); break; }
+          const j = await r.json(), ws = (j && j.webcams) || [];
+          for (const w of ws) {
+            const loc = w.location || {}, u = w.urls || {};
+            if (!Number.isFinite(+loc.latitude)) continue;
+            out.push([+(+loc.latitude).toFixed(5), +(+loc.longitude).toFixed(5), String(w.title || 'Webcam').slice(0, 120), u.provider || '', u.detail || '', w.webcamId ?? w.id ?? null]);
+          }
+          if (ws.length < 50 || (j.total && off + 50 >= j.total)) break;
+        }
+        return out;
+      });
+      return antwort(req, { cams });
+    }
+    if (url.pathname === '/windy/img') {
+      const id = url.searchParams.get('id') || '';
+      if (!/^\d{1,15}$/.test(id)) return antwort(req, { error: 'Ungültige ID' }, 400);
+      const bild = await zwischen('windy-img-' + id, 300, async () => {
+        const r = await fetch(`${WINDY}/${id}?include=images`, { headers: h });
+        if (!r.ok) throw new Error(`Windy ${r.status}`);
+        const im = ((await r.json()).images || {}).current || {};
+        return { src: im.preview || im.thumbnail || im.icon || '' };
+      });
+      return antwort(req, bild);
+    }
+  } catch (e) { return antwort(req, { error: (e && e.message) || 'Windy nicht erreichbar' }, 502); }
+  return antwort(req, { error: 'Unbekannter Pfad' }, 404);
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf(req) });
     const url = new URL(req.url);
     if (url.pathname === '/push' || url.pathname.startsWith('/push/')) return push(req, env, url);
     if (req.method !== 'GET') return antwort(req, { error: 'Nur GET' }, 405);
-    if (url.pathname === '/') return antwort(req, { app: 'obudir-relais', v: 2, quellen: QUELLEN.map((q) => q[0]), push: !!env.SUBS });
+    if (url.pathname.startsWith('/windy/')) return windy(req, env, url);
+    if (url.pathname === '/') return antwort(req, { app: 'obudir-relais', v: 3, quellen: QUELLEN.map((q) => q[0]), push: !!env.SUBS, windy: !!env.WINDY_KEY });
     if (url.pathname !== '/adsb') return antwort(req, { error: 'Unbekannter Pfad' }, 404);
 
     // Umkreis-Abfrage: Mittelpunkt (Grad) und Radius (Seemeilen, 1–250)

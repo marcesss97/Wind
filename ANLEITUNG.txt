@@ -1,7 +1,7 @@
 OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee, Skitouren und Meldungen (Web-App fürs iPhone)
 =====================================================================================
 
-Inhalt dieses Ordners (Version 16.17)
+Inhalt dieses Ordners (Version 16.37)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
@@ -12,13 +12,146 @@ Inhalt dieses Ordners (Version 16.17)
   matterhorn.jpg           früheres Foto der Startseite (wird seit Version 16.1 nicht mehr gebraucht)
   apple-touch-icon.png, icon-512.png, manifest.webmanifest   Symbole und App-Beschreibung (neu in Version 16.1)
 
+Neu in Version 16.37
+- Tourenplaner fürs Handy: Die Karte reicht bis ganz oben, ein runder Knopf führt einen Schritt zurück (auf der Startseite zurück in die App).
+- Suche: Ort, Gipfel oder Region antippen zeigt sofort Touren. Umkreis, Tag und Schnee sind danach direkt über der Liste änderbar.
+- Startseite: «Route zeichnen», «Meine Touren» und «GPX öffnen» stehen gleich unter dem Suchfeld. «Meine Touren» ist eine eigene Seite.
+- Tour: feste Leiste unten mit Route, 3D, Speichern und Teilen. «Vor Ort prüfen» und GPX stehen am Ende unter «Mehr».
+- Route: Leiste mit Rückgängig, Wegpunkt, 3D und Fertig (früher «Übernehmen»). Beim Zeichnen bleibt mehr Karte sichtbar.
+- Trefferliste ruhiger: Name, Route und eine Zeile mit den wichtigsten Angaben.
+
+Neu in Version 16.36
+- Wettermodelle: Umschalter «Modelle / Ensemble». Ensemble: 114 Läufe von ICON-CH1-EPS, ICON-CH2-EPS, ECMWF-ENS und GEFS als Fächer (jeder 2. Lauf, 8 von 10 Läufen) und Wahrscheinlichkeiten je Tag (Frost, Niederschlag ab 1/10/30 mm, Wind, Böen ab 50/80/100 km/h, Bewölkung).
+- Temperatur, Wind und Böen mit den letzten 24 h und der Messung der nächsten MeteoSchweiz-Station; je Modell die mittlere Abweichung zur Messung (grün: die drei besten).
+- Neu: ICON (global), HARMONIE-DK (DMI), JMA. Nacht leicht abgedunkelt, Markierung «jetzt».
+
+Neu in Version 16.35
+- Offline-Karten: Karte → Ebenen → «Offline-Karten» speichert den sichtbaren Ausschnitt mit Hintergrund und eingeschalteten Ebenen (Detail Übersicht/Wandern/Genau). In «Meine Touren» speichert der Download-Knopf die Umgebung einer Tour.
+- sw.js startet jetzt immer: App-Seiten werden für den Start ohne Netz abgelegt (online immer frisch vom Server), gespeicherte Kacheln kommen zuerst aus dem Gerät. sw.js muss darum zusammen mit index.html ersetzt werden.
+- Schnellwahl: neu «Meine Touren» und «Offline-Karten».
+
+Neu in Version 16.34
+- Kartenebenen übersichtlicher: Suchfeld zuoberst (findet eigene Ebenen und alle Ebenen von geo.admin), Abschnitt «Aktiv» mit Deckkraft und Legende, Themen als aufklappbare Gruppen mit Anzahl aktiver Ebenen.
+- Suche nach Wortanfang und Wortteilen (Lärm findet Strassenlärm, nicht Alarm).
+
+Neu in Version 16.33
+  Ersetzen auf GitHub: index.html; prototyp.html und der Ordner proto löschen (nicht mehr nötig).
+- Themenkreis fest in der App (ersetzt die Themenleiste unten): Sobald der Himmel aus dem Bild gescrollt ist, erscheint
+  unten ein Kompass-Knopf. Antippen öffnet den Kreis mit Wetter, Wind, Karten, Webcams, Lawinen, Touren, Fliegen und
+  Meldungen, in der Mitte die Suche; oder Knopf halten und zum Thema ziehen. Himmel nach unten ziehen öffnet die Suche.
+  Hell/Dunkel unten im Kreis.
+
+Neu in Version 16.32
+  Ersetzen auf GitHub: skitouren.html (aus skitouren-src gebaut).
+- Tourenplaner, Einzelhang-Check: Der Vorschlag rechnet nicht mehr mit einer Punktesumme, sondern wie das Merkblatt
+  «Achtung Lawinen!» mit dem RiskCheck: Gefahr (tief / mittel / hoch, aus GRM, Alarmzeichen, Triebschnee, Spuren, Sicht)
+  × Konsequenzen (klein / mittel / gross, das ungünstigste Kriterium zählt). Die Matrix zeigt das Feld.
+- Neu «Analyser Lawinenprobleme»: je Problem im Bulletin drei Fragen (Schwachschicht, Schneebrett, Hang überall
+  ähnlich) von nein bis ja; trifft alles zu, steigt die Gefahr, fehlt etwas deutlich, sinkt sie.
+
+Neu in Version 16.31
+  Ersetzen auf GitHub: index.html.
+- Karte → Kartenebenen → «Alle Ebenen von geo.admin»: Suchfeld über alle rund 830 frei nutzbaren Ebenen von Bund und
+  Kantonen (map.geo.admin.ch). Eingeschaltete Ebenen erscheinen unter «Weitere Ebenen (geo.admin)» mit Deckkraft und
+  Legende und bleiben gespeichert; auch in der 3D-Ansicht. Katalog wird 7 Tage auf dem Gerät gespeichert.
+
+Neu in Version 16.30
+  Ersetzen auf GitHub: index.html.
+- Karte: Mit eingeschalteter Ebene «Skitouren» oder «Schneeschuhrouten» zeigt ein Tipp auf eine Route Ziel und Höhe,
+  Routenname, Schwierigkeit, Aufstieg (Zeit, Höhenmeter) und Abfahrt, gelb hervorgehoben, mit Link ins SAC-Tourenportal
+  (Angaben von swisstopo/SAC über geo.admin).
+
+Neu in Version 16.29
+  Ersetzen auf GitHub: index.html.
+- Karte → Kartenebenen → «Schnee (SLF)»: Schneehöhe und Neuschnee der letzten 24, 48 und 72 Stunden als Farbflächen
+  des SLF (wie auf whiterisk.ch), täglich neu; ein Tipp zeigt den Wert. Die Neuschnee-Prognose (24 h, 48 h, 3 und
+  5 Tage) gibt es weiterhin unter Schnee & Lawinen → Powder.
+
+Neu in Version 16.28
+  Ersetzen auf GitHub: index.html, windsack-relais.js.
+- Windy-Webcams: Windy gibt pro Abfrage nur rund 1000 Treffer heraus. Das Relais fragt darum nach Kantonen in zwei
+  Teilen ab (/windy/list?part=1 und ?part=2) – so kommen alle rund 1470 Webcams der Schweiz.
+
+Neu in Version 16.27
+  Ersetzen auf GitHub: index.html, windsack-relais.js.
+- Startseite: Der Himmel bleibt wie vor 16.26 (Inhalt oben, «Alle Orte anzeigen» direkt unter den Orten); nur sein
+  Hintergrund reicht jetzt bis zum unteren Bildschirmrand – kein heller Streifen mehr.
+- Windy-Webcams für alle ohne eigenen Schlüssel: Das Relais (Version 3) ruft Windy mit einem zentralen Schlüssel ab
+  (/windy/list, 6 h zwischengespeichert; /windy/img für das Vorschaubild). Einrichten: in Cloudflare beim Worker «wind»
+  unter Variables and Secrets ein Secret WINDY_KEY mit dem Windy-Webcams-Schlüssel anlegen. Ein eigener Schlüssel im
+  Gerät geht weiterhin vor.
+
+Neu in Version 16.26
+  Ersetzen auf GitHub: index.html.
+- Startseite: Der Himmel füllt beim Start den ganzen Bildschirm; «Alle Orte anzeigen» sitzt unten. Vorher blieb darunter
+  ein heller Streifen, wenn der Inhalt kürzer war als das Telefon hoch (das war der «Rand unten»).
+
+Neu in Version 16.25
+  Ersetzen auf GitHub: index.html.
+- Relais-Adresse https://wind.marc-imboden.workers.dev fest eingetragen: Auf dem Handy reicht Meldungen → Glocke →
+  Mitteilungen erlauben; das Gerät meldet sich selbst an. Bereits angemeldete Geräte melden sich beim nächsten Start an.
+- Relais (Cloudflare): KV-Speicher «obudir-push» als SUBS in wrangler.toml; GitHub-Secrets OBUDIR_RELAY und
+  OBUDIR_PUSH_TOKEN (= PUSH_TOKEN des Workers) nötig.
+
+Neu in Version 16.24
+  Ersetzen auf GitHub: index.html.
+- Schnellwahl neu aufgebaut: alle 26 Funktionen einzeln (auch Tourenplaner, Regenradar, Lawinenbulletin, Powder,
+  Satellit, Nordlicht, Erdbeben …), nach Aufgaben gruppiert: Wetter jetzt, Prognose, Berge & Schnee, Karten & Aussicht,
+  Fliegen & Föhn, Warnungen.
+- Startseite: 8 angeheftete Funktionen (Vorgabe: Tourenplaner, Wind aktuell, Regenradar, Webcams, Lawinenbulletin,
+  Windprognose, Tagesbericht, Landeskarte), darunter «Zuletzt benutzt» und «Alle Funktionen».
+- Lange drücken auf eine Funktion: auf der Startseite anheften oder lösen.
+- Suche kennt Synonyme: «Skitour» findet den Tourenplaner, «Regen» das Radar, «Lawine» das Bulletin.
+
+Neu in Version 16.23
+  Ersetzen auf GitHub: index.html.
+- Streifen unten (iPhone-Home-Bildschirm), zweiter Anlauf: Die App wurde zwar auf volle Höhe gesetzt, aber der
+  Seitenrahmen (body) blieb auf der zu kurzen Höhe und schnitt sie samt aller unten verankerten Blätter ab. Jetzt ist der
+  Rahmen selbst so hoch wie der Bildschirm und Bezug für alle festen Elemente.
+- Info-Blatt (Zahnrad): Zeile «Anzeige» mit Fenster-, Bildschirm- und App-Höhe – hilft, falls der Streifen bleibt.
+
+Neu in Version 16.22
+  Ersetzen auf GitHub: index.html.
+- Bildschirm: Auf dem iPhone-Home-Bildschirm blieb unten ein Streifen frei (iOS meldet die Höhe um die Statusleiste zu
+  kurz, nicht immer um genau denselben Wert). Die App füllt jetzt immer den ganzen Bildschirm; auf dem iPad im
+  geteilten Bildschirm bleibt die gemeldete Höhe.
+- Schnellwahl zentral: Auf der Startseite direkt unter «Meine Orte» ein Suchfeld «Funktion oder Ort suchen» und alle
+  Blätter als farbige Symbole. Auch die Lupe oben rechts öffnet die Schnellwahl («Ort suchen» führt zur Ortssuche).
+- Klare Farben in der Schnellwahl: je Thema eine eigene Farbe (Wetter blau, Karten grün, Winter violett, Fliegen
+  orange, Meldungen rot) für Symbole und Überschriften.
+
+Neu in Version 16.21
+  Ersetzen auf GitHub: index.html UND skitouren.html.
+- Tourenplaner stürzte auf dem iPhone immer wieder ab: Eine Tourensuche belegte rund 225 MB Speicher, weil die
+  Geländekacheln (Höhe und Hangneigung) doppelt und dreifach im Speicher lagen (Bild, Höhe, Klassen). iOS beendet die
+  Seite bei Speichermangel – das sah aus wie ein Absturz. Neu werden die Kacheln sofort in eine kompakte Form gebracht
+  und höchstens 300 statt 400 behalten: rund 100 MB statt 225 MB bei gleicher Auswertung.
+- Ausgewertete Touren früherer Suchen werden begrenzt (höchstens 220, die der aktuellen Suche bleiben immer).
+
+Neu in Version 16.20
+  Ersetzen auf GitHub: index.html UND skitouren.html.
+- Startseite flüssiger: Der Sternenhimmel (Dämmerung und Nacht) wurde 30-mal pro Sekunde komplett neu gezeichnet – das war
+  die Hauptursache für das Stocken am Abend. Neu werden die Sterne einmal gezeichnet, das Funkeln macht der Grafikprozessor.
+  Die Minikarten der Kacheln werden nur noch neu aufgebaut, wenn sich ihr Inhalt ändert (vorher bis zu 6-mal beim Start).
+- Einpassen auf den Bildschirm (iPhone, iOS 26): Nach dem Schliessen der Tastatur blieb die App teils nach oben verschoben
+  (Kopfzeile unter der Statusleiste, unten ein Streifen). Ohne offene Eingabe wird die Ansicht jetzt immer zurückgesetzt.
+- Ebenen bei jeder Zoomstufe: Im Tourenplaner verschwanden Hangneigung, Skirouten, Wildruhezonen u. a. beim Herauszoomen
+  (unter Stufe 11/12) und das SLF-Lawinengelände ATH/CAT beim starken Hineinzoomen (ab Stufe 17). Jetzt bleiben alle
+  Ebenen sichtbar (gröbere bzw. feinere Kacheln werden verkleinert oder vergrössert). In der Hauptkarte ebenso für
+  Skitourenguru (unter Stufe 9) und ATH/CAT (Stufe 6).
+- «Meine Orte»: Die Vorlage für neue Geräte ist jetzt Bern und Zermatt (statt ZFC Riffelberg und Stafelalp). Wer die alte
+  Vorlage unverändert hatte, bekommt die neue; eigene Orte bleiben unangetastet. Riffelberg und Stafelalp werden nicht mehr
+  fest geladen (wer sie will: als Favorit speichern).
+- Kurzanleitung beim ersten Start: wie man Orte sucht, mit dem Stern speichert, auf der Karte merkt und ordnet.
+  Später wieder aufrufbar: Zahnrad → «Kurzanleitung: Orte anlegen».
+
 Neu in Version 16.19
 - Karte: 3D-Ansicht im Ebenen-Menü (zuoberst). Gelände von swisstopo mit Luftbild (SWISSIMAGE), Winterkarte oder Grundkarte; aktive Ebenen wie die Hangneigung liegen darauf. «2D» führt an dieselbe Stelle zurück. Ein Winter-Luftbild bietet swisstopo nicht an.
 - Karte: Aktivierte Ebenen bleiben bei jeder Zoomstufe sichtbar (über der feinsten verfügbaren Stufe werden sie vergrössert).
 - Tourenplaner: 3D-Ansicht auf dem Handy deutlich schneller und stabiler (rund 9-mal weniger Pixel, Grafikspeicher wird beim Schliessen freigegeben, Meldung mit «Neu laden» statt Absturz).
 
 Neu in Version 16.18
-- Tourenplaner, Einzelhang-Check: Bei jeder Schlüsselstelle «Beurteilen». Vorausgefüllt mit Neigung, Exposition, Höhe, Gefahrenstufe, Risiko, Wind und Neuschnee; dazu deine Angaben nach «Achtung Lawinen!» (Hangform, Grösse, Geländefallen, Alarmzeichen, Triebschnee, Spuren, Sicht). Vorschlag begehbar / mit Massnahmen / verzichten mit Begründung; das Ergebnis wählst du selbst. Gespeichert pro Tour, sichtbar im Fahrplan und auf der Karte, im GPX als Wegpunkte.
+- Tourenplaner, Einzelhang-Check: Bei jeder Schlüsselstelle «Beurteilen». Vorausgefüllt mit Neigung, Exposition, Höhe, Gefahrenstufe, Risiko, Wind und Neuschnee; dazu deine Angaben nach «Achtung Lawinen!» (Hangform, Grösse, Geländefallen, Alarmzeichen, Triebschnee, Spuren, Sicht). Vorschlag nach RiskCheck (Gefahr × Konsequenzen, mit Analyser der Lawinenprobleme) begehbar / mit Massnahmen / verzichten mit Begründung; das Ergebnis wählst du selbst. Gespeichert pro Tour, sichtbar im Fahrplan und auf der Karte, im GPX als Wegpunkte.
 - «Unterwegs»: meldet «Du bist bei Schlüsselstelle n», sobald du näher als 150 m bist, und öffnet den Check vor Ort.
 - Routenplaner: Karte, Linie und Berechnung bewerten das Risiko gleich. Die Route umgeht Rot, wenn der Umweg höchstens etwa 50 % länger ist; verbleibendes Rot wird als «unvermeidbar» mit Grund genannt. Meidet in steilem Gelände Mulden und Rinnen, Spitzkehren auch beim Zeichnen.
 - Bedingungen: Wind auf dem Neuschnee wird je Schneetag bewertet (auch Sturm vor dem letzten Schneefall) und mit der Höhe verstärkt; verblasener Schnee gibt «Windgepresst».
