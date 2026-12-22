@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strahlerkarte</title>
+<meta name="description" content="Karte fürs Strahlen in den Schweizer Alpen: Eignung nach Gestein, Gletscherrückzug, Geologie, Schutzgebiete und Hilfe beim Kluftfinden.">
+<meta name="theme-color" content="#2c211b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 24 11V26L16 30 8 26V11Z' fill='%23c2185b'/%3E%3Cpath d='M16 2V30M8 11 16 14 24 11' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<style>
+/*@@LEAFLET_CSS@@*/
+/*@@CSS@@*/
+</style>
+</head>
+<body>
+<main id="karte" aria-label="Karte"></main>
+
+<form id="suche" role="search" autocomplete="off">
+  <input id="q" type="search" placeholder="Ort, Gipfel oder Koordinaten" aria-label="Ort, Gipfel oder Koordinaten suchen" enterkeyhint="search">
+  <button id="gps" type="button" aria-pressed="false" aria-label="Meinen Standort zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle class="voll" cx="12" cy="12" r="2.2"/><path d="M12 1.5V6M12 18v4.5M1.5 12H6M18 12h4.5"/></svg></button>
+  <ul id="treffer" hidden></ul>
+</form>
+<div id="legende" hidden></div>
+<div id="meldung" role="status" aria-live="polite" hidden></div>
+
+<section id="blatt" aria-label="Bedienung" data-offen="nein">
+  <nav id="reiter" aria-label="Bereiche">
+    <button type="button" data-seite="ebenen">Ebenen</button>
+    <button type="button" data-seite="eignung">Eignung</button>
+    <button type="button" data-seite="gletscher">Gletscher</button>
+    <button type="button" data-seite="kluft">Kluft finden</button>
+  </nav>
+  <div id="inhalt" tabindex="-1"></div>
+</section>
+
+<script>/*@@LEAFLET_JS@@*/</script>
+<script type="module">
+/*@@JS@@*/
+</script>
+</body>
+</html>

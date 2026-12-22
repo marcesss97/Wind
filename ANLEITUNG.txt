@@ -4,6 +4,8 @@ OBUDIR (früher Windsack) – Wind, Föhn, Animationen, Webcams, Karten, Schnee,
 Inhalt dieses Ordners (Version 16.38)
   index.html               die komplette App (seit Version 11 vorläufig wieder ohne Passwort, siehe 4)
   skitouren.html           Tourenplaner (gehört neben index.html, seit Version 15.9)
+  strahlen.html            Strahlerkarte, eigene Seite zum Kristallsuchen (gebaut aus strahlen-src, braucht den Ordner strahlen-daten)
+  strahlen-daten/          Daten der Strahlerkarte: Gestein, Gelände, Gletscher, publizierte Fundgebiete, Schieferung
   sw.js                    Hintergrunddienst für Mitteilungen (gehört neben index.html)
   windsack-bot.mjs         Skript der GitHub-Aktion (gehört neben index.html)
   .github/workflows/windsack.yml   die GitHub-Aktion (einmalig anlegen, siehe unten)
